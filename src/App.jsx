@@ -9,13 +9,14 @@ import { placeDisplayName, toLocalSolarNow } from './utils/currentPlace';
 import { buildZiweiShareUrl, decodeBaziLink, decodeZiweiLink, hashQueryOf } from './utils/baziLink';
 import { track } from './utils/analytics';
 import { useCurrentPlace } from './components/common/useCurrentPlace';
-import PlaceProvinceOptions from './components/common/PlaceProvinceOptions';
-import { BIRTH_PROVINCES, findBirthPlace, TIMEZONE_OPTIONS } from './utils/birthPlaces';
+import { findBirthPlace, TIMEZONE_OPTIONS } from './utils/birthPlaces';
 import { CLASSICS_TOTAL_LINE } from './data/classicsTotal';
 
 // Lazy load the heavy components
 // 六爻起卦（含摇铜钱与手势两种起卦动画，动画再按需加载）。
 const LiuYaoDivination = lazy(() => import("./components/LiuYaoDivination"));
+// 选城市带着地名拼音表，只在要填出生地时才载入。
+const CityPicker = lazy(() => import("./components/common/CityPicker"));
 const ArchiveView = lazy(() => import("./components/ArchiveView"));
 const VideoLessons = lazy(() => import("./components/VideoLessons"));
 const BaziDivination = lazy(() => import("./components/BaziDivination"));
@@ -496,14 +497,10 @@ export default function App() {
   const isZiweiLateZi = ziweiTimeMode === 'exact' ? ziweiExact?.hourIndex === 12 : Number(birthTime) === 12;
   const ziweiExactError = ziweiExactKey && ziweiExactState?.key === ziweiExactKey ? ziweiExactState.error : '';
 
-  const changeZiweiProvince = (province) => {
-    const cities = BIRTH_PROVINCES.find((item) => item.province === province)?.cities ?? [];
-    const only = cities.length === 1 ? cities[0] : null;
-    setZiweiPlace({ province, city: only?.name ?? '', longitude: only ? only.longitude.toFixed(2) : '', timezone: cities[0]?.timezone ?? 8 });
-  };
-  const changeZiweiCity = (city) => {
-    const found = findBirthPlace(ziweiPlace.province, city);
-    setZiweiPlace((place) => ({ ...place, city, longitude: found ? found.longitude.toFixed(2) : place.longitude, timezone: found ? found.timezone : place.timezone }));
+  // 选城市（或清除）：经度、时区跟着城市走。
+  const pickZiweiPlace = (province, city) => {
+    const found = findBirthPlace(province, city);
+    setZiweiPlace((place) => ({ ...place, province, city, longitude: found ? found.longitude.toFixed(2) : '', timezone: found ? found.timezone : 8 }));
   };
   const ziweiExactReady = ziweiTimeMode !== 'exact' || Boolean(ziweiExact);
 
@@ -1772,16 +1769,11 @@ export default function App() {
                         className="field-control"
                         required
                       />
-                      {/* 出生地三个框各占一行：并排时手机上放不下「印度尼西亚」「UTC+8 北京时间」，字会被截掉。 */}
+                      {/* 出生地：城市一个搜索框（打汉字、拼音、首字母都行），时区一个框，各占一行：并排时手机上放不下「UTC+8 北京时间」。 */}
                       <div className="birth-place-fields" role="group" aria-label="出生地">
-                        <select aria-label="出生省份" value={ziweiPlace.province} onChange={(event) => changeZiweiProvince(event.target.value)} className="field-control">
-                          <option value="">选择国家／省份</option>
-                          <PlaceProvinceOptions />
-                        </select>
-                        <select aria-label="出生城市" value={ziweiPlace.city} onChange={(event) => changeZiweiCity(event.target.value)} disabled={!ziweiPlace.province} className="field-control">
-                          <option value="">{ziweiPlace.province ? '选择城市' : '先选国家／省份'}</option>
-                          {(BIRTH_PROVINCES.find((item) => item.province === ziweiPlace.province)?.cities ?? []).map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
-                        </select>
+                        <Suspense fallback={<input type="text" className="field-control" disabled aria-label="出生地" placeholder="正在载入城市列表…" />}>
+                          <CityPicker province={ziweiPlace.province} city={ziweiPlace.city} onPick={pickZiweiPlace} label="出生地" inputClass="field-control" />
+                        </Suspense>
                         <select aria-label="出生地时区" value={ziweiPlace.timezone} onChange={(event) => setZiweiPlace((place) => ({ ...place, timezone: Number(event.target.value) }))} className="field-control">
                           {TIMEZONE_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                         </select>
