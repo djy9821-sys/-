@@ -38,13 +38,13 @@ import {
     getYearBoundaryInfo,
 } from '../utils/baziChart';
 import { archiveManager } from '../utils/archiveManager';
-import { BIRTH_PROVINCES, findBirthPlace, formatUtcOffset, historicalTimezoneOf, isBeforeZoneRecord, NON_MAINLAND_PROVINCES, TIMEZONE_OPTIONS } from '../utils/birthPlaces';
+import { findBirthPlace, formatUtcOffset, historicalTimezoneOf, isBeforeZoneRecord, NON_MAINLAND_PROVINCES, TIMEZONE_OPTIONS } from '../utils/birthPlaces';
 import { ARCHIVE_GROUP_OPTIONS, baziFormSignature, buildBaziRecord, clearLastBaziRecord, parseClockTime, readLastBaziRecord, recordToBaziForm, saveLastBaziRecord } from '../utils/baziRecord';
 import { autoArchiveChart, removeAutoRecordOf, saveChartToArchive, seedAutoArchiveOnce } from '../utils/autoArchive';
 import { isChinaDst } from '../utils/trueSolarTime';
 import { CURRENT_PLACE_EVENT, readCurrentPlace, toLocalSolarNow } from '../utils/currentPlace';
 import { track } from '../utils/analytics';
-import PlaceProvinceOptions from './common/PlaceProvinceOptions';
+import CityPicker from './common/CityPicker';
 import PlaceSetting from './common/PlaceSetting';
 import {
     buildLiuRi,
@@ -268,7 +268,6 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     const clock = useMemo(() => parseClockTime(clockTime), [clockTime]);
     const exactMode = timeMode === 'exact';
     const unknownMode = timeMode === 'unknown';
-    const placeCities = BIRTH_PROVINCES.find((item) => item.province === placeProvince)?.cities ?? [];
     const longitudeValue = longitude.trim() === '' ? null : Number(longitude);
     const longitudeInvalid = longitudeValue !== null && (!Number.isFinite(longitudeValue) || longitudeValue < -180 || longitudeValue > 180);
     const birthPlace = findBirthPlace(placeProvince, placeCity);
@@ -645,24 +644,14 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         return () => window.removeEventListener('archive-updated', refreshArchive);
     }, []);
 
-    const changePlaceProvince = (province) => {
-        const cities = BIRTH_PROVINCES.find((item) => item.province === province)?.cities ?? [];
-        const onlyCity = cities.length === 1 ? cities[0] : null;
+    // 选城市（或清除）：经度、时区跟着城市走，时区先按出生那年的自动换算。
+    const pickPlace = (province, city) => {
+        const place = findBirthPlace(province, city);
         setPlaceProvince(province);
-        setPlaceCity(onlyCity?.name ?? '');
-        setLongitude(onlyCity ? onlyCity.longitude.toFixed(2) : '');
-        setTimezone(cities[0]?.timezone ?? 8);
-        setTimezoneAuto(true);
-    };
-
-    const changePlaceCity = (city) => {
-        const place = findBirthPlace(placeProvince, city);
         setPlaceCity(city);
-        if (place) {
-            setLongitude(place.longitude.toFixed(2));
-            setTimezone(place.timezone);
-            setTimezoneAuto(true);
-        }
+        setLongitude(place ? place.longitude.toFixed(2) : '');
+        setTimezone(place?.timezone ?? 8);
+        setTimezoneAuto(true);
     };
 
     const applyFormValues = (form) => {
@@ -1117,18 +1106,8 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
 
                                         <div className="space-y-2 rounded-xl border border-[#dcb471]/12 bg-black/20 p-3">
                                             <span className="flex items-center gap-1 text-xs font-bold text-[#dcb471]"><MapPin className="size-3.5" aria-hidden="true" /> 出生地（用于真太阳时）</span>
-                                            {/* 两个框上下排：并排时窄屏放不下「印度尼西亚」这样的名字，字会被箭头盖住。 */}
-                                            <div className="grid grid-cols-1 gap-2">
-                                                <select aria-label="出生省份" value={placeProvince} onChange={(event) => changePlaceProvince(event.target.value)} className={SELECT_FIELD_CLASS}>
-                                                    <option value="">选择国家／省份</option>
-                                                    <PlaceProvinceOptions />
-                                                </select>
-                                                <select aria-label="出生城市" value={placeCity} onChange={(event) => changePlaceCity(event.target.value)} disabled={!placeProvince} className={`${SELECT_FIELD_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}>
-                                                    <option value="">{placeProvince ? '选择城市' : '先选国家／省份'}</option>
-                                                    {placeCities.map((city) => <option key={city.name} value={city.name}>{city.name}</option>)}
-                                                </select>
-                                            </div>
-                                            <p className={INPUT_HINT_CLASS}>先选国家或省份，再选城市。列表里没有的地方，选最近的城市，或者直接填经度。</p>
+                                            <CityPicker province={placeProvince} city={placeCity} onPick={pickPlace} tone="ink" label="出生地" inputClass={`${INPUT_FIELD_CLASS} w-full placeholder:text-[#fbf7ed]/35`} />
+                                            <p className={INPUT_HINT_CLASS}>打城市名、拼音或首字母都能搜，如「信阳」「xinyang」「xy」「Johor Bahru」。列表里没有的地方，选最近的城市，或者直接填经度。</p>
                                             {/* 手机上经度、时区各占一行：并排时「UTC+8 北京时间」放不下，时区框会伸到面板外面。 */}
                                             <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                                                 <label className="block min-w-0">
