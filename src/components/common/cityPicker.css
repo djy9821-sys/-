@@ -1,0 +1,59 @@
+/* 选城市的输入框和下拉列表（cityCombobox.js）。颜色都用变量，各页按自己的底色换一套：
+   默认是浅色纸面（紫微录入页、浅色的「所在地」），.cp--ink 是深色（八字录入页），.cp--jx 是九星气学页。 */
+.cp {
+  --cp-bg: #fffdf7; --cp-text: #10201b; --cp-muted: rgba(16, 32, 27, 0.58); --cp-line: rgba(16, 32, 27, 0.14);
+  --cp-hover: rgba(45, 107, 98, 0.08); --cp-active: rgba(45, 107, 98, 0.16); --cp-accent: #2d6b62; --cp-chip: rgba(16, 32, 27, 0.045);
+  --cp-shadow: 0 14px 34px rgba(16, 32, 27, 0.18);
+  position: relative; min-width: 0; scroll-margin-top: 88px;
+}
+.cp--ink {
+  --cp-bg: #062325; --cp-text: #fbf7ed; --cp-muted: rgba(251, 247, 237, 0.6); --cp-line: rgba(220, 180, 113, 0.26);
+  --cp-hover: rgba(85, 187, 168, 0.1); --cp-active: rgba(85, 187, 168, 0.22); --cp-accent: #7bd2c0; --cp-chip: rgba(255, 255, 255, 0.05);
+  --cp-shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
+}
+.cp--jx {
+  --cp-bg: #0b1713; --cp-text: #fbf7ed; --cp-muted: #a7aea6; --cp-line: rgba(229, 199, 131, 0.24);
+  --cp-hover: rgba(229, 199, 131, 0.08); --cp-active: rgba(229, 199, 131, 0.18); --cp-accent: #e5c783; --cp-chip: rgba(255, 255, 255, 0.04);
+  --cp-shadow: 0 16px 38px rgba(0, 0, 0, 0.5);
+}
+.cp, .cp *, .cp *::before, .cp *::after { box-sizing: border-box; }
+.cp-field { position: relative; display: flex; align-items: center; min-width: 0; }
+/* 字号 16px：iPhone 上小于 16px 的输入框一点就会把整页放大。选择器写长一点，压过各页给 input 的通用样式。 */
+.cp .cp-field input.cp-input { width: 100%; min-width: 0; padding-right: 42px; font-size: 16px; text-overflow: ellipsis; }
+.cp-clear {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0;
+  border: 0; border-radius: 999px; background: transparent; color: var(--cp-muted); font-size: 22px; line-height: 1; cursor: pointer;
+}
+.cp-clear:hover { color: var(--cp-text); background: var(--cp-hover); }
+.cp-clear:focus-visible, .cp-region:focus-visible { outline: 2px solid var(--cp-accent); outline-offset: 1px; }
+.cp-clear[hidden], .cp-pop[hidden], .cp [hidden] { display: none; }
+.cp-pop {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 60;
+  max-height: 360px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 6px; border: 1px solid var(--cp-line); border-radius: 12px; background: var(--cp-bg); color: var(--cp-text);
+  box-shadow: var(--cp-shadow); text-align: left; font-size: 15px; line-height: 1.4; letter-spacing: normal;
+}
+/* 放在 overflow: hidden 的卡片里时（首页的「所在地」）：列表不浮在上面，而是把下面的格子往下推，免得被卡片边缘截掉。 */
+.cp--inline .cp-pop { position: static; margin-top: 6px; max-height: 300px; box-shadow: none; }
+.cp-cap { margin: 4px 8px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--cp-muted); }
+.cp-list { list-style: none; margin: 0; padding: 0; }
+.cp-list--chips, .cp-regions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px 8px; }
+.cp-option { display: flex; align-items: baseline; gap: 10px; min-height: 44px; padding: 11px 12px; border-radius: 8px; cursor: pointer; }
+.cp-option:hover, .cp-chip:hover, .cp-region:hover { background: var(--cp-hover); }
+.cp-option[aria-selected="true"] { background: var(--cp-active); }
+.cp-name { font-weight: 600; }
+.cp-area { margin-left: auto; font-size: 12px; color: var(--cp-muted); white-space: nowrap; }
+.cp-chip, .cp-region {
+  display: inline-flex; align-items: center; min-height: 38px; padding: 0 13px; margin: 0;
+  border: 1px solid var(--cp-line); border-radius: 999px; background: var(--cp-chip); color: inherit; font: inherit; font-size: 14px; cursor: pointer;
+}
+.cp-chip[aria-selected="true"] { background: var(--cp-active); border-color: var(--cp-accent); }
+.cp-extra { color: var(--cp-accent); }
+.cp-note { margin: 6px 8px; font-size: 13px; line-height: 1.6; color: var(--cp-muted); }
+.cp-note:empty { display: none; }
+.cp-sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .cp-pop { animation: cp-in 120ms ease-out; }
+  @keyframes cp-in { from { opacity: 0; transform: translateY(-4px); } }
+}

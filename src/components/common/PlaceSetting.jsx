@@ -1,15 +1,18 @@
 /**
  * 所在地设置：此刻按哪里的真太阳时算时辰。
- * 一行说明 + 「用当前定位」+ 可展开的省市/经度/时区表单；设置保存在本机，改动后广播给各页面。
+ * 一行说明 + 「用当前定位」+ 可展开的城市/经度/时区表单；设置保存在本机，改动后广播给各页面。
+ * 城市是一个搜索框（打汉字、拼音、首字母、英文都行），展开表单时才载入。
  * 定位只在本机用来取经度，时区跟设备走；不上传、不保存坐标。
  */
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { LocateFixed, MapPin } from 'lucide-react';
-import { BIRTH_PROVINCES, findBirthPlace, TIMEZONE_OPTIONS } from '../../utils/birthPlaces';
-import PlaceProvinceOptions from './PlaceProvinceOptions';
+import { findBirthPlace, TIMEZONE_OPTIONS } from '../../utils/birthPlaces';
 import { clearCurrentPlace, describeCurrentPlace, locateCurrentPlace, placeDisplayName, saveCurrentPlace } from '../../utils/currentPlace';
 import { track } from '../../utils/analytics';
 import { useCurrentPlace } from './useCurrentPlace';
+
+// 选城市带着地名拼音表，展开表单时才载入。
+const CityPicker = lazy(() => import('./CityPicker'));
 
 const TONES = {
     paper: {
@@ -69,29 +72,19 @@ export default function PlaceSetting({ tone = 'paper', now = new Date(), classNa
         setOpen((value) => !value);
     };
 
-    const cities = BIRTH_PROVINCES.find((item) => item.province === province)?.cities ?? [];
     const description = describeCurrentPlace(now, place);
     // 定位得到的时区可能不在常用列表里（如欧美），补一项让下拉框能显示。
     const timezoneOptions = TIMEZONE_OPTIONS.some((item) => item.value === timezone)
         ? TIMEZONE_OPTIONS
         : [...TIMEZONE_OPTIONS, { value: timezone, label: `${timezoneLabel(timezone)}（设备时区）` }].sort((a, b) => a.value - b.value);
 
-    const changeProvince = (value) => {
-        const options = BIRTH_PROVINCES.find((item) => item.province === value)?.cities ?? [];
-        setProvince(value);
-        const only = options.length === 1 ? options[0] : null;
-        setCity(only?.name ?? '');
-        setLongitude(only ? only.longitude.toFixed(2) : '');
-        setTimezone(options[0]?.timezone ?? 8);
-        setError('');
-    };
-    const changeCity = (value) => {
-        const found = findBirthPlace(province, value);
-        setCity(value);
-        if (found) {
-            setLongitude(found.longitude.toFixed(2));
-            setTimezone(found.timezone);
-        }
+    // 选城市（或清除）：经度、时区跟着城市走。
+    const pickCity = (nextProvince, nextCity) => {
+        const found = findBirthPlace(nextProvince, nextCity);
+        setProvince(nextProvince);
+        setCity(nextCity);
+        setLongitude(found ? found.longitude.toFixed(2) : '');
+        setTimezone(found?.timezone ?? 8);
         setError('');
     };
     const submit = (event) => {
@@ -167,20 +160,12 @@ export default function PlaceSetting({ tone = 'paper', now = new Date(), classNa
                             <span className="ml-2 text-[11px]">人在国外时最方便：授权一次，经度与时区自动填好。</span>
                         </p>
                     )}
-                    <label className="block">
-                        <span className={`block text-[11px] ${styles.text}`}>国家／省份</span>
-                        <select value={province} onChange={(event) => changeProvince(event.target.value)} className={`mt-1 min-h-10 w-full rounded-lg border px-2 text-sm focus-visible:outline-none focus-visible:ring-2 ${styles.field}`}>
-                            <option value="">选择国家／省份</option>
-                            <PlaceProvinceOptions />
-                        </select>
-                    </label>
-                    <label className="block">
-                        <span className={`block text-[11px] ${styles.text}`}>城市</span>
-                        <select value={city} onChange={(event) => changeCity(event.target.value)} disabled={!cities.length} className={`mt-1 min-h-10 w-full rounded-lg border px-2 text-sm focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50 ${styles.field}`}>
-                            <option value="">{province ? '选择城市' : '先选国家／省份'}</option>
-                            {cities.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
-                        </select>
-                    </label>
+                    <div className="block sm:col-span-2">
+                        <span className={`block text-[11px] ${styles.text}`}>城市（打城市名、拼音或首字母搜）</span>
+                        <Suspense fallback={<input type="text" disabled aria-label="所在城市" placeholder="正在载入城市列表…" className={`mt-1 min-h-10 w-full rounded-lg border px-2 text-sm focus-visible:outline-none focus-visible:ring-2 ${styles.field}`} />}>
+                            <CityPicker province={province} city={city} onPick={pickCity} tone={tone === 'ink' ? 'ink' : 'paper'} inline label="所在城市" inputClass={`mt-1 min-h-10 w-full rounded-lg border px-2 text-sm focus-visible:outline-none focus-visible:ring-2 ${styles.field}`} />
+                        </Suspense>
+                    </div>
                     <label className="block">
                         <span className={`block text-[11px] ${styles.text}`}>经度（°E，可微调；西经填负数）</span>
                         <input type="text" inputMode="decimal" value={longitude} onChange={(event) => { setLongitude(event.target.value); setError(''); }} placeholder="例如 106.70" className={`mt-1 min-h-10 w-full rounded-lg border px-2 text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 ${styles.field}`} />
