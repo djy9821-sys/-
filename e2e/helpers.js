@@ -40,5 +40,17 @@ export const lastCopiedText = async (page) => {
   return page.evaluate(() => window.__copied[window.__copied.length - 1]);
 };
 
+/**
+ * 在选城市的搜索框里打字，再在下面的列表里点一项（八字、紫微的出生地，「所在地」，九星的城市框都是这个框）。
+ * label 是框的名字（「出生地」「所在城市」「常住城市」），option 是要点的那一项里的字。
+ */
+export const pickCity = async (scope, label, text, option) => {
+  const box = scope.getByRole('combobox', { name: label, exact: true });
+  await box.click();
+  await box.fill(text);
+  await scope.getByRole('listbox', { name: label, exact: true }).getByRole('option', { name: option }).first().click();
+  return box;
+};
+
 /** 带参数链接里的 hash 部分（#/bazi?… 或 #/ziwei?…）。 */
 export const hashOf = (url) => url.slice(url.indexOf('#'));

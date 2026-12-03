@@ -37,6 +37,9 @@
 .jx .lunar { display: flex; flex-wrap: wrap; gap: 6px; }
 /* 换算出来的那一行：宽屏排在这一排的最后，单占一行；手机上紧跟在生日下面（见下面的窄屏规则） */
 .jx .row > .echo { flex-basis: 100%; margin-top: -6px; }
+/* 常住城市、目的地：一个搜索框（components/common/cityCombobox.js），真正的值放在隐藏的 select 里 */
+.jx .city-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; width: min(100%, 16em); font-size: 13px; color: var(--muted); }
+.jx .city-field .cp { color: var(--ink); font-size: 15px; }
 .jx .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 3px; background: var(--warn-weak); color: var(--warn); align-self: center; }
 .jx .pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
 .jx .pill.ok { background: var(--ok-weak); color: var(--ok); border-color: transparent; }
@@ -270,6 +273,8 @@
   .jx .lunar select { width: 100%; }
   .jx .lunar select:first-child { grid-column: 1 / -1; }
   .jx .row > .birth ~ * { order: 2; }
+  /* 城市框单占一行：下拉列表跟着变宽，常用城市一行能排四五个 */
+  .jx .city-field { width: 100%; }
   .jx .row > .birth ~ .echo { order: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .jx * { scroll-behavior: auto !important; } }
