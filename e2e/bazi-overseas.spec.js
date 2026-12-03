@@ -82,12 +82,13 @@ test('出生地搜索框：没打字先列常用城市和按国家／省份找�
   await box.press('Enter');
   await expect(box).not.toHaveValue('泗水（印度尼西亚）');
 
-  // 打了没选、点到别处：恢复原来的城市；打的正好是全名就直接选上。
+  // 打了没选就离开（列表开着会盖住下面的格子，这里直接让框失去焦点）：恢复原来的城市；打的正好是全名就直接选上。
   await box.fill('chang');
-  await form.getByLabel('出生地经度').click();
+  await box.blur();
   await expect(box).not.toHaveValue('chang');
+  await expect(box).toHaveAttribute('aria-expanded', 'false');
   await box.fill('changsha');
-  await form.getByLabel('出生地经度').click();
+  await box.blur();
   await expect(box).toHaveValue('长沙（湖南）');
   await expect(form.getByLabel('出生地经度')).toHaveValue('112.94');
 
