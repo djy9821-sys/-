@@ -18,7 +18,7 @@ export const JIUXING_TEMPLATE = `
       </span>
     </div>
     <label for="jx-gender">性别<select id="jx-gender"><option value="">不填</option><option value="女">女</option><option value="男">男</option></select></label>
-    <label for="jx-home">常住城市<select id="jx-home"></select></label>
+    <div class="city-field"><label for="jx-home-input">常住城市</label><div id="jx-home-picker" class="cp cp--jx"></div><select id="jx-home" hidden tabindex="-1" aria-hidden="true"></select></div>
     <label for="jx-home-lat" class="custom-home" hidden>纬度<input type="number" id="jx-home-lat" step="0.0001" min="-85" max="85" placeholder="39.9042"></label>
     <label for="jx-home-lon" class="custom-home" hidden>经度<input type="number" id="jx-home-lon" step="0.0001" min="-180" max="180" placeholder="116.4074"></label>
     <span id="jx-sample" class="tag">示例，请改成你的资料</span>
@@ -159,13 +159,13 @@ export const JIUXING_TEMPLATE = `
   <section aria-labelledby="jx-h-bearing">
     <h2 id="jx-h-bearing">目的地在我家的哪个方向</h2>
     <div class="row">
-      <label for="jx-dest">目的地<select id="jx-dest"></select></label>
+      <div class="city-field"><label for="jx-dest-input">目的地</label><div id="jx-dest-picker" class="cp cp--jx"></div><select id="jx-dest" hidden tabindex="-1" aria-hidden="true"></select></div>
       <label for="jx-dest-lat" class="custom-dest" hidden>纬度<input type="number" id="jx-dest-lat" step="0.0001" min="-85" max="85" placeholder="31.2304"></label>
       <label for="jx-dest-lon" class="custom-dest" hidden>经度<input type="number" id="jx-dest-lon" step="0.0001" min="-180" max="180" placeholder="121.4737"></label>
     </div>
     <p class="result" id="jx-bearing-out"></p>
     <button type="button" class="go" id="jx-bearing-use" hidden>按这个方向查日子</button>
-    <p class="hint">家取最上面填的常住城市。方向按墨卡托地图上两点连线量，正北为 0°；四正方各占 30°，四隅各占 60°。城市取市中心的约略坐标，目的地很近或靠近分界线时，在地图软件里取两点的经纬度填进来更准。</p>
+    <p class="hint">家取最上面填的常住城市。方向按墨卡托地图上两点连线量，正北为 0°；四正方各占 30°，四隅各占 60°。城市取市中心的约略坐标，目的地很近或靠近分界线时，在地图软件里取两点的经纬度填进来更准。城市框里打汉字、拼音、首字母或英文名都能搜。</p>
   </section>
 
   <section aria-labelledby="jx-h-rules">

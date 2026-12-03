@@ -5,6 +5,18 @@ import JXP from '../../utils/jiuxing/person.js';
 import { CURVES } from '../../utils/jiuxing/data.js';
 import { JIUXING_TEMPLATE } from './jiuxingTemplate.js';
 import { GLOSS, ADVICE, DIR, GUARDIAN_GLOSS, BRANCH_TRAIT, STAR_TRAIT, CITY_GROUPS, CITIES } from './jiuxingTexts.js';
+import { areaOfCity, buildPlaceIndex, placeDisplay } from '../../utils/placeSearch.js';
+import { createCityCombobox } from '../common/cityCombobox.js';
+
+// 选城市的搜索框用的索引：城市后面标省或国家（「信阳（河南）」「巴黎（法国）」），打省名、国名、大区名都能列出那里的城市。
+const CITY_INDEX = buildPlaceIndex(CITY_GROUPS.map(([group, list]) => ({
+  region: group,
+  cities: list.map(([name]) => ({ key: name, name, area: areaOfCity(name) ?? group })),
+})));
+const CITY_POPULAR = ['吉隆坡', '新山', '槟城', '怡保', '古晋', '亚庇', '雅加达', '泗水', '棉兰', '万隆', '巴厘岛', '新加坡', '北京', '上海', '广州', '深圳', '香港', '台北'];
+const CITY_REGIONS = [['马来西亚', '马来西亚'], ['印尼', '印度尼西亚'], ['海外', '海外'], ['港澳台', '港澳台'], ...['华北', '东北', '华东', '华中', '华南', '西南', '西北'].map((name) => [name, name])]
+  .map(([label, query]) => ({ label, query }));
+const CUSTOM_PLACE = Object.freeze({ key: '*', name: '自己填经纬度' });
 
 /**
  * 把页面挂到 root 上。options.hashTabs 为真时页签同步到地址栏的 #（独立成页时用）；嵌在古书派里不传，地址栏归应用的路由管。
@@ -798,6 +810,30 @@ export function mountJiuxing(root, options = {}) {
   $('other-birth').value = store.get('other-birth') || '1992-03-08';
   $('other-gender').value = store.get('other-gender') || '';
   fillCities($('home'), store.get('home') || '北京'); fillCities($('dest'), store.get('dest') || '上海');
+  // 下拉框换成搜索框：选中的城市写回隐藏的 select 并触发 change，读 select 的地方照旧。
+  const cityBox = (key) => {
+    const select = $(key);
+    const box = createCityCombobox($(key + '-picker'), {
+      index: CITY_INDEX,
+      display: placeDisplay,
+      popular: CITY_POPULAR,
+      regions: CITY_REGIONS,
+      regionsCaption: '按地区找',
+      extra: CUSTOM_PLACE,
+      label: key === 'home' ? '常住城市' : '目的地',
+      inputId: `jx-${key}-input`,
+      clearable: false,
+      emptyHint: '可以打拼音（xinyang）、首字母（xy）或英文名。表里没有的地方，选下面的「自己填经纬度」。',
+      onPick: (entry) => {
+        if (!entry || select.value === entry.key) return;
+        select.value = entry.key;
+        select.dispatchEvent(new Event('change'));
+      },
+    });
+    box.setValue(select.value);
+    return box;
+  };
+  const cityBoxes = [cityBox('home'), cityBox('dest')];
   $('day').value = iso(today); $('from').value = iso(today);
   $('day').min = $('from').min = '1900-02-05'; $('day').max = $('from').max = iso(JX.lastDay(8));
 
@@ -862,6 +898,6 @@ export function mountJiuxing(root, options = {}) {
   showTab(options.hashTabs && TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'zonglan', false);
   return {
     showTab: (tab) => showTab(tab, false),
-    destroy: () => { root.removeEventListener('click', onClick); window.removeEventListener('hashchange', onHash); },
+    destroy: () => { root.removeEventListener('click', onClick); window.removeEventListener('hashchange', onHash); cityBoxes.forEach((box) => box.destroy()); },
   };
 }
