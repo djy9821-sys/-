@@ -2,11 +2,13 @@
  * 「先对一对过去」：几段过去的日子，先点那时是顺是紧，再翻开盘上怎么说；对不上时提议换一种看法、核一核时辰。
  * 挑哪几条、怎么数、提议什么、对下来有几成把握都在 utils/baziPastCheck.js，这里只管排版和点选。
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { SectionHeading } from './BaziBits';
 import { TonePill } from './TonePill';
-import { describePastItem, describeRate, describeSuggestion, PAST_EVIDENCE, PAST_TRUST, pastAdviceOf } from '../../utils/baziPastCheck';
+import { track } from '../../utils/analytics';
+import { describePastItem, describeRate, describeSuggestion, PAST_EVIDENCE, PAST_TRUST, pastAdviceOf, pastQuestionText } from '../../utils/baziPastCheck';
 import { describeReading } from '../../utils/baziReading';
+import { copyText } from '../../utils/copyText';
 import { PAST_ANSWERS } from '../../utils/pastRecord';
 
 const RESULT_CLASS = {
@@ -14,6 +16,8 @@ const RESULT_CLASS = {
     mixed: 'border-[#b06a1f]/45 bg-[#b06a1f]/[0.08] text-[#7f4b12]',
     bad: 'border-[#a33b30]/45 bg-[#a33b30]/[0.07] text-[#8f3027]',
 };
+/** 第几条：发给本人去答的那几句用同样的号数，他回「1顺，2紧」，照着点就是。 */
+const NUMBERS = '①②③④⑤⑥⑦⑧⑨';
 const LINK_BUTTON = 'inline-flex min-h-11 items-center text-sm font-bold text-[#2d6b62] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]';
 
 /** 点过以后：盘上怎么说，对上没有。 */
@@ -34,8 +38,29 @@ const Reveal = ({ verdict, answer }) => {
 };
 
 /**
+ * 替人看盘：把还没说过的几条发给本人，只问那几年顺不顺，不说盘上怎么看。手机上弹分享面板，没有的就复制。
+ * @returns {Promise<string>} 发完以后提醒的一句；自己取消的返回空串
+ */
+const askPerson = async (items) => {
+    const text = pastQuestionText(items);
+    if (typeof navigator.share === 'function') {
+        try {
+            await navigator.share({ text });
+            track('bazi_past_ask', { channel: 'share' });
+            return '等他回了，再照着点。';
+        } catch (error) {
+            if (error?.name === 'AbortError') return '';
+            // 分享面板用不了的，改成复制
+        }
+    }
+    const copied = await copyText(text).catch(() => false);
+    track('bazi_past_ask', { channel: copied ? 'copy' : 'failed' });
+    return copied ? '已复制，粘贴到 WhatsApp、微信发给他；等他回了，再照着点。' : '复制不了。照着下面几条念给他听，他说什么就点什么。';
+};
+
+/**
  * @param {object} props
- * @param {Array<{ key: string, title: string, note: string }>} props.items 要问的几条（buildPastItems 的结果，空的就别画这一节）
+ * @param {Array<{ key: string, title: string, note: string, ages: string, passed?: boolean }>} props.items 要问的几条（buildPastItems 的结果，空的就别画这一节）
  * @param {object} props.chart buildBaziChart 的结果
  * @param {{ main: object, alt: object }} props.readings 两种看法的喜忌
  * @param {'main'|'alt'} props.reading 现在按哪一种说
@@ -53,19 +78,26 @@ export default function BaziPastCheck({ items, chart, readings, reading, answers
     const { wuxing } = chart.dayMaster;
     const settled = trust.status !== 'unchecked';
     const touched = Object.keys(answers).length > 0;
+    const open = items.map((item, index) => ({ ...item, no: index + 1 })).filter((item) => !answers[item.key]);
+    const [sent, setSent] = useState('');
     return (
         <section className="px-3 py-5 sm:px-6" aria-labelledby="plain-past-title" data-testid="bazi-plain-past">
-            <div id="plain-past-title"><SectionHeading seal="验" title="先对一对过去" note="先说你自己的感受，再看盘上怎么说" /></div>
+            <div className="flex items-start justify-between gap-2">
+                <div id="plain-past-title" className="min-w-0"><SectionHeading seal="验" title="先对一对过去" note="先说感受，再看盘上怎么说" /></div>
+                {open.length > 0 && <button type="button" onClick={async () => setSent(await askPerson(open))} className={`-mt-1.5 shrink-0 ${LINK_BUTTON}`}>替人看？发给他答</button>}
+            </div>
+            <p role="status" className="text-xs leading-5 text-[#245a52] empty:hidden" data-testid="bazi-past-ask">{open.length > 0 ? sent : ''}</p>
             <p className="mt-3 text-[15px] leading-7 text-[#3b342e]">那段日子总的说，是顺（省力、有收获），还是紧（费力、有损耗）？{chart.timeUnknown ? '时辰不详的盘，这一步最要紧。' : ''}</p>
             <ul className="mt-2 divide-y divide-[#d5c9b8]">
-                {items.map((item) => {
+                {items.map((item, index) => {
                     const answer = answers[item.key];
                     return (
                         <li key={item.key} className="py-2.5" data-testid="bazi-past-item">
                             <div className="flex items-center justify-between gap-2">
                                 <p className="min-w-0 text-sm font-bold tabular-nums leading-5 text-[#3b342e]">
-                                    {item.title}
+                                    <span className="mr-1 font-normal text-[#6f665d]">{NUMBERS[index] ?? ''}</span>{item.title}
                                     <span className="block text-xs font-normal text-[#6f665d]">{item.note}</span>
+                                    {item.passed && <span className="block text-xs font-bold text-[#245a52]" data-testid="bazi-past-passed">上回对的时候还没过完</span>}
                                 </p>
                                 <div className="flex shrink-0 gap-1.5" role="group" aria-label={`${item.title}过得怎么样`}>
                                     {PAST_ANSWERS.map((option) => {
@@ -126,7 +158,7 @@ export default function BaziPastCheck({ items, chart, readings, reading, answers
                     旺弱两可的盘，光看盘定不下来，过去的事能定。拿《滴天髓阐微》里任铁樵逐运断过的 {PAST_EVIDENCE.cases} 个命试过：先用几步往事对一对，再看别的运，说对的从 {PAST_EVIDENCE.known.before}% 升到 {PAST_EVIDENCE.known.after}%；时辰错了一个的，从 {PAST_EVIDENCE.wrongHour.before}% 升到 {PAST_EVIDENCE.wrongHour.after}%；时辰不详的，从 {PAST_EVIDENCE.unknownHour.before}% 升到 {PAST_EVIDENCE.unknownHour.after}%。只有几条的时候，碰巧也能对上，说清的越多越可信。
                 </p>
                 <p className="mt-1" data-testid="bazi-past-evidence">
-                    对下来有几成把握，也是拿古书的命例数出来的（{PAST_TRUST.cases} 个命，考了 {PAST_TRUST.tests} 步运）：往事对上过半的，后面的话{describeRate(PAST_TRUST.matched.all)}（{PAST_TRUST.matched.all}%）；正好对一半的 {PAST_TRUST.tie}%；对上不到一半的只有 {PAST_TRUST.below}%。没过半而别的看法合得多的（时辰记错、时辰不详的也算进来），不换是 {PAST_TRUST.switched.before}%，换过去是 {PAST_TRUST.switched.after}%；换什么都合不上的 {PAST_TRUST.stuck}%。这些是书上的命例；真人的往事没有书上写得那么干净，实际多半要低一些。
+                    对下来有几成把握，也是拿古书的命例数出来的（{PAST_TRUST.cases} 个命，考了 {PAST_TRUST.tests} 步运）：往事对上过半的，后面的话{describeRate(PAST_TRUST.matched.all)}（{PAST_TRUST.matched.all}%）；正好对一半的 {PAST_TRUST.tie}%；对上不到一半的只有 {PAST_TRUST.below}%。没过半而别的看法合得多的（时辰记错、时辰不详的也算进来），不换是 {PAST_TRUST.switched.before}%，换过去是 {PAST_TRUST.switched.after}%；换什么都合不上的 {PAST_TRUST.stuck}%。这些是书上的命例；真人的往事没有书上写得那么干净，实际多半要低一些。你这台设备上对过的盘合起来准几成，看档案页的「对账本」。
                 </p>
             </details>
         </section>

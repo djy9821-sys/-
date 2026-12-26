@@ -8,10 +8,11 @@ import { recordToBaziForm } from '../../utils/baziRecord';
 import { baziFormToChartInput } from '../../utils/baziInput';
 import { buildBaziToday } from '../../utils/baziToday';
 import { buildBaziPrompt } from '../../utils/baziPrompt';
-import { buildPastItems } from '../../utils/baziPastCheck';
+import { buildPastItems, pastRecordWith } from '../../utils/baziPastCheck';
 import { favorBasisFor } from '../../utils/baziReading';
 import { getLiuNianMarks } from '../../utils/baziYearMarks';
 import { track } from '../../utils/analytics';
+import { copyText } from '../../utils/copyText';
 import { describePastStanding, pastRecordOf } from '../../utils/pastRecord';
 import PlaceSetting from '../common/PlaceSetting';
 
@@ -39,29 +40,6 @@ const PAST_NOTE = {
 };
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
-const copyText = async (text) => {
-    if (navigator.clipboard?.writeText) {
-        try {
-            await navigator.clipboard.writeText(text);
-            return true;
-        } catch {
-            // 继续用兼容写法
-        }
-    }
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    try {
-        return document.execCommand('copy');
-    } finally {
-        textarea.remove();
-    }
-};
-
 const ToneChip = ({ label, item }) => (
     <span className={`inline-flex items-baseline gap-1 rounded-md border px-2 py-1 text-xs ${TONE_CLASS[item.tone]}`}>
         <span className="text-[11px] opacity-80">{label}</span>
@@ -78,13 +56,17 @@ export default function HomeBaziToday({ record, source = null, candidates = [], 
         if (!form) return null;
         try {
             const chart = buildBaziChart(baziFormToChartInput(form), now);
-            const today = buildBaziToday(chart, now, { reading: pastRecordOf(record.pastCheck).reading });
-            const standing = describePastStanding(record);
-            // 没对过往事的：这张盘问得出往事（年纪够、近年说得清顺紧）才提醒去对。
+            const saved = pastRecordOf(record.pastCheck);
+            const today = buildBaziToday(chart, now, { reading: saved.reading });
             const readings = { main: favorBasisFor(chart, today.strength, today.special, 'main'), alt: favorBasisFor(chart, today.strength, today.special, 'alt') };
+            // 盘已经排出来了，对上几条照现在的规则重数，不用当时存下的数。
+            const standing = readings.main && readings.alt && describePastStanding({ pastCheck: pastRecordWith(chart, readings, saved) });
+            // 没对过往事的：这张盘问得出往事（年纪够、近年说得清顺紧）才提醒去对。对过的，又过完了一年，请他再对那一年。
+            const items = readings.main && readings.alt ? buildPastItems(chart, readings, saved.answers, saved.upTo) : [];
+            const passed = items.filter((item) => item.passed && !saved.answers[item.key]).at(-1);
             const past = standing
-                ? { ...standing, text: `${standing.text}${PAST_NOTE[standing.standing].tail}`, action: PAST_NOTE[standing.standing].action }
-                : readings.main && readings.alt && buildPastItems(chart, readings).length > 0
+                ? { ...standing, text: `${standing.text}${PAST_NOTE[standing.standing].tail}`, action: passed ? `${passed.title}过完了，再对一条` : PAST_NOTE[standing.standing].action }
+                : items.length > 0
                     ? { standing: 'unchecked', tone: 'neutral', text: '这张盘还没对过去，喜忌准不准还不知道。', action: '去对一对' }
                     : null;
             return { form, chart, today, past };
@@ -155,7 +137,7 @@ export default function HomeBaziToday({ record, source = null, candidates = [], 
                 <p className={`mt-1.5 text-xs leading-5 ${PAST_CLASS[past.tone]}`} data-testid="home-bazi-past" data-standing={past.standing}>
                     {past.text}
                     {past.action && (
-                        <button type="button" onClick={() => onOpenChart(record)} className="ml-1 inline-flex min-h-8 items-center font-bold text-[#2d6b62] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">
+                        <button type="button" onClick={() => onOpenChart(record, { focus: 'past' })} className="ml-1 inline-flex min-h-8 items-center font-bold text-[#2d6b62] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">
                             {past.action} →
                         </button>
                     )}

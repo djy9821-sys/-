@@ -5,7 +5,7 @@
  * 往后的话有几成把握，看往事对得怎样（utils/baziPastCheck.js 的 pastTrustOf）：最上面写明还没对过、对上了、对不上；
  * 对不上的（trust.blocked），往后那几节先收起来，不当成定论摆着。
  */
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import SourceList from './SourceList';
 import { SectionHeading } from './BaziBits';
 import { TonePill } from './TonePill';
@@ -53,6 +53,12 @@ const TrustBox = ({ trust, onJump, className = '' }) => {
                 )}
             </div>
             <p className={`text-sm leading-6 ${settled ? 'mt-1' : ''}`}>{trust.text}{trust.advice ?? ''}</p>
+            {trust.passed && trust.status !== 'unchecked' && (
+                <p className="text-sm leading-6 print:hidden" data-testid="bazi-plain-passed">
+                    上回对的时候，{trust.passed}还没过完；现在过完了，正好验一验。
+                    <button type="button" onClick={onJump} className="ml-1 inline-flex min-h-11 items-center font-bold text-[#2d6b62] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">去对这一条</button>
+                </p>
+            )}
         </div>
     );
 };
@@ -71,11 +77,12 @@ const Expandable = ({ id, open, item }) => (open ? (
  * @param {string} props.birthLine 四柱下面那一行（公历、农历、时辰）
  * @param {React.ReactNode} [props.boundaryNotice] 出生时间离时辰交界很近时的提示
  * @param {React.ReactNode} [props.pastCheck] 「先对一对过去」那一节；问不出往事的盘没有
- * @param {object|null} [props.trust] pastTrustOf 的结果（另带 advice：看不准时先去核什么）；问不出往事的盘是 null
+ * @param {boolean} [props.startAtPast] 一打开就翻到「先对一对过去」（从对账本、首页点「去对一对」进来的）
+ * @param {object|null} [props.trust] pastTrustOf 的结果（另带 advice：看不准时先去核什么；passed：对过以后才过完、还没对的那一年）；问不出往事的盘是 null
  * @param {Array<[string, object]>} props.links 跳到细盘各节
  * @param {(ref: object) => void} props.onOpen
  */
-export default function BaziPlainSummary({ summary, birthLine, boundaryNotice = null, pastCheck = null, trust = null, links, onOpen }) {
+export default function BaziPlainSummary({ summary, birthLine, boundaryNotice = null, pastCheck = null, trust = null, startAtPast = false, links, onOpen }) {
     const [openYear, setOpenYear] = useState(null);
     const [openStep, setOpenStep] = useState(null);
     const pastRef = useRef(null);
@@ -86,6 +93,12 @@ export default function BaziPlainSummary({ summary, birthLine, boundaryNotice = 
         pastRef.current?.scrollIntoView({ block: 'start' });
         pastRef.current?.focus({ preventScroll: true });
     };
+    useEffect(() => {
+        if (!startAtPast) return undefined;
+        // 等这一屏画完再滚，不然滚到的地方会被后画的往下挤。
+        const frame = window.requestAnimationFrame(() => pastRef.current?.scrollIntoView({ block: 'start' }));
+        return () => window.cancelAnimationFrame(frame);
+    }, [startAtPast]);
 
     // 往后的几节：现在的大运、今年、往后十年、一生的大运。往事对不上时收进「仍要看」里。
     const forward = (
