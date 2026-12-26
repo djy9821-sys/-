@@ -7,7 +7,7 @@
  * 对往事的一节见 baziPastCheck.js；对过以后换了另一种看法的（favorBasis.reading 为 alt），这里照换过的说，并写明是怎么换的。
  */
 import { cite } from '../data/classics.js';
-import { isShunShi } from './baziReading.js';
+import { isShunShi, ordinaryStrengthOf, SHUN_JU } from './baziReading.js';
 import { favorConfidenceOf } from './baziStrength.js';
 import { describeYearSummary, describeYunSummary, sideOf } from './baziYearText.js';
 import { getLiuNianMarks } from './baziYearMarks.js';
@@ -71,11 +71,16 @@ const urgentSeasonOf = (strength, monthZhi) => {
 };
 const SEASON_AIR = Object.freeze({ 生在夏天: '热气重，先要水来润', 生在冬天: '寒气重，先要火来暖', 生在初春: '余寒还没退，先要火来暖' });
 
-/** 用神为什么是它：调候为急的说寒暖，其余按身旺身弱、它是什么角色说。 */
+/** 用神为什么是它：调候为急的说寒暖，顺局的说顺着食伤走，其余按身旺身弱、它是什么角色说。 */
 const reasonOf = (strength, side, season) => {
   const { dayWuxing: day, favorable } = strength;
   const yong = favorable[0];
   if (season) return { text: `${season}，${SEASON_AIR[season]}`, source: SOURCES.hanNuan };
+  if (strength.shunJu) {
+    const child = GENERATES[day];
+    const flow = yong.role === '财' ? `又多又顺，一路生到${yong.element}，没有东西拦着，就跟着这股气走` : '又多又顺，没有东西拦着，就跟着这股气走';
+    return { text: `${day}不算强，可它生出来的${child}${flow}`, source: SOURCES.congEr };
+  }
   const middle = strength.band === '中和';
   if (side === 'weak') {
     const lead = middle ? `略偏弱的一边，` : `${day}弱，`;
@@ -116,7 +121,7 @@ const favorText = ({ favorable, unfavorable }) => {
 
 /** 从、化、专旺、两气成象：这种盘为什么不按强弱论。 */
 const SPECIAL_WHY = Object.freeze({
-  cong: { text: (day) => `${day}没有根、也没有帮手，索性顺着最旺的那股气走`, source: SOURCES.cong },
+  cong: { text: (day) => `${day}没有根，帮手也靠不住，索性顺着最旺的那股气走`, source: SOURCES.cong },
   congqiang: { text: (day) => `帮${day}的太多，旺到了头，只能顺着这股旺势走`, source: SOURCES.congQiang },
   zhuanwang: { text: (day) => `满盘几乎都是${day}一家，只能顺着它走`, source: SOURCES.zhuanWang },
   hua: { text: (day) => `${day}和旁边的字合成了另一行，要跟着合出来的那一行走`, source: SOURCES.hua },
@@ -150,20 +155,25 @@ const selfOf = (chart, strength, favorBasis) => {
     };
   }
 
-  const side = sideOf({ ...strength, source: 'fuyi' });
-  const season = urgentSeasonOf(strength, monthZhi);
-  const reason = reasonOf(strength, side, season);
-  const plain = { text: `${reason.text}。${favorText(strength)}`, sources: [reason.source, ...middle] };
+  // 「平常的看法」：顺局也是一种另论，换了看法的、另认出特殊格局的，平常的看法都是照身弱扶身。
+  const usual = favorBasis.reading === 'alt' || favorBasis.source === 'special' ? ordinaryStrengthOf(chart, strength) : strength;
+  const side = sideOf({ ...usual, source: 'fuyi' });
+  const season = urgentSeasonOf(usual, monthZhi);
+  const reason = reasonOf(usual, side, season);
+  const plain = { text: `${reason.text}。${favorText(usual)}`, sources: [reason.source, ...middle] };
 
   if (favorBasis.source !== 'special') {
     const dropped = favorBasis.reading === 'alt' ? plainNameOf(favorBasis.dropped) : '';
+    const how = dropped === SHUN_JU ? `不顺着走、照平常来扶${wuxing}，合得更多` : `不当${dropped}看，照平常的看法合得更多`;
     return {
       heading: `${gan}${wuxing} · ${BANDS[strength.band] ?? ''}`,
       intro,
-      body: dropped ? `对过往事，不当${dropped}看，照平常的看法合得更多：${plain.text}` : plain.text,
+      body: dropped ? `对过往事，${how}：${plain.text}` : plain.text,
       sources: plain.sources,
       season,
-      lead: dropped ? `对过往事，不当${dropped}看，${wuxing}${BANDS[strength.band] ?? ''}` : '',
+      lead: dropped === SHUN_JU ? `对过往事，照平常来扶${wuxing}`
+        : dropped ? `对过往事，不当${dropped}看，${wuxing}${BANDS[strength.band] ?? ''}`
+          : usual.shunJu ? `${wuxing}${BANDS[strength.band] ?? ''}，顺势看` : '',
       special: null,
     };
   }

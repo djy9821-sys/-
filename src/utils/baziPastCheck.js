@@ -3,16 +3,17 @@
  *
  * 旺弱两可、时辰记错、时辰不详的盘，光看盘定不下来，过去的事能定。拿《滴天髓阐微》任铁樵逐运断过的命试过
  * （scripts/bazi-past-check.mjs：轮流留一步运作考题，其余几步当作已经知道的过去，别的看法多对上两条以上、自己也过半才换），
- * 留下那一步说对的（只算判了顺或紧的）：时辰对的 78% → 81%；时辰错了一个的 57% → 74%；时辰不详的 64% → 76%。
+ * 留下那一步说对的（只算判了顺或紧的）：时辰对的 81% → 82%；时辰错了一个的 59% → 77%；时辰不详的 64% → 76%。
  * 数字由 test/bazi-past-check.test.js 卡住。
  *
  * 只比「顺」「紧」两种答案，「说不清」不算。换不换看法由人点，程序只提议：条数少，碰巧对上的成分不小。
  *
- * 对下来的结果就是这张盘的把握（pastTrustOf）。按扶抑取用、原书断了两步以上岁运的 172 个命里，程序把 30 个从根上看反了
- * （反的比对的多，六张里一张），这些盘后面的话十句只对一句多；光看盘认不出是哪一张（各个旺衰档里都有），只有往事认得出
+ * 对下来的结果就是这张盘的把握（pastTrustOf）。按扶抑取用、原书断了两步以上岁运的 169 个命里，程序把 21 个从根上看反了
+ * （反的比对的多，八张里一张），这些盘后面的话十句只对一句多；光看盘认不出是哪一张（七个旺衰档里六个都有），只有往事认得出
  * （scripts/bazi-diagnose.mjs）。同一批命例照页面的规矩试
- * （只问程序说得清的往事，两条以上）：往事对上过半的，留下那一步说对 88%（按特殊格局的 97%，按扶抑的 79%）；正好一半的 63%；
- * 不到一半的 38%；没过半而别的看法合得多的，不换 44%，换过去 76%；不到一半、别的看法也不合的 33%（PAST_TRUST）。
+ * （只问程序说得清的往事，两条以上）：往事对上过半的，留下那一步说对 88%（按特殊格局的 97%，按扶抑的 79%）；正好一半的 67%；
+ * 不到一半的 36%；不到一半、别的看法也不合的 30%；没过半而别的看法合得多的（时辰对的、错了一个的、不详的一起数），
+ * 不换 36%，换过去 80%（PAST_TRUST）。
  * 所以页面上没对过的写明没对过，对不上的写明靠不住，换了也对不上的写明程序看不准，不硬批。
  * 留一步作考题的试法对「对上过半」这一档偏严（一张盘里错的那一步留出来时，其余几步正好全对），实际只会更好，不会更差。
  */
@@ -31,24 +32,25 @@ export const PAST_LEAD = 2;
 /** 上面文件头里试出来的数，写给人看（百分之几）。 */
 export const PAST_EVIDENCE = Object.freeze({
   cases: 42,
-  known: Object.freeze({ before: 78, after: 81 }),
-  wrongHour: Object.freeze({ before: 57, after: 74 }),
+  known: Object.freeze({ before: 81, after: 82 }),
+  wrongHour: Object.freeze({ before: 59, after: 77 }),
   unknownHour: Object.freeze({ before: 64, after: 76 }),
 });
 
 /**
  * 往事对得怎样，后面的话说对几成（百分之几；scripts/bazi-past-check.mjs 的「把握」一段，口径见 evaluatePastTrust）：
  * matched 往事对上过半（special 按特殊格局的盘、fuyi 按扶抑的盘）；tie 正好一半；below 不到一半；
- * switched 没过半而别的看法合得多的，不换（before）与换过去（after）；stuck 不到一半、别的看法也不合。
+ * switched 没过半而别的看法合得多的，不换（before）与换过去（after），连时辰错了一个、时辰不详的一起数；
+ * stuck 不到一半、别的看法也不合。
  */
 export const PAST_TRUST = Object.freeze({
-  cases: 117,
-  tests: 347,
+  cases: 118,
+  tests: 352,
   matched: Object.freeze({ all: 88, special: 97, fuyi: 79 }),
-  tie: 63,
-  below: 38,
-  switched: Object.freeze({ tests: 17, before: 44, after: 76 }),
-  stuck: 33,
+  tie: 67,
+  below: 36,
+  switched: Object.freeze({ tests: 156, before: 36, after: 80 }),
+  stuck: 30,
 });
 
 /** 往回问几年；虚岁几岁以前的不问；大运从虚岁几岁起走的才问（再早还是孩子）。 */
@@ -288,7 +290,7 @@ export const pastTrustOf = ({ total = 0, hits = 0 } = {}, { asked = true, fitted
   }
   if (standing === 'tie') {
     return make('tie', 'mixed', '往事一半对一半', `对上 ${hits}/${total}，后面的话只当参考`, PAST_TRUST.tie,
-      `${count}，一半对一半。古书的命例里，这样的盘后面的话${describeLowRate(PAST_TRUST.tie)}，先当参考。`,
+      `${count}，一半对一半。古书的命例里，这样的盘后面的话${describeRate(PAST_TRUST.tie)}，先当参考。`,
       { direction: canSwitch ? '往下有合得更多的看法，可以换过去看。' : '' });
   }
   const only = `说清的 ${total} 条往事只对上 ${hits} 条`;

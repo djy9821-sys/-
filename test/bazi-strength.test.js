@@ -120,6 +120,85 @@ test('身弱官杀重：取印化杀（印透干无根而杀重有源，仍算�
   assert.equal(jia.favorable[0].element, '火');
 });
 
+test('身旺而官杀只藏在支里又不当令：制不住、润不了，不作用神，取食伤', () => {
+  // 壬寅 壬子 壬辰 壬寅「最喜寅时，疏其辰土之淤塞，纳其壬水之旺神」：用寅木，不用辰中戊土。甲寅、乙卯运吉，丙辰运不禄。
+  const ren = analyzeStrength(chartByPillars('壬寅 壬子 壬辰 壬寅'));
+  assert.equal(ren.basis, '身旺比劫多，官杀无力，取食伤泄秀');
+  assert.equal(ren.favorable[0].element, '木');
+  assert.equal(elementToneOf('土', ren).tone, 'bad');
+  // 丙子 乙未 丙辰 乙未「四柱无金，子水燥干，未土为用」：夏月本宜水，水只藏在年支，不为急。
+  const bing = analyzeStrength(chartByPillars('丙子 乙未 丙辰 乙未'));
+  assert.equal(bing.favorable[0].element, '土');
+  assert.doesNotMatch(bing.tiaoHouNote, /调候为急/);
+  // 藏在两三支里、力量到了 2 分的照旧取：丁酉 癸卯 甲申 甲戌（申、酉、戌）。
+  const jia = analyzeStrength(chartByPillars('丁酉 癸卯 甲申 甲戌'));
+  assert.equal(jia.scores.金, 2.5);
+  assert.equal(jia.favorable[0].element, '金');
+  // 当令的照旧：庚申 壬午 辛酉 癸巳「午火真神得用」。
+  assert.equal(analyzeStrength(chartByPillars('庚申 壬午 辛酉 癸巳')).favorable[0].element, '火');
+  // 冬月庚辛日支里的火照旧算暖：《穷通宝鉴》十月庚金「支藏丙火，桃浪之仙」。
+  const xin = analyzeStrength(chartByPillars('辛亥 庚子 辛巳 戊戌'));
+  assert.equal(xin.band, '偏强');
+  assert.equal(xin.favorable[0].element, '火');
+  assert.match(xin.tiaoHouNote, /^冬月寒冷，调候为急/);
+});
+
+test('身弱、印又不足：调候的火、水若是克我、耗我的，只取暖局解燥，不作用神', () => {
+  // 甲戌 丙子 庚子 丙戌「凡金水伤官用火，必要身旺……衰弱用土也」：用土，火只同列喜用。
+  const geng = analyzeStrength(chartByPillars('甲戌 丙子 庚子 丙戌'));
+  assert.deepEqual(elements(geng.favorable), ['土', '金', '火']);
+  assert.deepEqual(elements(geng.unfavorable), ['木', '水']);
+  assert.match(geng.tiaoHouNote, /身弱、印又不足，火是官杀，只取其暖局之意（任注「凡金水伤官用火，必要身旺……衰弱用土也」），不作用神，只同列喜用$/);
+  // 丁亥 壬子 庚子 辛巳「用神在土，不在火也……四柱无土，取巳中藏戊」：印只藏在支里也先取印。
+  assert.equal(analyzeStrength(chartByPillars('丁亥 壬子 庚子 辛巳')).favorable[0].element, '土');
+  // 癸亥 己未 丙午 己丑：夏月丙火身弱，「木疏厚土……生扶日元」，用木。
+  const bing = analyzeStrength(chartByPillars('癸亥 己未 丙午 己丑'));
+  assert.equal(bing.favorable[0].element, '木');
+  assert.match(bing.tiaoHouNote, /水是官杀，只能解燥/);
+  // 己酉 丙子 癸未 戊午「财杀太重，旺中变弱」：火是财，癸酉运吉、未运不免祸。
+  const gui = analyzeStrength(chartByPillars('己酉 丙子 癸未 戊午'));
+  assert.equal(gui.favorable[0].element, '金');
+  assert.equal(elementToneOf('火', gui).tone, 'bad');
+  // 印够的照旧先取火：乙未 戊子 庚辰 丁丑，任注「足以用木生火，丙运入泮」。
+  const yinZu = analyzeStrength(chartByPillars('乙未 戊子 庚辰 丁丑'));
+  assert.equal(yinZu.band, '偏弱');
+  assert.equal(yinZu.favorable[0].element, '火');
+  // 身旺的照旧先取火：丙申 庚寅 庚申 辛巳。
+  assert.equal(analyzeStrength(chartByPillars('丙申 庚寅 庚申 辛巳')).favorable[0].element, '火');
+});
+
+test('顺局：食伤最重，官杀全无、印无力，顺其生化之势，不拿印去逆它', () => {
+  // 癸酉 甲子 庚辰 甲申「谓金水二人同心，必须顺其金水之性」：财（甲木）地支没有本气，用食伤。己未、戊午运「家业破尽」。
+  const geng = analyzeStrength(chartByPillars('癸酉 甲子 庚辰 甲申'));
+  assert.equal(geng.shunJu, true);
+  assert.deepEqual(elements(geng.favorable), ['水', '金']);
+  assert.deepEqual(elements(geng.unfavorable), ['土', '火']);
+  assert.match(geng.basis, /官杀全无、印星无力，食伤顺流无阻，顺其势取食伤为用，比劫次之（《滴天髓·顺局》「从儿不管身强弱，只要吾儿又得儿」）$/);
+  // 辛丑 辛丑 戊申 壬子「辛金并透……壬水旺而逢生，纯粹可观」：财在子水有本气，用财（儿又得儿）。亥运吉，戊戌、丙寅凶。
+  const wu = analyzeStrength(chartByPillars('辛丑 辛丑 戊申 壬子'));
+  assert.equal(wu.shunJu, true);
+  assert.deepEqual(elements(wu.favorable), ['水', '金']);
+  // 甲申 癸酉 庚子 乙酉：留出来没拿它定规则的一造，书上用水。
+  assert.equal(analyzeStrength(chartByPillars('甲申 癸酉 庚子 乙酉')).favorable[0].element, '水');
+  // 有一点官杀的不算：癸亥 辛酉 戊申 己未（亥中甲木），任注「劫财通根为用」。
+  const jie = analyzeStrength(chartByPillars('癸亥 辛酉 戊申 己未'));
+  assert.equal(jie.shunJu, undefined);
+  assert.equal(jie.favorable[0].element, '土');
+  // 印透的不算：辛酉 丁酉 戊午 辛酉，任注「初运木火体用皆宜」。
+  assert.equal(analyzeStrength(chartByPillars('辛酉 丁酉 戊午 辛酉')).shunJu, undefined);
+  // 印不透、支里却有本气的不算：辛丑 辛卯 辛亥 壬辰（丑、辰两土），仍取印；任注「用神不在丙火，而在辰土」。
+  const yinGen = analyzeStrength(chartByPillars('辛丑 辛卯 辛亥 壬辰'));
+  assert.equal(yinGen.shunJu, undefined);
+  assert.equal(yinGen.favorable[0].element, '土');
+  // 冬月庚辛而水没有会成局的不算：任注「衰弱用土也」。
+  assert.equal(analyzeStrength(chartByPillars('壬子 壬子 庚辰 乙酉')).shunJu, undefined);
+  // 时辰不详，说不准「官杀全无」，不看顺局。
+  const date = findSolarDateByPillars('癸酉 甲子 庚辰 甲申'.split(' '));
+  assert.equal(analyzeStrength(chartOf(date.year, date.month, date.day, undefined, { timeMode: 'unknown' })).shunJu, undefined);
+  // 硬按一边取用的（另一种看法）不看顺局。
+  assert.equal(analyzeStrength(chartByPillars('癸酉 甲子 庚辰 甲申'), { side: 'weak' }).shunJu, undefined);
+});
+
 test('辰戌丑未月余气是比劫的记一点得令：丙丁生未、戌月，任注「火气有余」', () => {
   // 丙申 戊戌 丁卯 乙巳：戌中藏丁火（火库）。任注「劫印重叠，旺可知矣」，原先 2.25 分中和，现 2.55 分偏强。
   const ding = analyzeStrength(chartByPillars('丙申 戊戌 丁卯 乙巳'));

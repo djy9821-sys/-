@@ -224,7 +224,38 @@
           "transparent": false,
           "basis": "月支亥藏干均未透出，以本气壬（伤官）为格。"
         },
-        "special": null,
+        "special": {
+          "name": "疑似从财格",
+          "kind": "cong",
+          "basis": "日主辛金地支无比劫之根，只有寅中戊、寅中戊一点印气，时干庚虚浮无根，月干己根浅，财占 38% 独旺。",
+          "note": "从格以顺从旺势为用，喜忌与常法相反：扶身反而不利。是否真从还要看是否有微根、印星是否被制，请人工确认。",
+          "favorable": [
+            {
+              "element": "水",
+              "label": "食伤"
+            },
+            {
+              "element": "木",
+              "label": "财"
+            },
+            {
+              "element": "火",
+              "label": "官杀"
+            }
+          ],
+          "unfavorable": [
+            {
+              "element": "金",
+              "label": "比劫"
+            },
+            {
+              "element": "土",
+              "label": "印"
+            }
+          ],
+          "godsBasis": "从财以食伤生财为用（任注从财诸造「火乃木之秀气，土乃火之秀气」），财星次之，官杀泄财亦可；比劫夺财、印星生身，都会破格",
+          "godsText": "喜水（食伤）、木（财）、火（官杀）；忌金（比劫）、土（印）"
+        },
         "traits": [
           {
             "key": "shangguan-jianguan",
@@ -1060,34 +1091,34 @@
         "deLing": true,
         "favorable": [
           {
-            "element": "水",
-            "role": "官杀",
-            "tiaoHou": true,
-            "usable": true
-          },
-          {
             "element": "木",
             "role": "印",
             "tiaoHou": false,
             "usable": false
           },
           {
-            "element": "金",
-            "role": "财",
+            "element": "火",
+            "role": "比劫",
             "tiaoHou": false,
+            "usable": true
+          },
+          {
+            "element": "水",
+            "role": "官杀",
+            "tiaoHou": true,
             "usable": true
           }
         ],
         "unfavorable": [
           {
-            "element": "土",
-            "role": "食伤",
+            "element": "金",
+            "role": "财",
             "tiaoHou": false,
             "usable": true
           },
           {
-            "element": "火",
-            "role": "比劫",
+            "element": "土",
+            "role": "食伤",
             "tiaoHou": false,
             "usable": true
           }
@@ -1348,7 +1379,7 @@
             "element": "土",
             "role": "官杀",
             "tiaoHou": false,
-            "usable": true
+            "usable": false
           }
         ]
       },

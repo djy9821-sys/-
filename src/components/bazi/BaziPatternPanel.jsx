@@ -30,7 +30,7 @@ const ROLE_CLASS = { 比劫: 'bg-[#a33b30]/70', 印: 'bg-[#2d6b62]/70', 食伤: 
 
 export default function BaziPatternPanel({ judge }) {
     if (!judge) return null;
-    const { pattern, chengBai, special, traits, absent, wuxingGap, roleShare, timeUnknown } = judge;
+    const { pattern, chengBai, special, traits, absent, wuxingGap, roleShare, timeUnknown, shunJu } = judge;
 
     return (
         <div className="mt-4 space-y-4">
@@ -70,7 +70,7 @@ export default function BaziPatternPanel({ judge }) {
                                     <span className="ml-1 font-bold text-[#8f3027]">忌</span>
                                     {special.unfavorable.map((item) => <GodChip key={`bad-${item.element}`} item={item} tone="bad" />)}
                                 </div>
-                                <p className="mt-1.5 text-[11px] leading-5 text-[#6f665d]">{special.godsBasis}。这与「五行与旺衰」一节按扶抑取的喜忌不同，{special.caveat ?? '真从、真化才用这一套'}，请人工确认。</p>
+                                <p className="mt-1.5 text-[11px] leading-5 text-[#6f665d]">{special.godsBasis}。这与「五行与旺衰」一节{shunJu ? '顺局的取用大体相合' : '按扶抑取的喜忌不同'}，{special.caveat ?? '真从、真化才用这一套'}，请人工确认。</p>
                             </div>
                         )}
                     </div>

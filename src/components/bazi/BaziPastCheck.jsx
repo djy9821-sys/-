@@ -126,7 +126,7 @@ export default function BaziPastCheck({ items, chart, readings, reading, answers
                     旺弱两可的盘，光看盘定不下来，过去的事能定。拿《滴天髓阐微》里任铁樵逐运断过的 {PAST_EVIDENCE.cases} 个命试过：先用几步往事对一对，再看别的运，说对的从 {PAST_EVIDENCE.known.before}% 升到 {PAST_EVIDENCE.known.after}%；时辰错了一个的，从 {PAST_EVIDENCE.wrongHour.before}% 升到 {PAST_EVIDENCE.wrongHour.after}%；时辰不详的，从 {PAST_EVIDENCE.unknownHour.before}% 升到 {PAST_EVIDENCE.unknownHour.after}%。只有几条的时候，碰巧也能对上，说清的越多越可信。
                 </p>
                 <p className="mt-1" data-testid="bazi-past-evidence">
-                    对下来有几成把握，也是拿古书的命例数出来的（{PAST_TRUST.cases} 个命，考了 {PAST_TRUST.tests} 步运）：往事对上过半的，后面的话{describeRate(PAST_TRUST.matched.all)}（{PAST_TRUST.matched.all}%）；正好对一半的 {PAST_TRUST.tie}%；对上不到一半的只有 {PAST_TRUST.below}%。没过半而别的看法合得多的，不换是 {PAST_TRUST.switched.before}%，换过去是 {PAST_TRUST.switched.after}%；换什么都合不上的 {PAST_TRUST.stuck}%。这些是书上的命例；真人的往事没有书上写得那么干净，实际多半要低一些。
+                    对下来有几成把握，也是拿古书的命例数出来的（{PAST_TRUST.cases} 个命，考了 {PAST_TRUST.tests} 步运）：往事对上过半的，后面的话{describeRate(PAST_TRUST.matched.all)}（{PAST_TRUST.matched.all}%）；正好对一半的 {PAST_TRUST.tie}%；对上不到一半的只有 {PAST_TRUST.below}%。没过半而别的看法合得多的（时辰记错、时辰不详的也算进来），不换是 {PAST_TRUST.switched.before}%，换过去是 {PAST_TRUST.switched.after}%；换什么都合不上的 {PAST_TRUST.stuck}%。这些是书上的命例；真人的往事没有书上写得那么干净，实际多半要低一些。
                 </p>
             </details>
         </section>
