@@ -372,8 +372,11 @@ export const evaluatePastCheck = (entries, { minPast = PAST_MIN, lead = PAST_LEA
  * 一条命例里原书断过吉凶的几步运，轮流留一步作考题，其余几步当往事；照页面的规矩，只问程序说得清的（判平的不问）。
  * 往事按程序原来的看法数：对上的过半（matched）、正好一半（tie）、不到一半（mismatched），再看留下那一步说对没有。
  * - bySource：往事对上过半的，按特殊格局的和按扶抑的分开数；
- * - switched：没过半、别的看法（反过来的那种、前后两个时辰）又合得多到值得提的（fitsBetter），不换与换了各说对多少；
  * - stuck：对上的不到一半、别的看法也不合——程序看不准的盘。
+ * 以上几样都按命例原来的时辰数。
+ * - switched：没过半、别的看法（反过来的那种、前后两个时辰）又合得多到值得提的（fitsBetter），不换与换了各说对多少。
+ *   真人往事对不上，多半是时辰记错或者不详，所以这一样把时辰拨错一个、去掉时辰的盘也一起数；单数时辰对的盘，取用规则越准它越少，
+ *   第 35 轮以后只剩 8 步，说不了几成。
  * 页面上要说清三条才下结论；这里默认两条以上就算（三条以上的命例只有三十几个，数太少），三条以上的结果相近。
  * 留一步作考题对「对上过半」这一档偏严：一张盘里错的那一步留出来时，其余几步正好全对。
  * @returns {{ cases: number, tests: number, matched: object, tie: object, mismatched: object, bySource: object, switched: object, stuck: object }}
@@ -399,30 +402,37 @@ export const evaluatePastTrust = (entries, { minPast = 2, lead = PAST_LEAD } = {
     const chart = buildBaziChart(input);
     const strength = analyzeStrength(chart);
     const source = judgeBaziPattern(chart, strength).special?.favorable?.length ? 'special' : 'fuyi';
+    const neighbors = neighborHoursOf(chart).map((hour) => buildBaziChart(hour.input));
+    const three = buildBaziChart({ ...input, hourIndex: undefined, timeMode: 'unknown' });
     const main = readerOf(chart, 'main');
-    const others = [readerOf(chart, 'alt'), ...neighborHoursOf(chart).map((hour) => readerOf(buildBaziChart(hour.input), 'main'))];
+    const nearMains = neighbors.map((neighbor) => readerOf(neighbor, 'main'));
+    const runs = [
+      { current: main, others: [readerOf(chart, 'alt'), ...nearMains], known: true },
+      ...neighbors.map((neighbor, at) => ({ current: nearMains[at], others: [readerOf(neighbor, 'alt'), main] })),
+      { current: readerOf(three, 'main'), others: [readerOf(three, 'alt')] },
+    ];
     let used = false;
-    units.forEach((unit, index) => {
-      const past = units.filter((other, at) => at !== index && main(other) !== 0);
+    units.forEach((unit, index) => runs.forEach(({ current, others, known = false }) => {
+      const past = units.filter((other, at) => at !== index && current(other) !== 0);
       if (past.length < minPast) return;
-      used = true;
-      result.tests += 1;
       const hitsOf = (reader) => past.filter((steps) => reader(steps) > 0).length;
-      const base = { hits: hitsOf(main), total: past.length };
+      const base = { hits: hitsOf(current), total: past.length };
       const status = base.hits * 2 > base.total ? 'matched' : base.hits * 2 === base.total ? 'tie' : 'mismatched';
-      mark(result[status], main(unit));
-      if (status === 'matched') {
-        mark(result.bySource[source], main(unit));
-        return;
+      if (known) {
+        used = true;
+        result.tests += 1;
+        mark(result[status], current(unit));
+        if (status === 'matched') mark(result.bySource[source], current(unit));
       }
+      if (status === 'matched') return;
       const best = others.map((reader) => ({ reader, hits: hitsOf(reader), total: past.length })).filter((item) => fitsBetter(item, base, lead))
-        .sort((a, b) => b.hits - a.hits)[0];
+        .sort((x, y) => y.hits - x.hits)[0];
       if (best) {
         result.switched.tests += 1;
-        mark(result.switched.before, main(unit));
+        mark(result.switched.before, current(unit));
         mark(result.switched.after, best.reader(unit));
-      } else if (status === 'mismatched') mark(result.stuck, main(unit));
-    });
+      } else if (known && status === 'mismatched') mark(result.stuck, current(unit));
+    }));
     if (used) result.cases += 1;
   });
   return result;
