@@ -82,6 +82,7 @@ import { describeYearSummary } from '../utils/baziYearText';
 import { buildPlainSummary } from '../utils/baziPlainSummary';
 import { buildBaziShareUrl } from '../utils/baziLink';
 import { buildShareCardModel, renderBaziShareCard } from '../utils/baziShareCard';
+import { boundaryNoteOf, buildPlainShareModel, renderPlainShareCard } from '../utils/baziPlainShareCard';
 
 // 大运卡片底边、流年按钮右上角的喜忌颜色。
 const FAVOR_CLASS = { good: 'bg-[#2d6b62]', bad: 'bg-[#a33b30]', neutral: 'bg-[#b9ad98]', mixed: 'bg-[linear-gradient(90deg,#2d6b62_50%,#a33b30_50%)]' };
@@ -914,23 +915,35 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         track('bazi_link_share', { channel: copied ? 'copy' : 'manual', time_mode: timeMode });
     };
 
-    // 分享图：四柱、日主旺衰、格局与当前运限画成一张图，手机长按即可保存。
+    // 分享图：看白话时出白话长图（结论、四柱、喜忌、大运、今年、往后十年），发给客人用；
+    // 看细盘时出四柱卡（四柱、日主旺衰、格局与当前运限）。手机长按即可保存。
     const openShareCard = () => {
         if (!baziResult) return;
         try {
-            const model = buildShareCardModel(baziResult, {
-                // 喜忌与页面上说的同一份：认出特殊格局的按此格，对过往事换了看法的按换过的。
-                strength: favorBasis ?? strength,
-                pattern: patternJudge,
-                personName,
-                daYun: currentDaYun?.isXiaoYun ? currentLiuNian?.xiaoYun ?? null : currentDaYun,
-                liuNian: currentLiuNian,
-                link: buildBaziShareUrl(collectForm(), { name: personName }),
-            });
             const canvas = document.createElement('canvas');
-            renderBaziShareCard(canvas, model, { pixelRatio: window.devicePixelRatio || 1 });
-            setShareCard({ dataUrl: canvas.toDataURL('image/png'), canvas });
-            track('bazi_share_card', { channel: 'open', time_mode: timeMode });
+            const pixelRatio = window.devicePixelRatio || 1;
+            const kind = showPlain ? 'plain' : 'chart';
+            if (showPlain) {
+                renderPlainShareCard(canvas, buildPlainShareModel(plainSummary, {
+                    personName,
+                    gender,
+                    birthLine: plainBirthLine,
+                    note: boundaryNoteOf(timeInfo?.boundary, baziResult.pillars[2].ganZhi),
+                    today: chartAsOf,
+                }), { pixelRatio });
+            } else {
+                renderBaziShareCard(canvas, buildShareCardModel(baziResult, {
+                    // 喜忌与页面上说的同一份：认出特殊格局的按此格，对过往事换了看法的按换过的。
+                    strength: favorBasis ?? strength,
+                    pattern: patternJudge,
+                    personName,
+                    daYun: currentDaYun?.isXiaoYun ? currentLiuNian?.xiaoYun ?? null : currentDaYun,
+                    liuNian: currentLiuNian,
+                    link: buildBaziShareUrl(collectForm(), { name: personName }),
+                }), { pixelRatio });
+            }
+            setShareCard({ kind, dataUrl: canvas.toDataURL('image/png'), canvas });
+            track('bazi_share_card', { channel: 'open', kind, time_mode: timeMode });
         } catch (error) {
             console.error('生成分享图失败:', error);
             setSaveNotice({ type: 'error', message: '生成分享图失败，可以改用「导出细盘」或系统截图。' });
@@ -1912,7 +1925,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                     <button type="button" onClick={openShareCard} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#dcb471]/40 px-2 text-sm font-bold text-[#f0ce91] hover:bg-[#dcb471]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55bba8]"><ImageDown className="size-4" aria-hidden="true" />分享图片</button>
                                     <button type="button" onClick={printDetailed} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#2d6b62] px-2 text-sm font-bold text-white hover:bg-[#245a52] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#75b4aa] sm:col-span-1"><Printer className="size-4" aria-hidden="true" />导出细盘</button>
                                 </div>
-                                <BaziShareCardModal card={shareCard} personName={personName} onClose={closeShareCard} onTrack={(channel) => track('bazi_share_card', { channel, time_mode: timeMode })} />
+                                <BaziShareCardModal card={shareCard} personName={personName} onClose={closeShareCard} onTrack={(channel) => track('bazi_share_card', { channel, kind: shareCard?.kind ?? 'chart', time_mode: timeMode })} />
                                 {savePanelOpen && (
                                     <form id="bazi-save-panel" onSubmit={(event) => { event.preventDefault(); handleSaveToArchive(); }} className="mt-3 space-y-3 rounded-2xl border border-[#dcb471]/20 bg-[#071719]/90 p-4 print:hidden">
                                         <p className="font-serif text-base font-bold tracking-wider text-[#fbf7ed]">存入档案 · {personName.trim() || '未命名'}</p>

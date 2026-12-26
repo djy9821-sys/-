@@ -1,6 +1,6 @@
 /**
- * 八字分享图弹层：显示生成好的命盘图片，手机上长按保存；也可直接分享或下载。
- * 图片由 utils/baziShareCard 在父组件里画好后传入（dataUrl + canvas）。
+ * 八字分享图弹层：显示生成好的图片，手机上长按保存；也可直接分享或下载。
+ * 图片由父组件画好后传入（kind + dataUrl + canvas）：白话长图见 utils/baziPlainShareCard，四柱卡见 utils/baziShareCard。
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Download, Share2, X } from 'lucide-react';
@@ -14,7 +14,23 @@ const toBlob = (canvas) => new Promise((resolve, reject) => {
     }
 });
 
-const fileNameOf = (name) => `八字命盘-${(name || '命主').replace(/[\\/:*?"<>|\s]+/g, '').slice(0, 20) || '命主'}.png`;
+// 两种图：白话长图（看白话时）和四柱卡（看细盘时）。
+const KINDS = {
+    plain: {
+        title: '白话长图',
+        file: '八字白话',
+        alt: '的八字白话长图：一句话结论、四柱、喜忌、现在的大运、今年、往后十年与一生的大运',
+        footnote: '图上有称呼、生辰和白话结论，没有档案备注，也没有「先对一对过去」里点的内容。说顺、说紧是倾向，不是定论。',
+    },
+    chart: {
+        title: '命盘分享图',
+        file: '八字命盘',
+        alt: '的八字命盘分享图：四柱、日主旺衰、格局与当前运限',
+        footnote: '图片只含生辰与命盘，没有档案备注；旺衰、格局为程序估算。',
+    },
+};
+
+const fileNameOf = (prefix, name) => `${prefix}-${(name || '命主').replace(/[\\/:*?"<>|\s]+/g, '').slice(0, 20) || '命主'}.png`;
 
 export default function BaziShareCardModal({ card, personName = '', onClose, onTrack = () => {} }) {
     const closeRef = useRef(null);
@@ -39,7 +55,8 @@ export default function BaziShareCardModal({ card, personName = '', onClose, onT
 
     if (!card) return null;
 
-    const fileName = fileNameOf(personName);
+    const kind = KINDS[card.kind] ?? KINDS.chart;
+    const fileName = fileNameOf(kind.file, personName);
 
     const download = () => {
         const anchor = document.createElement('a');
@@ -60,7 +77,7 @@ export default function BaziShareCardModal({ card, personName = '', onClose, onT
                 setNotice('这台设备不支持分享图片文件，请长按图片保存或点下载。');
                 return;
             }
-            await navigator.share({ files: [file], title: `${personName.trim() || '命主'}的八字命盘 · 古书派` });
+            await navigator.share({ files: [file], title: `${personName.trim() || '命主'}的${kind.file} · 古书派` });
             onTrack('share');
         } catch (error) {
             if (error?.name === 'AbortError') return;
@@ -74,7 +91,7 @@ export default function BaziShareCardModal({ card, personName = '', onClose, onT
             <div className="relative flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[#dcb471]/25 bg-[#071719] shadow-2xl">
                 <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
                     <div>
-                        <p id="bazi-share-card-title" className="font-serif text-base font-bold tracking-wider text-[#fbf7ed]">命盘分享图</p>
+                        <p id="bazi-share-card-title" className="font-serif text-base font-bold tracking-wider text-[#fbf7ed]">{kind.title}</p>
                         <p className="text-[11px] text-[#fbf7ed]/55">{isNativeShell() ? '点下方按钮保存或发送' : '手机上长按图片即可保存或发送'}</p>
                     </div>
                     <button ref={closeRef} type="button" onClick={onClose} className="inline-flex size-10 items-center justify-center rounded-full text-[#fbf7ed]/80 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55bba8]" aria-label="关闭分享图">
@@ -82,7 +99,7 @@ export default function BaziShareCardModal({ card, personName = '', onClose, onT
                     </button>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto bg-black/40 p-3">
-                    <img src={card.dataUrl} alt={`${personName.trim() || '命主'}的八字命盘分享图：四柱、日主旺衰、格局与当前运限`} className="mx-auto block w-full max-w-[22rem] rounded-xl border border-[#dcb471]/25 shadow-xl" data-testid="bazi-share-card-image" />
+                    <img src={card.dataUrl} alt={`${personName.trim() || '命主'}${kind.alt}`} className="mx-auto block w-full max-w-[22rem] rounded-xl border border-[#dcb471]/25 shadow-xl" data-testid="bazi-share-card-image" />
                 </div>
                 <div className="space-y-2 border-t border-white/10 px-4 py-3">
                     <div className="grid grid-cols-2 gap-2">
@@ -96,7 +113,7 @@ export default function BaziShareCardModal({ card, personName = '', onClose, onT
                         </button>
                     </div>
                     {notice && <p role="status" className="text-xs leading-5 text-[#9fe0d2]">{notice}</p>}
-                    <p className="text-[11px] leading-5 text-[#fbf7ed]/45">图片只含生辰与命盘，没有档案备注；旺衰、格局为程序估算。</p>
+                    <p className="text-[11px] leading-5 text-[#fbf7ed]/45">{kind.footnote}</p>
                 </div>
             </div>
         </div>

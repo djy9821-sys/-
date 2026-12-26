@@ -53,8 +53,10 @@ const loadZiweiLib = () => {
     import('./utils/homeFortune'),
     import('./utils/fortuneContext'),
     import('./utils/ziweiBirth'),
-  ]).then(([homeFortune, fortuneContext, ziweiBirth]) => ({
+    import('./components/ziwei/HomeZiweiReading'),
+  ]).then(([homeFortune, fortuneContext, ziweiBirth, homeZiweiReading]) => ({
     buildHomeFortune: homeFortune.buildHomeFortune,
+    HomeZiweiReading: homeZiweiReading.default,
     HOME_FORTUNE_PERIODS: homeFortune.HOME_FORTUNE_PERIODS,
     getLunarMonthDays: fortuneContext.getLunarMonthDays,
     getLunarMonthOptions: fortuneContext.getLunarMonthOptions,
@@ -159,43 +161,6 @@ const initialViewFromLocation = () => {
 // 记在 sessionStorage 里，关掉标签页或重新打开 App 就清了，下次打开照样放。
 const WELCOME_COVER_SESSION_KEY = 'gushupai-welcome-cover-dismissed';
 
-const FORTUNE_KEYWORDS_BY_PALACE = Object.freeze({
-  '命宫': ['定心', '取舍', '自省'],
-  '兄弟': ['协作', '边界', '互助'],
-  '夫妻': ['沟通', '倾听', '坦诚'],
-  '子女': ['创造', '陪伴', '耐心'],
-  '财帛': ['盘点', '节制', '价值'],
-  '疾厄': ['休息', '节律', '照顾'],
-  '迁移': ['准备', '应变', '探索'],
-  '仆役': ['协同', '边界', '信任'],
-  '官禄': ['专注', '交付', '担当'],
-  '田宅': ['安顿', '整理', '长期'],
-  '福德': ['静心', '恢复', '觉察'],
-  '父母': ['确认', '尊重', '留痕'],
-});
-
-const FORTUNE_DIMENSION_META = Object.freeze([
-  Object.freeze({ key: 'career', label: '事业', seal: '业', fallback: '排清轻重缓急，先完成最能推动局面的一项。' }),
-  Object.freeze({ key: 'finance', label: '财务', seal: '财', fallback: '重要收支先核对信息，避免因一时情绪作决定。' }),
-  Object.freeze({ key: 'relationships', label: '关系', seal: '缘', fallback: '重要表达先讲事实，再说感受与真实需要。' }),
-  Object.freeze({ key: 'wellbeing', label: '身心', seal: '身', fallback: '给精力留出余量，照顾作息、饮食与恢复。' }),
-]);
-
-const PALACE_DIMENSION = Object.freeze({
-  '官禄': 'career',
-  '迁移': 'career',
-  '财帛': 'finance',
-  '田宅': 'finance',
-  '兄弟': 'relationships',
-  '夫妻': 'relationships',
-  '子女': 'relationships',
-  '仆役': 'relationships',
-  '父母': 'relationships',
-  '命宫': 'wellbeing',
-  '疾厄': 'wellbeing',
-  '福德': 'wellbeing',
-});
-
 const cleanText = (value) => (typeof value === 'string' ? value.trim() : '');
 
 const isHomeFortuneRecordReady = (record) => {
@@ -217,61 +182,6 @@ const isHomeFortuneRecordReady = (record) => {
 
   return ['solar', 'lunar'].includes(record.calendarType)
     || (!record.calendarType && Boolean(record.solarDate || record.data?.solarDate));
-};
-
-const getFortuneKeywords = (fortune) => {
-  const provided = Array.isArray(fortune?.keywords)
-    ? fortune.keywords.map(cleanText).filter(Boolean)
-    : [];
-  const defaults = FORTUNE_KEYWORDS_BY_PALACE[fortune?.palaceName] || ['观察', '整理', '稳步'];
-  return [...new Set([...provided, ...defaults])].slice(0, 3);
-};
-
-const getDimensionText = (fortune, key, fallback, isFocus) => {
-  const contractDimension = Array.isArray(fortune?.lifeDimensions)
-    ? fortune.lifeDimensions.find((item) => item?.key === key)
-    : null;
-  const source = contractDimension?.prompt
-    ?? contractDimension?.summary
-    ?? fortune?.dimensions?.[key]
-    ?? fortune?.dimensionSummaries?.[key];
-  if (typeof source === 'string' && source.trim()) return source.trim();
-  if (source && typeof source === 'object') {
-    const objectText = cleanText(source.summary) || cleanText(source.text) || cleanText(source.guidance);
-    if (objectText) return objectText;
-  }
-  return isFocus && cleanText(fortune?.action) ? fortune.action.trim() : fallback;
-};
-
-const getFortuneDimensions = (fortune) => {
-  const focusKey = PALACE_DIMENSION[fortune?.palaceName] || '';
-  return FORTUNE_DIMENSION_META.map((item) => {
-    const contractDimension = Array.isArray(fortune?.lifeDimensions)
-      ? fortune.lifeDimensions.find((dimension) => dimension?.key === item.key)
-      : null;
-    const isFocus = contractDimension
-      ? Boolean(contractDimension.isFocus)
-      : focusKey === item.key;
-    return {
-      ...item,
-      label: cleanText(contractDimension?.label) || item.label,
-      isFocus,
-      text: getDimensionText(fortune, item.key, item.fallback, isFocus),
-    };
-  });
-};
-
-const getCustomEvidence = (fortune) => {
-  if (!Array.isArray(fortune?.evidence)) return [];
-  return fortune.evidence.map((item, index) => {
-    if (typeof item === 'string') return { label: `补充依据 ${index + 1}`, value: item.trim() };
-    if (!item || typeof item !== 'object') return null;
-    return {
-      label: cleanText(item.label) || cleanText(item.title) || `补充依据 ${index + 1}`,
-      value: cleanText(item.value) || cleanText(item.text) || cleanText(item.description),
-      source: cleanText(item.source),
-    };
-  }).filter((item) => item?.value);
 };
 
 const copyPlainText = async (text) => {
@@ -1150,55 +1060,12 @@ export default function App() {
 
   const homeFortune = homeFortuneState.data;
 
-  const homeKeywords = React.useMemo(
-    () => getFortuneKeywords(homeFortune),
-    [homeFortune],
-  );
-
-  const homeDimensions = React.useMemo(
-    () => getFortuneDimensions(homeFortune),
-    [homeFortune],
-  );
-
-  const homeEvidence = React.useMemo(() => {
-    if (!homeFortune) return [];
-    const contractEvidence = getCustomEvidence(homeFortune);
-    if (contractEvidence.length) return contractEvidence;
-
-    const evidence = [];
-    if (homeFortune.palaceName) {
-      evidence.push({
-        label: '运限落宫',
-        value: `${homeFortune.palaceName}${homeFortune.palaceBranch ? ` · ${homeFortune.palaceBranch}` : ''}`,
-      });
-    }
-    if (homeFortune.decadalPalaceName) {
-      evidence.push({
-        label: '大限背景',
-        value: `${homeFortune.decadalPalaceName}${homeFortune.nominalAge ? ` · 虚岁${homeFortune.nominalAge}` : ''}`,
-      });
-    }
-    if (Array.isArray(homeFortune.mutagens) && homeFortune.mutagens.length) {
-      evidence.push({
-        label: '当前四化',
-        value: homeFortune.mutagens.map((item) => `${item.label}${item.star}`).join(' · '),
-      });
-    }
-    if (Array.isArray(homeFortune.movingStars) && homeFortune.movingStars.length) {
-      evidence.push({ label: '当前流耀', value: homeFortune.movingStars.join(' · ') });
-    }
-    return evidence;
-  }, [homeFortune]);
-
   const handleShareFortune = async () => {
     if (!homeFortune) return;
 
     const fallbackText = [
       `古书派 · ${homeFortune.periodLabel}`,
       `${homeFortune.dateLabel} · ${homeFortune.stemBranch}`,
-      `关键词：${homeKeywords.join(' · ')}`,
-      `宜：${homeFortune.action}`,
-      `慎：${homeFortune.caution}`,
       '仅供传统文化研究与自我观察。',
     ].join('\n');
     const shareText = cleanText(homeFortune.privacySafeShareText) || fallbackText;
@@ -1426,53 +1293,7 @@ export default function App() {
                       <strong>{homeFortune.stemBranch}</strong>
                     </div>
 
-                    <div className="fortune-keywords" aria-label="运势关键词">
-                      {homeKeywords.map((keyword, index) => (
-                        <span key={keyword}><b>{index + 1}</b>{keyword}</span>
-                      ))}
-                    </div>
-
-                    <p className="fortune-summary">{homeFortune.summary}</p>
-
-                    <div className="fortune-dimensions" aria-label="事业、财务、关系与身心提示">
-                      {homeDimensions.map((dimension) => (
-                        <article
-                          key={dimension.key}
-                          className={`fortune-dimension ${dimension.isFocus ? 'fortune-dimension--focus' : ''}`}
-                        >
-                          <span className="fortune-dimension-seal" aria-hidden="true">{dimension.seal}</span>
-                          <div>
-                            <h4>{dimension.label}{dimension.isFocus && <small>当下重点</small>}</h4>
-                            <p>{dimension.text}</p>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-
-                    <div className="fortune-guidance" aria-label="当下参考">
-                      <p><span>宜</span>{homeFortune.action}</p>
-                      <p><span>慎</span>{homeFortune.caution}</p>
-                    </div>
-
-                    {homeEvidence.length > 0 && (
-                      <details className="fortune-evidence">
-                        <summary>
-                          <span>为什么这样判断</span>
-                          <span className="fortune-evidence-toggle" aria-hidden="true">⌄</span>
-                        </summary>
-                        <div className="fortune-evidence-body">
-                          <dl>
-                            {homeEvidence.map((item, index) => (
-                              <div key={`${item.label}-${index}`}>
-                                <dt>{item.label}</dt>
-                                <dd>{item.value}</dd>
-                              </div>
-                            ))}
-                          </dl>
-                          {homeFortune.dayBoundaryNote && <p className="fortune-boundary-note">{homeFortune.dayBoundaryNote}</p>}
-                        </div>
-                      </details>
-                    )}
+                    <ziweiLib.HomeZiweiReading fortune={homeFortune} period={homePeriod} onSelectPeriod={setHomePeriod} />
 
                     <button type="button" className="fortune-open-chart" onClick={() => handleLoadRecord(homeProfile)}>
                       查看完整命盘与专业依据 <span aria-hidden="true">→</span>
@@ -1514,9 +1335,11 @@ export default function App() {
                   {homeFortune || homeBaziRecord ? <>从当下入手，<em>再观人生全局</em></> : <>以星曜为镜，<em>观人生脉络</em></>}
                 </h2>
                 <p className="home-subtitle">
-                  {homeFortune || homeBaziRecord
-                    ? '先用三十秒看懂今天的重点，需要时再展开命盘依据。少一点术语堆叠，多一点可以落实的提示。'
-                    : '从一张命盘开始，查看紫微十二宫与八字四柱、大运流年。传统术数，用更清晰的方式呈现。'}
+                  {homeFortune
+                    ? '先用三十秒看今天走到哪一步、书上怎么说，需要时再展开命盘依据。紫微简报里引的都是古书的原话，点书名就能翻到原文。'
+                    : homeBaziRecord
+                      ? '先用三十秒看懂今天的重点，需要时再展开命盘依据。少一点术语堆叠，多一点可以落实的提示。'
+                      : '从一张命盘开始，查看紫微十二宫与八字四柱、大运流年。传统术数，用更清晰的方式呈现。'}
                 </p>
                 <div className="home-assurances" aria-label="产品特点">
                   <span className="assurance-chip">{homeFortune || homeBaziRecord ? '三十秒简报' : '专业命盘'}</span>
