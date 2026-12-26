@@ -10,6 +10,7 @@ import BaziDatePicker from './bazi/BaziDatePicker';
 import BaziFlowPanel, { RelationList } from './bazi/BaziFlowPanel';
 import BaziPatternPanel from './bazi/BaziPatternPanel';
 import BaziPlainSummary from './bazi/BaziPlainSummary';
+import BaziPastCheck from './bazi/BaziPastCheck';
 import BaziLiuqinPanel from './bazi/BaziLiuqinPanel';
 import BaziClassicsPanel from './bazi/BaziClassicsPanel';
 import BaziPromptExport from './bazi/BaziPromptExport';
@@ -43,8 +44,8 @@ import {
 import { archiveManager } from '../utils/archiveManager';
 import { findBirthPlace, formatUtcOffset, historicalTimezoneOf, isBeforeZoneRecord, TIMEZONE_OPTIONS } from '../utils/birthPlaces';
 import { historicalZoneNote, isDstInTimezone, suggestsChinaDst } from '../utils/birthZone';
-import { ARCHIVE_GROUP_OPTIONS, baziFormSignature, buildBaziRecord, clearLastBaziRecord, parseClockTime, readLastBaziRecord, recordToBaziForm, saveLastBaziRecord } from '../utils/baziRecord';
-import { autoArchiveChart, removeAutoRecordOf, saveChartToArchive, seedAutoArchiveOnce } from '../utils/autoArchive';
+import { ARCHIVE_GROUP_OPTIONS, baziChartSignature, baziFormSignature, buildBaziRecord, clearLastBaziRecord, parseClockTime, readLastBaziRecord, recordToBaziForm, saveLastBaziRecord } from '../utils/baziRecord';
+import { autoArchiveChart, findArchivedChart, removeAutoRecordOf, saveChartToArchive, seedAutoArchiveOnce } from '../utils/autoArchive';
 import { CURRENT_PLACE_EVENT, readCurrentPlace, toLocalSolarNow } from '../utils/currentPlace';
 import { track } from '../utils/analytics';
 import CityPicker from './common/CityPicker';
@@ -60,7 +61,10 @@ import {
 import { findRelations } from '../utils/baziRelations';
 import { getShensha, SHENSHA_ORDER, SHENSHA_SOURCES } from '../utils/baziShensha';
 import { cite } from '../data/classics';
-import { analyzeStrength, favorBasisOf, favorConfidenceOf } from '../utils/baziStrength';
+import { analyzeStrength, favorConfidenceOf } from '../utils/baziStrength';
+import { describeReading, favorBasisFor } from '../utils/baziReading';
+import { buildPastItems, describePastItem, pastRecordWith } from '../utils/baziPastCheck';
+import { pastRecordOf } from '../utils/pastRecord';
 import { judgeBaziPattern } from '../utils/baziPattern';
 import { describeQuYun } from '../utils/baziQuYun';
 import { analyzeLiuqin, liuqinOfYun } from '../utils/baziLiuqin';
@@ -245,6 +249,10 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     const [saveGroup, setSaveGroup] = useState('self');
     const [saveNote, setSaveNote] = useState('');
     const [saveNotice, setSaveNotice] = useState(null);
+    // 「先对一对过去」点过的答案和选定的看法：记进档案的以档案里那条为准，没记进档案的只留在这一页。
+    const [localPast, setLocalPast] = useState(null);
+    // 对往事时试着看前后一个时辰的盘：只换这一页上排的盘，录入的出生时间不动。
+    const [hourTrial, setHourTrial] = useState(null);
     // 结果页先看哪一种：白话、基本命盘、专业细盘。手动切过的记在本机，下一张盘照样打开。
     const [resultMode, setResultMode] = useState(readResultMode);
     const [professionalDetail, setProfessionalDetail] = useState(() => {
@@ -351,12 +359,12 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     const computedChart = useMemo(() => {
         if (step === 'landing' || (exactMode && !clock)) return null;
         try {
-            return buildBaziChart(resolvedChartInput, chartAsOf);
+            return buildBaziChart(step === 'result' && hourTrial ? hourTrial.input : resolvedChartInput, chartAsOf);
         } catch (error) {
             console.error('计算八字失败:', error);
             return null;
         }
-    }, [step, exactMode, clock, resolvedChartInput, chartAsOf]);
+    }, [step, exactMode, clock, resolvedChartInput, hourTrial, chartAsOf]);
     const baziResult = step === 'result' ? computedChart : null;
     const timeInfo = computedChart?.timeInfo ?? null;
     const resolvedHourIndex = computedChart?.input?.hourIndex ?? birthHour;
@@ -366,6 +374,36 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     const baziArchiveCandidates = useMemo(
         () => archiveRecords.map((record) => ({ record, form: recordToBaziForm(record) })).filter(({ form }) => form),
         [archiveRecords],
+    );
+    const collectForm = () => ({
+        personName,
+        calendarType,
+        year: birthYear,
+        month: activeMonth,
+        day: activeDay,
+        hourIndex: birthHour,
+        gender,
+        daySect,
+        yearBoundary,
+        timeMode,
+        clockTime,
+        placeProvince,
+        placeCity,
+        longitude,
+        timezone: effectiveTimezone,
+        // 只有查得到历史时区的城市才分「自动」和「自己选定」。
+        ...(birthPlace?.zone ? { timezoneAuto } : {}),
+        applyTrueSolar,
+        applyDst,
+        // 正在试看别的时辰：存档、分享都按试看的这一张。
+        ...(step === 'result' ? hourTrial?.form : null),
+    });
+
+    // 这张盘在档案里的那一条（起盘时自动记下的也算）。
+    const resultRecordText = baziResult ? JSON.stringify(buildBaziRecord(collectForm(), baziResult)) : '';
+    const archivedChart = useMemo(
+        () => (resultRecordText ? findArchivedChart(archiveRecords, JSON.parse(resultRecordText), { loose: true }) : null),
+        [archiveRecords, resultRecordText],
     );
     // 卷首页「更早排过的」：档案里的八字命盘，新的在前；「上次的命盘」另有一格，这里不重复列。
     const earlierCharts = useMemo(() => {
@@ -444,8 +482,22 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
             return null;
         }
     }, [baziResult, strength]);
-    // 运限（大运、流年、择日）的喜忌依据：认出疑似从、化、专旺的按此格论，否则扶抑。
-    const favorBasis = useMemo(() => (strength ? favorBasisOf(strength, patternJudge?.special ?? null) : null), [strength, patternJudge]);
+    // 运限（大运、流年、择日）的喜忌依据：认出疑似从、化、专旺的按此格论，否则扶抑；另备一种反过来的看法，对过往事可以换（见 baziReading.js）。
+    const readings = useMemo(() => {
+        if (!baziResult || !strength) return null;
+        const special = patternJudge?.special ?? null;
+        return { main: favorBasisFor(baziResult, strength, special, 'main'), alt: favorBasisFor(baziResult, strength, special, 'alt') };
+    }, [baziResult, strength, patternJudge]);
+    const pastCheck = useMemo(() => pastRecordOf(archivedChart?.pastCheck ?? localPast), [archivedChart, localPast]);
+    const { reading } = pastCheck;
+    const pastItems = useMemo(
+        () => (baziResult && readings?.main && readings.alt ? buildPastItems(baziResult, readings, pastCheck.answers) : []),
+        [baziResult, readings, pastCheck],
+    );
+    const favorBasis = readings?.[reading] ?? null;
+    // 六亲与运限同一种看法：换过看法的，身旺身弱、喜忌都照换过的。
+    const liuqinStrength = reading === 'alt' ? favorBasis : strength;
+    const liuqinSpecial = reading === 'alt' ? null : patternJudge?.special ?? null;
     // 白话一屏：看白话时才拼；拼不出来就照旧显示基本命盘。
     const plainSummary = useMemo(() => {
         if (!baziResult || resultMode !== 'plain') return null;
@@ -460,12 +512,12 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     const liuqin = useMemo(() => {
         if (!baziResult || !strength) return null;
         try {
-            return analyzeLiuqin(baziResult, strength, { special: patternJudge?.special ?? null });
+            return analyzeLiuqin(baziResult, liuqinStrength, { special: liuqinSpecial });
         } catch (error) {
             console.error('六亲初判失败:', error);
             return null;
         }
-    }, [baziResult, strength, patternJudge]);
+    }, [baziResult, strength, liuqinStrength, liuqinSpecial]);
     const shenshaContext = baziResult?.shenshaContext ?? null;
 
     const dayMasterGan = baziResult?.dayMaster?.gan ?? null;
@@ -593,12 +645,12 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     const selectedDaYunLiuqin = useMemo(() => {
         if (!baziResult || !strength || !selectedDaYun || selectedDaYun.isXiaoYun) return null;
         try {
-            return liuqinOfYun(baziResult, strength, selectedDaYun.ganZhi, { special: patternJudge?.special ?? null, liuqin });
+            return liuqinOfYun(baziResult, liuqinStrength, selectedDaYun.ganZhi, { special: liuqinSpecial, liuqin });
         } catch (error) {
             console.error('此运六亲推算失败:', error);
             return null;
         }
-    }, [baziResult, strength, selectedDaYun, patternJudge, liuqin]);
+    }, [baziResult, strength, liuqinStrength, liuqinSpecial, selectedDaYun, liuqin]);
 
     const selectionRelations = useMemo(() => {
         if (!selectedLiuRi) return [];
@@ -724,28 +776,6 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         track('archive_prefill', { record_type: candidate.record.type, target: 'bazi' });
     };
 
-    const collectForm = () => ({
-        personName,
-        calendarType,
-        year: birthYear,
-        month: activeMonth,
-        day: activeDay,
-        hourIndex: birthHour,
-        gender,
-        daySect,
-        yearBoundary,
-        timeMode,
-        clockTime,
-        placeProvince,
-        placeCity,
-        longitude,
-        timezone: effectiveTimezone,
-        // 只有查得到历史时区的城市才分「自动」和「自己选定」。
-        ...(birthPlace?.zone ? { timezoneAuto } : {}),
-        applyTrueSolar,
-        applyDst,
-    });
-
     const rememberLastChart = (chart) => {
         if (!chart) return null;
         const record = buildBaziRecord(collectForm(), chart, { group: 'self' });
@@ -754,6 +784,45 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         setForgottenRecord(null);
         setForgottenAutoRecord(null);
         return record;
+    };
+
+    // 往事点过、看法换过：记到档案里这张盘的那条；首页「八字 · 今日」读上次那张盘，是同一张的也记上。
+    const writePast = (patch) => {
+        if (!baziResult || !readings?.main || !readings.alt) return;
+        const next = pastRecordWith(baziResult, readings, { ...pastCheck, ...patch });
+        setLocalPast(next);
+        if (archivedChart) archiveManager.updateRecord(archivedChart.id, { pastCheck: next });
+        const last = readLastBaziRecord();
+        if (last && baziChartSignature(last) === baziFormSignature(collectForm())) saveLastBaziRecord({ ...last, pastCheck: next });
+    };
+    const answerPast = (key, value) => {
+        const answers = { ...pastCheck.answers, [key]: value };
+        // 头一回点齐：匿名记一下程序原来的看法对上几条、没对上几条，用来看准头；年份、生辰、答案都不带。
+        const done = pastItems.every((item) => answers[item.key]);
+        if (done && !pastCheck.counted) {
+            pastItems.forEach((item) => {
+                const answer = answers[item.key];
+                if (answer === 'unsure') return;
+                const matched = describePastItem(baziResult, readings.main, item.key)?.tone === answer;
+                track(matched ? 'bazi_past_hit' : 'bazi_past_miss', { kind: item.kind, basis: readings.main.source, time_mode: timeMode });
+            });
+        }
+        writePast({ answers, counted: pastCheck.counted || done });
+    };
+    const choosePastReading = (value) => {
+        writePast({ reading: value });
+        track('bazi_past_reading', { reading: value, basis: readings?.main.source ?? '' });
+    };
+    // 试看前后一个时辰的盘：点过的往事跟着过去，录入的出生时间不动，随时换得回来。
+    const tryHour = (hour) => {
+        setHourTrial({ ...hour, back: hourTrial?.back ?? localPast });
+        setLocalPast({ answers: pastCheck.answers, counted: true });
+        track('bazi_past_hour', { step: hour.step });
+        window.scrollTo({ top: 0 });
+    };
+    const leaveHourTrial = () => {
+        setLocalPast(hourTrial?.back ?? null);
+        setHourTrial(null);
     };
 
     const forgetLastChart = () => {
@@ -801,7 +870,10 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
 
     const handleSaveToArchive = () => {
         if (!baziResult) return;
-        const record = buildBaziRecord(collectForm(), baziResult, { group: saveGroup, note: saveNote });
+        const record = {
+            ...buildBaziRecord(collectForm(), baziResult, { group: saveGroup, note: saveNote }),
+            ...(!archivedChart && Object.keys(pastCheck.answers).length > 0 ? { pastCheck: pastRecordWith(baziResult, readings, pastCheck) } : {}),
+        };
         // 这张盘已经在档案里（起盘时自动记下的，或从档案打开后再点保存）：改原来那条的分组和备注，不再重复存一份。
         const { saved, existing, wasAuto } = saveChartToArchive(archiveManager, record);
         if (!saved) {
@@ -847,7 +919,8 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         if (!baziResult) return;
         try {
             const model = buildShareCardModel(baziResult, {
-                strength,
+                // 喜忌与页面上说的同一份：认出特殊格局的按此格，对过往事换了看法的按换过的。
+                strength: favorBasis ?? strength,
                 pattern: patternJudge,
                 personName,
                 daYun: currentDaYun?.isXiaoYun ? currentLiuNian?.xiaoYun ?? null : currentDaYun,
@@ -892,6 +965,8 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     };
 
     const resetResultView = () => {
+        setLocalPast(null);
+        setHourTrial(null);
         setSavePanelOpen(false);
         setSaveNotice(null);
         setChartAsOf(nowAtPlace());
@@ -915,6 +990,9 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         if (!canCalculate) return;
         if (calculateTimerRef.current) window.clearTimeout(calculateTimerRef.current);
         const record = rememberLastChart(computedChart);
+        // 以前对过往事的同一张盘：选定的看法跟着带到「上次的命盘」。
+        const past = record ? findArchivedChart(archiveManager.getRecords(), record, { loose: true })?.pastCheck : null;
+        if (past) saveLastBaziRecord({ ...record, pastCheck: past });
         resetResultView();
         // 排过的盘自动在档案里记一条，再排别人也不会把这张盖掉。
         const autoSaved = record ? autoArchiveChart(archiveManager, record) : null;
@@ -1343,11 +1421,45 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                         </div>
                                     </div>
 
+                                    {(hourTrial || reading === 'alt') && (
+                                        <div className="mx-3 mt-3 rounded-xl border border-[#b06a1f]/45 bg-[#b06a1f]/[0.08] px-3 py-2.5 text-sm leading-6 text-[#5c3a10] sm:mx-6" role="status" data-testid="bazi-reading-banner">
+                                            {hourTrial && (
+                                                <p>
+                                                    现在看的是<b>{hourTrial.hourName}</b>的盘，假定{hourTrial.step === 'before' ? '早' : '晚'}一个时辰出生。你填的出生时间没有改；真是这个时辰，点「存入档案」留下。
+                                                    <button type="button" onClick={leaveHourTrial} className="ml-1 inline-flex min-h-11 items-center font-bold text-[#2d6b62] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] print:hidden">换回原来的时辰</button>
+                                                </p>
+                                            )}
+                                            {reading === 'alt' && (
+                                                <p>
+                                                    大运、流年的喜忌照对过往事后换的看法说：{describeReading(favorBasis, baziResult.dayMaster.wuxing)}。
+                                                    <button type="button" onClick={() => choosePastReading('main')} className="ml-1 inline-flex min-h-11 items-center font-bold text-[#2d6b62] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] print:hidden">换回原来的看法</button>
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
                                     {showPlain ? (
                                         <BaziPlainSummary
                                             summary={plainSummary}
                                             birthLine={plainBirthLine}
                                             boundaryNotice={timeInfo?.boundary ? <BoundaryNotice boundary={timeInfo.boundary} currentDayGanZhi={baziResult.pillars[2].ganZhi} tone="paper" /> : null}
+                                            pastCheck={pastItems.length > 0 ? (
+                                                <BaziPastCheck
+                                                    items={pastItems}
+                                                    chart={baziResult}
+                                                    strength={strength}
+                                                    special={patternJudge?.special ?? null}
+                                                    readings={readings}
+                                                    reading={reading}
+                                                    answers={pastCheck.answers}
+                                                    saved={Boolean(archivedChart)}
+                                                    trial={Boolean(hourTrial)}
+                                                    now={chartAsOf}
+                                                    onAnswer={answerPast}
+                                                    onReset={() => writePast({ answers: {}, reading: 'main' })}
+                                                    onReading={choosePastReading}
+                                                    onHour={tryHour}
+                                                />
+                                            ) : null}
                                             links={sectionLinks}
                                             onOpen={openSection}
                                         />
@@ -1779,6 +1891,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                 now={chartAsOf}
                                                 classics={classicsHits}
                                                 liuqinClassics={liuqinClassics}
+                                                pastCheck={pastCheck}
                                                 onLocateNow={returnFlowToNow}
                                                 onPickTime={() => scrollToSection(flowSectionRef)}
                                             />
