@@ -5,18 +5,8 @@
 import React, { useState } from 'react';
 import SourceList from './SourceList';
 import { SectionHeading } from './BaziBits';
+import { TonePill } from './TonePill';
 import { WUXING_STYLES } from './baziTheme';
-
-const TONE_CLASS = {
-    good: 'bg-[#2d6b62] text-white',
-    bad: 'bg-[#a33b30] text-white',
-    mixed: 'bg-[#a86518] text-white',
-    neutral: 'bg-[#7d7368] text-white',
-};
-
-const TonePill = ({ item, className = '' }) => (
-    <span className={`inline-flex shrink-0 items-center justify-center rounded-full px-2.5 text-xs font-bold leading-6 ${TONE_CLASS[item.tone] ?? TONE_CLASS.neutral} ${className}`}>{item.label}</span>
-);
 
 const wuxingText = (element) => WUXING_STYLES[element]?.text ?? 'text-[#302a25]';
 
@@ -41,7 +31,7 @@ const Expandable = ({ id, open, item }) => (open ? (
     </div>
 ) : null);
 
-export default function BaziPlainSummary({ summary, birthLine, boundaryNotice = null, links, onOpen }) {
+export default function BaziPlainSummary({ summary, birthLine, boundaryNotice = null, pastCheck = null, links, onOpen }) {
     const [openYear, setOpenYear] = useState(null);
     const [openStep, setOpenStep] = useState(null);
     const { self, year, yun } = summary;
@@ -78,22 +68,15 @@ export default function BaziPlainSummary({ summary, birthLine, boundaryNotice = 
                 </dl>
                 {self.special && (
                     <div className="mt-3 rounded-xl border border-[#b06a1f]/40 bg-[#b06a1f]/[0.07] px-3 py-2.5" data-testid="bazi-plain-special">
-                        <p className="text-sm font-bold text-[#7f4b12]">这张盘有两种看法，先对一对过去的事</p>
+                        <p className="text-sm font-bold text-[#7f4b12]">这张盘有两种看法</p>
                         <p className="mt-1 text-sm leading-6 text-[#514941]">{self.special.other}</p>
-                        {summary.checkYears.length > 0 && (
-                            <ul className="mt-1.5 space-y-0.5 text-sm leading-6 text-[#3b342e]">
-                                {summary.checkYears.map((item) => (
-                                    <li key={item.year}>
-                                        <b className="tabular-nums">{item.year} 年</b>（{item.ganZhi}）：算{self.special.name}是<b>{item.special === 'good' ? '顺' : '紧'}</b>的，按平常看是<b>{item.plain === 'good' ? '顺' : '紧'}</b>的
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                        <p className="mt-1 text-xs leading-5 text-[#7f4b12]">哪一种和过去对得上，就按哪一种看。下面的大运、流年都按{self.special.name}说。</p>
+                        <p className="mt-1 text-xs leading-5 text-[#7f4b12]">{pastCheck ? '哪一种对，往下对一对过去的事就知道。' : ''}大运、流年先按{self.special.name}说。</p>
                     </div>
                 )}
                 <SourceList sources={[...self.sources, ...(self.special?.sources ?? [])]} className="mt-1" />
             </section>
+
+            {pastCheck}
 
             {(yun || summary.beforeYun) && (
                 <section className="px-3 py-5 sm:px-6" aria-labelledby="plain-yun-title" data-testid="bazi-plain-yun">
