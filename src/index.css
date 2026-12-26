@@ -234,34 +234,54 @@ a:focus-visible {
 .fortune-periods button[aria-pressed="true"] { color: #fff9e9; background: linear-gradient(135deg, #286f62, #174d43); box-shadow: 0 6px 16px rgba(16, 72, 62, 0.2); }
 .fortune-brief-date { display: flex; margin-top: 15px; align-items: baseline; justify-content: space-between; gap: 12px; color: rgba(16, 32, 27, 0.48); font-size: 11px; }
 .fortune-brief-date strong { flex: 0 0 auto; color: var(--cinnabar-600); font-family: "Songti SC", STSong, SimSun, serif; font-size: 18px; letter-spacing: 0.08em; }
-.fortune-keywords { display: flex; margin-top: 13px; flex-wrap: wrap; gap: 7px; }
-.fortune-keywords span { display: inline-flex; min-height: 34px; padding: 0 11px 0 5px; align-items: center; gap: 7px; border: 1px solid rgba(39, 126, 112, 0.18); border-radius: 999px; color: #1e5d52; background: rgba(85, 187, 168, 0.085); font-size: 12px; font-weight: 900; letter-spacing: 0.06em; }
-.fortune-keywords b { display: grid; width: 23px; height: 23px; place-items: center; border-radius: 50%; color: #fff9e9; background: #2c7468; font-size: 9px; }
-.fortune-summary { margin: 12px 0 0; color: #142b24; font-family: "Songti SC", STSong, SimSun, serif; font-size: 17px; font-weight: 800; line-height: 1.72; }
-.fortune-dimensions { display: grid; margin-top: 15px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.fortune-dimension { display: flex; min-width: 0; min-height: 104px; padding: 12px; align-items: flex-start; gap: 9px; border: 1px solid rgba(16, 32, 27, 0.09); border-radius: 13px 13px 13px 4px; background: rgba(255, 255, 255, 0.42); }
-.fortune-dimension--focus { border-color: rgba(39, 126, 112, 0.3); background: linear-gradient(145deg, rgba(85, 187, 168, 0.15), rgba(255, 255, 255, 0.48)); box-shadow: inset 3px 0 #2d7468; }
-.fortune-dimension-seal { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border: 1px solid rgba(169, 47, 38, 0.2); border-radius: 8px 8px 8px 2px; color: var(--cinnabar-600); background: rgba(169, 47, 38, 0.055); font-family: "Songti SC", STSong, SimSun, serif; font-size: 14px; font-weight: 900; }
-.fortune-dimension h4 { display: flex; min-width: 0; margin: 1px 0 0; align-items: center; flex-wrap: wrap; gap: 5px; color: #173b33; font-size: 12px; font-weight: 900; }
-.fortune-dimension h4 small { padding: 2px 5px; border-radius: 999px; color: #9a382e; background: rgba(169, 47, 38, 0.08); font-size: 8px; font-weight: 900; }
-.fortune-dimension p { margin: 5px 0 0; color: rgba(16, 32, 27, 0.57); font-size: 11px; line-height: 1.6; }
-.fortune-facts { display: grid; margin: 13px 0 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-.fortune-facts div { padding: 9px 10px; border: 1px solid rgba(16, 32, 27, 0.09); border-radius: 10px; background: rgba(255, 255, 255, 0.43); }
-.fortune-facts dt { color: rgba(16, 32, 27, 0.42); font-size: 10px; font-weight: 800; letter-spacing: 0.08em; }
-.fortune-facts dd { overflow: hidden; margin: 3px 0 0; color: #1d4f46; font-size: 11px; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
-.fortune-guidance { display: grid; margin-top: 10px; gap: 5px; }
-.fortune-guidance p { display: flex; margin: 0; align-items: flex-start; gap: 7px; color: rgba(16, 32, 27, 0.66); font-size: 11px; line-height: 1.55; }
-.fortune-guidance span { display: grid; width: 22px; height: 22px; flex: 0 0 auto; place-items: center; border-radius: 7px 7px 7px 2px; color: #fff9e9; background: #317c6e; font-size: 10px; font-weight: 900; }
-.fortune-guidance p + p span { background: #a13b2e; }
-.fortune-mutagens { display: grid; margin-top: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-.fortune-mutagens > span { display: flex; min-width: 0; padding: 6px 4px; align-items: center; justify-content: center; gap: 3px; border-radius: 8px; color: rgba(16, 32, 27, 0.67); background: rgba(39, 126, 112, 0.08); font-size: 10px; font-weight: 800; }
-.fortune-mutagens b { color: #1f7768; font-size: 11px; }
-.fortune-mutagens > span[data-kind="忌"] { background: rgba(169, 47, 38, 0.08); }
-.fortune-mutagens > span[data-kind="忌"] b { color: var(--cinnabar-600); }
-.fortune-moving-stars, .fortune-boundary-note { margin: 8px 0 0; color: rgba(16, 32, 27, 0.46); font-size: 10px; line-height: 1.5; }
-.fortune-boundary-note { color: rgba(145, 74, 33, 0.78); }
-.fortune-evidence { margin-top: 13px; overflow: hidden; border: 1px solid rgba(16, 32, 27, 0.1); border-radius: 12px; background: rgba(255, 255, 255, 0.3); }
-.fortune-evidence summary { display: flex; min-height: 44px; padding: 0 12px; align-items: center; justify-content: space-between; gap: 12px; color: #245f55; cursor: pointer; font-size: 11px; font-weight: 900; list-style: none; }
+.fortune-boundary-note { margin: 8px 0 0; color: rgba(145, 74, 33, 0.78); font-size: 11px; line-height: 1.5; }
+.fortune-reading { display: grid; margin-top: 14px; gap: 12px; }
+.fortune-block { padding: 14px 14px 13px; border: 1px solid rgba(16, 32, 27, 0.1); border-left: 4px solid #7d7368; border-radius: 12px 12px 12px 4px; background: rgba(255, 255, 255, 0.5); }
+.fortune-block--good { border-left-color: #2c7468; }
+.fortune-block--bad { border-left-color: #a13b2e; }
+.fortune-block--mixed { border-left-color: #a86518; }
+.fortune-block-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.fortune-block-header h4 { min-width: 0; margin: 0; color: #142b24; font-family: "Songti SC", STSong, SimSun, serif; font-size: 16px; font-weight: 800; line-height: 1.6; }
+.fortune-tone { display: inline-flex; min-height: 24px; flex: 0 0 auto; padding: 0 9px; align-items: center; border-radius: 999px; color: #fff; background: #7d7368; font-size: 12px; font-weight: 900; line-height: 1; white-space: nowrap; }
+.fortune-tone--good { background: #2c7468; }
+.fortune-tone--bad { background: #a13b2e; }
+.fortune-tone--mixed { background: #a86518; }
+.fortune-basis { margin: 7px 0 0; color: rgba(16, 32, 27, 0.72); font-size: 13px; line-height: 1.7; }
+.fortune-said { margin: 12px 0 0; color: var(--cinnabar-600); font-size: 11px; font-weight: 900; letter-spacing: 0.16em; }
+.fortune-quotes { display: grid; margin: 6px 0 0; padding: 0; gap: 10px; list-style: none; }
+.fortune-quote { padding-left: 10px; border-left: 2px solid rgba(16, 32, 27, 0.16); }
+.fortune-quote--good { border-left-color: rgba(44, 116, 104, 0.55); }
+.fortune-quote--bad { border-left-color: rgba(161, 59, 46, 0.55); }
+.fortune-quote--ref { opacity: 0.72; }
+.fortune-quote p { margin: 0; }
+.fortune-quote-lead { color: rgba(16, 32, 27, 0.6); font-size: 12px; line-height: 1.6; }
+.fortune-quote-original { color: #10201b; font-family: "Songti SC", STSong, SimSun, serif; font-size: 15px; font-weight: 700; line-height: 1.7; overflow-wrap: anywhere; }
+.fortune-quote-plain { color: rgba(16, 32, 27, 0.78); font-size: 13px; line-height: 1.7; }
+.fortune-quote-source { display: block; }
+.fortune-quote-link { display: inline-flex; min-height: 32px; align-items: center; gap: 4px; color: #1c665a; font-size: 11px; line-height: 1.5; text-align: left; text-decoration: underline; text-decoration-color: rgba(28, 102, 90, 0.35); text-underline-offset: 3px; }
+.fortune-quote-link:hover { text-decoration-color: #1c665a; }
+.fortune-note { margin: 9px 0 0; color: rgba(16, 32, 27, 0.56); font-size: 12px; line-height: 1.65; }
+.fortune-layers { padding: 13px 14px; border: 1px solid rgba(16, 32, 27, 0.1); border-radius: 12px; background: rgba(255, 255, 255, 0.3); }
+.fortune-layers h4 { margin: 0; color: #173b33; font-size: 13px; font-weight: 900; }
+.fortune-layers-hint { margin: 3px 0 0; color: rgba(16, 32, 27, 0.5); font-size: 11px; line-height: 1.6; }
+.fortune-layers ul { display: grid; margin: 9px 0 0; padding: 0; gap: 5px; list-style: none; }
+.fortune-layers li > button, .fortune-layers li > div { display: flex; width: 100%; min-height: 44px; padding: 5px 10px; align-items: center; gap: 10px; border: 1px solid rgba(16, 32, 27, 0.1); border-radius: 10px; color: #173b33; background: rgba(255, 255, 255, 0.5); font-size: 12px; text-align: left; }
+.fortune-layers li > div { min-height: 38px; background: transparent; }
+.fortune-layers li > button[aria-pressed="true"] { border-color: rgba(39, 126, 112, 0.5); background: rgba(85, 187, 168, 0.14); box-shadow: inset 3px 0 #2d7468; }
+.fortune-layers li b { min-width: 0; flex: 1; font-size: 13px; overflow-wrap: anywhere; }
+.fortune-layer-name { width: 2.4em; flex: 0 0 auto; color: rgba(16, 32, 27, 0.5); font-size: 11px; font-weight: 800; }
+.fortune-layers .fortune-tone { min-height: 22px; padding: 0 7px; font-size: 11px; }
+.fortune-layers-source { margin: 9px 0 0; color: rgba(16, 32, 27, 0.6); font-size: 12px; line-height: 1.7; }
+.fortune-evidence-note { margin: 9px 0 0; color: rgba(16, 32, 27, 0.56); font-size: 11px; line-height: 1.65; }
+.fortune-rules { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(16, 32, 27, 0.1); }
+.fortune-rules-title { margin: 0; color: #245f55; font-size: 11px; font-weight: 900; }
+.fortune-rules ul { display: grid; margin: 7px 0 0; padding: 0; gap: 9px; list-style: none; }
+.fortune-rules li p { margin: 0; color: rgba(16, 32, 27, 0.72); font-size: 12px; line-height: 1.65; }
+.fortune-rules li b { margin-right: 6px; color: #173b33; }
+.fortune-rules .fortune-quote-original { font-size: 13px; }
+.fortune-caveat { margin: 0; color: rgba(16, 32, 27, 0.56); font-size: 11px; line-height: 1.65; }
+.fortune-evidence { overflow: hidden; border: 1px solid rgba(16, 32, 27, 0.1); border-radius: 12px; background: rgba(255, 255, 255, 0.3); }
+.fortune-evidence summary { display: flex; min-height: 44px; padding: 0 12px; align-items: center; justify-content: space-between; gap: 12px; color: #245f55; cursor: pointer; font-size: 12px; font-weight: 900; list-style: none; }
 .fortune-evidence summary::-webkit-details-marker { display: none; }
 .fortune-evidence-toggle { font-size: 17px; transition: transform 160ms ease; }
 .fortune-evidence[open] .fortune-evidence-toggle { transform: rotate(180deg); }
@@ -269,8 +289,8 @@ a:focus-visible {
 .fortune-evidence dl { display: grid; margin: 0; gap: 0; }
 .fortune-evidence dl > div { display: grid; padding: 10px 0; grid-template-columns: 86px minmax(0, 1fr); gap: 8px; border-bottom: 1px solid rgba(16, 32, 27, 0.07); }
 .fortune-evidence dl > div:last-child { border-bottom: 0; }
-.fortune-evidence dt { color: rgba(16, 32, 27, 0.43); font-size: 10px; font-weight: 800; }
-.fortune-evidence dd { margin: 0; color: #224d44; font-size: 11px; font-weight: 800; line-height: 1.6; }
+.fortune-evidence dt { color: rgba(16, 32, 27, 0.5); font-size: 11px; font-weight: 800; }
+.fortune-evidence dd { margin: 0; color: #224d44; font-size: 12px; font-weight: 800; line-height: 1.6; }
 .fortune-open-chart { display: flex; width: 100%; min-height: 45px; margin-top: 14px; padding: 0 14px; align-items: center; justify-content: center; gap: 8px; border-radius: 12px 12px 12px 4px; color: #fff9e9; background: linear-gradient(135deg, #b94131, #8e261e); box-shadow: 0 10px 24px rgba(169, 47, 38, 0.2); font-size: 12px; font-weight: 900; }
 .fortune-share-notice { margin: 9px 0 0; padding: 8px 10px; border-radius: 9px; font-size: 10px; font-weight: 800; line-height: 1.5; text-align: center; }
 .fortune-share-notice--success { color: #1d6357; background: rgba(85, 187, 168, 0.11); }
@@ -482,8 +502,6 @@ select.field-control:disabled { cursor: not-allowed; opacity: 0.55; }
   .fortune-header-actions { gap: 5px; }
   .fortune-share-button { min-height: 44px; padding: 0 9px; }
   .fortune-brief-seal { width: 36px; height: 36px; }
-  .fortune-dimension { min-height: 112px; padding: 10px; gap: 7px; }
-  .fortune-dimension-seal { width: 27px; height: 27px; }
   .fortune-evidence dl > div { grid-template-columns: 76px minmax(0, 1fr); }
   .primary-destiny-card { min-height: auto; padding: 28px 24px 26px; grid-template-columns: 1fr; }
   .destiny-orbit { display: none; }
