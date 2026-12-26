@@ -151,7 +151,12 @@ test('记进档案：点过的、换过的看法下次打开还在，档案页�
   await past.getByRole('button', { name: '按这个看' }).click();
 
   await page.goto('/#/archive');
-  await expect(page.getByTestId('archive-past-totals')).toContainText('1 张盘一共说清 5 条，程序头一遍对上 0 条（0%）');
+  await expect(page.getByTestId('archive-past-totals')).toContainText('1 张盘对过往事，说清 5 条。');
+  // 换过看法才对上的，对账本仍按没换以前的数。
+  await page.getByRole('button', { name: '看账' }).click();
+  await expect(page.getByTestId('ledger-verdict')).toHaveAttribute('data-verdict', 'few');
+  await expect(page.getByTestId('ledger-verdict')).toContainText('5 条里对 0 条，还看不出准几成');
+  await expect(page.getByTestId('ledger-troubled')).toHaveCount(0);
   await expect(page.getByTestId('archive-past-standing')).toHaveText('换过看法，往事对上 5/5');
   await expect(page.getByTestId('archive-past-standing')).toHaveAttribute('data-standing', 'matched');
   await page.getByRole('button', { name: /打开测试的八字命盘/ }).click();
