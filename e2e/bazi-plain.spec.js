@@ -97,6 +97,42 @@ test('导出细盘：从白话页直接点，打印出来的是细盘，打完�
   await expect(page.getByTestId('bazi-plain')).toBeVisible();
 });
 
+test('白话页点「分享图片」出一张长图，能下载；细盘照旧出四柱卡', async ({ page }) => {
+  // 记下页面点下载时给的文件名（无头浏览器里 data 地址的下载拿不到这个名字）。
+  await page.addInitScript(() => {
+    window.__downloadNames = [];
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function recordDownload() {
+      if (this.download) window.__downloadNames.push(this.download);
+      return click.call(this);
+    };
+  });
+  await openPlain(page);
+  await page.getByRole('button', { name: '分享图片' }).click();
+  const dialog = page.getByRole('dialog', { name: '白话长图' });
+  const image = dialog.getByTestId('bazi-share-card-image');
+  await expect(image).toBeVisible();
+  await expect(image).toHaveAttribute('alt', /^测试的八字白话长图：一句话结论、四柱、喜忌/);
+  const size = await image.evaluate((element) => ({ width: element.naturalWidth, height: element.naturalHeight }));
+  // 是一张竖长图；整张画布不超过一千万像素，苹果手机也画得出来。
+  expect(size.height / size.width).toBeGreaterThan(3);
+  expect(size.width * size.height).toBeLessThanOrEqual(10_100_000);
+  await expect(dialog).toContainText('没有档案备注，也没有「先对一对过去」里点的内容');
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: '下载图片' }).click();
+  await download;
+  expect(await page.evaluate(() => window.__downloadNames)).toEqual(['八字白话-测试.png']);
+  await dialog.getByRole('button', { name: '关闭分享图' }).last().click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('group', { name: '命盘详细程度' }).getByRole('button', { name: '基本命盘' }).click();
+  await page.getByRole('button', { name: '分享图片' }).click();
+  const chartDialog = page.getByRole('dialog', { name: '命盘分享图' });
+  await expect(chartDialog.getByTestId('bazi-share-card-image')).toHaveAttribute('alt', /八字命盘分享图/);
+  const chartSize = await chartDialog.getByTestId('bazi-share-card-image').evaluate((element) => element.naturalHeight / element.naturalWidth);
+  expect(chartSize).toBeLessThan(1.5);
+});
+
 test('疑似从格的盘：两种看法都说，先按此格', async ({ page }) => {
   const plain = await openPlain(page, '/#/bazi?cal=s&d=1975-2-26&g=m&h=6');
   await expect(plain.getByTestId('bazi-plain-conclusion')).toContainText('这张盘像从儿格，最要紧的是火。');
