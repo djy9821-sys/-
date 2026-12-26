@@ -175,6 +175,17 @@ export class ArchiveManager {
     }
 
     /**
+     * 一次改多条记录，只落盘一次。updatesById：编号 → 要改的字段；顺序、编号、存入时间不变。返回写没写进去。
+     */
+    patchRecords(updatesById) {
+        this._syncFromStorage();
+        if (!this.records.some(r => updatesById.has(r.id))) return true;
+        return this._commit(this.records.map(r => (updatesById.has(r.id)
+            ? { ...r, ...updatesById.get(r.id), id: r.id, createdAt: r.createdAt, updatedAt: Date.now() }
+            : r)));
+    }
+
+    /**
      * 一次删掉符合条件的多条记录，只落盘一次。返回被删掉的记录；没写进去时返回 null。
      */
     removeRecords(predicate) {

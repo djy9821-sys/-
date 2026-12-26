@@ -176,7 +176,10 @@ const validateRecord = (record) => {
     throw new Error(`不支持的档案类型：${record.type || '未填写'}`);
   }
 
-  const calendarType = record.calendarType || 'solar';
+  // 精确到分钟的档案：solarDate 是按真太阳时换算后的公历日期，和 timeHour 配套；生日那天零点前后出生的，
+  // 换算后会差一天，用录入的日期就排成另一张盘了。
+  const corrected = record.data?.timeMode === 'exact' && Boolean(record.solarDate);
+  const calendarType = corrected ? 'solar' : record.calendarType || 'solar';
   if (!['solar', 'lunar'].includes(calendarType)) {
     throw new Error(`档案日历类型无效：${calendarType}`);
   }
@@ -195,7 +198,7 @@ const validateRecord = (record) => {
   }
 
   const parsedDate = parseBirthDate(
-    record.birthDate
+    (corrected ? record.solarDate : record.birthDate)
       || record.solarDate
       || record.data?.birthDate
       || record.data?.solarDate,
@@ -208,7 +211,7 @@ const validateRecord = (record) => {
     timeHour,
     gender: record.gender,
     genderLabel: record.gender === 'female' ? '女' : '男',
-    isLeapMonth: Boolean(record.isLeapMonth ?? record.isLeap),
+    isLeapMonth: !corrected && Boolean(record.isLeapMonth ?? record.isLeap),
     lateZiMode: normalizeLateZiMode(record.data?.lateZi),
   };
 };
