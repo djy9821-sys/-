@@ -22,6 +22,7 @@ import { patternNamesOf, ziweiPatternNamesOf } from './patternNames.js';
 import { liuyaoTopicNamesOf } from './topicNames.js';
 import { ENTRY_STATUS, ZIWEI_MUTAGENS, ZIWEI_PALACE_ALIASES, ZIWEI_STARS, chaptersOf, sectionOfEntry } from './schema.js';
 import { displayTextOf, readerNotesOf } from './editorial.js';
+import { ziweiDoujunIndex } from '../../utils/ziweiDoujun.js';
 
 export { patternNamesOf, ziweiPatternNamesOf, readerNotesOf };
 
@@ -512,7 +513,6 @@ export const ziweiNeighborsOf = (palaces, palace) => {
   return left && right ? [left, right] : null;
 };
 
-const HOUR_BRANCHES = Object.freeze(['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥']);
 const OPPOSITE_BRANCH = Object.freeze({ 子: '午', 午: '子', 丑: '未', 未: '丑', 寅: '申', 申: '寅', 卯: '酉', 酉: '卯', 辰: '戌', 戌: '辰', 巳: '亥', 亥: '巳' });
 /** 某宫的对宫（地支相冲的那一宫；没有地支时按宫序隔六位）。 */
 export const ziweiOppositeOf = (palaces, palace) => {
@@ -587,21 +587,8 @@ export const ziweiPalaceContextOf = (palace, { gender = null, limit = '本命', 
   });
 };
 
-/**
- * 流年斗君所在的本命宫序（卷一安流年斗君诀：太岁宫中起正月，逆数至生月止，又从生月起子时，顺数至生时安斗君）。
- * 生月是闰月的按下一月算（《全书》「凡有闰月具要依此为例」，与安命同一口径，见 ziweiBirth.js）。
- * @param {object} horoscope iztro 排盘结果（rawDates.lunarDate、rawDates.chineseDate.hourly）
- * @param {number} yearlyIndex 流年命宫（太岁宫）的宫序（horoscope().yearly.index）
- * @returns {number|null}
- */
-export const ziweiDoujunIndex = (horoscope, yearlyIndex) => {
-  const lunar = horoscope?.rawDates?.lunarDate;
-  const hourBranch = horoscope?.rawDates?.chineseDate?.hourly?.[1];
-  const hour = HOUR_BRANCHES.indexOf(hourBranch);
-  if (!Number.isInteger(yearlyIndex) || !Number.isInteger(lunar?.lunarMonth) || hour < 0) return null;
-  const leapAddition = lunar.isLeap && lunar.lunarMonth < 12 ? 1 : 0;
-  return (((yearlyIndex - (lunar.lunarMonth + leapAddition) + hour + 1) % 12) + 12) % 12;
-};
+// 流年斗君所在的本命宫序：算法在 utils/ziweiDoujun.js（首页简报也用，单放一个文件免得把这里的匹配引擎带进首页）。
+export { ziweiDoujunIndex };
 
 /** 流年斗君落在本命哪一宫（iztro 宫对象）；算不出时为 null。 */
 export const ziweiDoujunPalace = (horoscope, palaces, yearlyIndex) => {
