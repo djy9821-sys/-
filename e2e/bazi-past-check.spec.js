@@ -60,7 +60,7 @@ test('先不说盘上怎么看；点过一条才翻开，数出对上几条', as
 
   await past.getByText('为什么要先对过去').click();
   await expect(past).toContainText('时辰不详的，从 64% 升到 76%');
-  await expect(past.getByTestId('bazi-past-evidence')).toContainText('往事对上过半的，后面的话十句里约对九句（88%）；正好对一半的 63%；对上不到一半的只有 38%。');
+  await expect(past.getByTestId('bazi-past-evidence')).toContainText('往事对上过半的，后面的话十句里约对九句（88%）；正好对一半的 67%；对上不到一半的只有 36%。');
 });
 
 test('对不上：提议换一种看法，换了以后大运流年都照换过的说，随时换得回来', async ({ page }) => {
@@ -102,7 +102,7 @@ test('对不上：提议换一种看法，换了以后大运流年都照换过�
   await page.getByRole('group', { name: '命盘详细程度' }).getByRole('button', { name: '基本命盘' }).click();
   await expect(banner).toBeVisible();
   await expect(page.getByTestId('bazi-favor-confidence')).toContainText('改按另一种看法取喜忌');
-  await expect(page.getByTestId('bazi-favor-trust')).toHaveText('对过往事：换过看法，对上 5/5，后面的话十句里约对七八句。');
+  await expect(page.getByTestId('bazi-favor-trust')).toHaveText('对过往事：换过看法，对上 5/5，后面的话十句里约对八句。');
   await expect(page.getByTestId('bazi-trust-warning')).toHaveCount(0);
   await banner.getByRole('button', { name: '换回原来的看法' }).click();
   await expect(banner).toHaveCount(0);
@@ -202,7 +202,7 @@ test('换什么都对不上：老实说程序看不准，往后的话收起来�
   await past.getByTestId('bazi-past-item').nth(4).getByRole('button', { name: '说不清' }).click();
   await expect(trust).toHaveAttribute('data-status', 'tie');
   await expect(trust).toContainText('往事一半对一半');
-  await expect(trust).toContainText('说清的 4 条往事对上 2 条，一半对一半。古书的命例里，这样的盘后面的话十句里只对六句左右，先当参考。');
+  await expect(trust).toContainText('说清的 4 条往事对上 2 条，一半对一半。古书的命例里，这样的盘后面的话十句里约对七句，先当参考。');
   await expect(gate).toHaveCount(0);
   await expect(page.getByTestId('bazi-plain-yun')).toBeVisible();
   await expect(page.getByTestId('bazi-plain-conclusion')).not.toContainText('先别信');
