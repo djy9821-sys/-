@@ -127,7 +127,7 @@ export default function BaziStrengthPanel({ strength, surfaceCounts, dayMaster, 
             </div>
             {special?.godsText && (
                 <p className="rounded-lg border border-[#b06a1f]/35 bg-[#b06a1f]/[0.07] px-3 py-2 text-xs leading-5 text-[#7f4b12]" data-testid="bazi-strength-special">
-                    格局一节{special.name}：若成格，{special.godsText}，与上面按扶抑取的喜忌不同，以人工确认为准。
+                    格局一节{special.name}：若成格，{special.godsText}，{strength.shunJu ? '与上面顺局的取用大体相合' : '与上面按扶抑取的喜忌不同'}，以人工确认为准。
                 </p>
             )}
             {!special?.godsText && yongShenConfidenceOf(strength) && (
