@@ -11,7 +11,8 @@ import { findRelations } from './baziRelations.js';
 import { getShensha, SHENSHA_SOURCES } from './baziShensha.js';
 import { cite } from '../data/classics.js';
 import { analyzeStrength, favorBasisOf, favorConfidenceOf, yongShenConfidenceOf } from './baziStrength.js';
-import { describeDaYunFavor, describeYearMarks, describeYearSummary, getDaYunMarks, getLiuNianMarks, juOfZhi } from './baziYearMarks.js';
+import { describeDaYunFavor, describeYearMarks, getDaYunMarks, getLiuNianMarks, juOfZhi } from './baziYearMarks.js';
+import { describeYearSummary } from './baziYearText.js';
 import { describeQuYun, quYunQuoteText } from './baziQuYun.js';
 import { PROMPT_CLASSICS_LIMIT, classicsPromptLines } from './classicsPrompt.js';
 
@@ -70,7 +71,7 @@ const birthLines = (chart, personName) => {
   } else if (timeInfo?.mode === 'exact') {
     lines.push(`- 出生：公历 ${timeInfo.clockDate} ${timeInfo.clockTime}（当地钟表时间${timeInfo.dstApplied ? '，已扣除夏令时 1 小时' : ''}）`);
     if (timeInfo.trueSolarApplied) {
-      lines.push(`- 出生地：${timeInfo.placeName || '未注明'}，东经 ${Number(timeInfo.longitude).toFixed(2)}°，UTC+${timeInfo.timezone}`);
+      lines.push(`- 出生地：${timeInfo.placeName || '未注明'}，东经 ${Number(timeInfo.longitude).toFixed(2)}°，UTC+${timeInfo.timezone}（出生时当地钟表用的时区，夏令时已算在内）`);
       lines.push(`- 真太阳时：${timeInfo.correctedDate} ${timeInfo.correctedTime}（经度时差 ${formatMinutes(timeInfo.longitudeMinutes)}，均时差 ${formatMinutes(timeInfo.equationMinutes)}），属${input.hourOption.name}`);
     } else {
       lines.push(`- 未提供出生地经度，按钟表时间排盘，属${input.hourOption.name}`);
@@ -342,7 +343,7 @@ export const buildBaziPrompt = ({ chart, scope = 'natal', personName = '', selec
       ...(liuNianQuYun ? [`- 流年按格局取运：${liuNianQuYun.text}`] : []),
       ...(daYunLiuqin ? [`- 此运六亲（程序按此运喜忌、克星、冲刑宫位推）：${daYunLiuqin.items.map((item) => item.text).join('；')}`] : []),
       ...(yearMarks ? [`- 流年标注：${yearMarks}`] : []),
-      ...(yearSummary ? [`- 流年提要（程序合成，供参考）：${yearSummary.headline}。${yearSummary.text}`] : []),
+      ...(yearSummary ? [`- 流年提要（程序按古籍条文合成，供参考）：${yearSummary.headline}。${yearSummary.text}所据：${yearSummary.sources.map((item) => `${item.title}「${item.quote}」`).join('；')}`] : []),
       ...(almanac ? [almanac] : []),
     ].join('\n'));
   }

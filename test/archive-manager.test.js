@@ -123,3 +123,26 @@ test('两个标签页共用一份档案：各记各的不会互相盖掉，另�
   }
   assert.equal(JSON.parse(storage.value).length, 3);
 });
+
+test('一次改多条：只落盘一次，顺序、编号、存入时间不变；没写进去时内存不动', () => {
+  const { manager, storage, events } = createManager([
+    { id: 'a', name: '甲', type: 'ziwei', timeHour: 3, createdAt: 1, updatedAt: 1 },
+    { id: 'b', name: '乙', type: 'bazi', timeHour: 5, createdAt: 2, updatedAt: 2 },
+    { id: 'c', name: '丙', type: 'ziwei', timeHour: 7, createdAt: 3, updatedAt: 3 },
+  ]);
+  assert.equal(manager.patchRecords(new Map([['a', { timeHour: 4, id: 'x', createdAt: 9 }], ['c', { timeHour: 8 }]])), true);
+  assert.deepEqual(manager.getRecords().map(({ id, timeHour, createdAt }) => [id, timeHour, createdAt]), [['a', 4, 1], ['b', 5, 2], ['c', 8, 3]]);
+  assert.deepEqual(events, ['archive-updated']);
+  assert.equal(manager.patchRecords(new Map([['没有这条', { timeHour: 1 }]])), true);
+  assert.deepEqual(events, ['archive-updated'], '没有要改的就不落盘');
+
+  storage.failWrites = true;
+  const originalConsoleError = console.error;
+  console.error = () => {};
+  try {
+    assert.equal(manager.patchRecords(new Map([['b', { timeHour: 6 }]])), false);
+  } finally {
+    console.error = originalConsoleError;
+  }
+  assert.equal(manager.getRecords()[1].timeHour, 5);
+});

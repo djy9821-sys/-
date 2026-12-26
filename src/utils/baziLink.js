@@ -4,8 +4,17 @@
  * 链接里只有生辰与称呼，不含档案里的分组、备注。
  */
 import { parseClockTime, recordToBaziForm } from './baziRecord.js';
+import { findBirthPlace } from './birthPlaces.js';
 
 const NAME_LIMIT = 20;
+
+/**
+ * 时区写进链接：不是 UTC+8 的写 tz。自己选定时区的（不按出生那年自动换）另写 tzm=1，打开时照选的算。
+ */
+const setTimezoneParams = (params, form) => {
+  if (form.timezone !== undefined && form.timezone !== null && Number(form.timezone) !== 8) params.set('tz', String(form.timezone));
+  if (form.timezoneAuto === false && findBirthPlace(form.placeProvince, form.placeCity)?.zone) params.set('tzm', '1');
+};
 
 /** 取 hash 里问号之后的查询串：'#/bazi?cal=s' → 'cal=s'。 */
 export const hashQueryOf = (hash = '') => {
@@ -28,7 +37,7 @@ export const encodeBaziLink = (form, { name = '' } = {}) => {
     params.set('c', form.clockTime);
     const longitude = form.longitude === '' || form.longitude == null ? null : Number(form.longitude);
     if (longitude !== null && Number.isFinite(longitude)) params.set('lon', String(longitude));
-    if (form.timezone !== undefined && Number(form.timezone) !== 8) params.set('tz', String(form.timezone));
+    setTimezoneParams(params, form);
     if (form.placeProvince) params.set('prov', form.placeProvince);
     if (form.placeCity) params.set('city', form.placeCity);
     if (form.applyTrueSolar === false) params.set('tst', '0');
@@ -87,6 +96,7 @@ export const decodeBaziLink = (query) => {
       placeCity: timeMode === 'exact' ? (params.get('city') ?? '') : '',
       longitude: timeMode === 'exact' && Number.isFinite(longitude) && longitude >= -180 && longitude <= 180 ? longitude : null,
       timezone: Number.isFinite(timezone) ? timezone : 8,
+      ...(timeMode === 'exact' && params.get('tzm') === '1' ? { timezoneAuto: false } : {}),
       applyTrueSolar: timeMode === 'exact' && params.get('tst') !== '0',
       applyDst: timeMode === 'exact' && params.get('dst') === '1',
     },
@@ -122,6 +132,7 @@ const DATE_PATTERN = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
  * @param {string} [form.placeCity]
  * @param {number|string|null} [form.longitude]
  * @param {number} [form.timezone]
+ * @param {boolean} [form.timezoneAuto] false 表示时区是自己选定的
  * @param {boolean|null} [form.applyDst] null 表示按年份自动判断
  * @param {'next'|'same'} [form.lateZiMode] 晚子时流派（默认换次日；不换日时写入 zi=s）
  */
@@ -138,10 +149,14 @@ export const encodeZiweiLink = (form, { name = '' } = {}) => {
     params.set('c', `${pad2(clock.hour)}:${pad2(clock.minute)}`);
     const longitude = form.longitude === '' || form.longitude == null ? null : Number(form.longitude);
     if (longitude !== null && Number.isFinite(longitude)) params.set('lon', String(longitude));
-    if (form.timezone !== undefined && form.timezone !== null && Number(form.timezone) !== 8) params.set('tz', String(form.timezone));
+    setTimezoneParams(params, form);
     if (form.placeProvince) params.set('prov', form.placeProvince);
     if (form.placeCity) params.set('city', form.placeCity);
-    if (form.applyDst === true) params.set('dst', '1');
+    if (form.applyDst === true) {
+      params.set('dst', '1');
+      // 自己勾的夏令时：写明 tzm，打开时才不会当成早先误套的大陆夏令时撤掉（见 birthZone.js 的 isStrayChinaDst）。
+      if (typeof form.timezoneAuto === 'boolean') params.set('tzm', form.timezoneAuto ? '0' : '1');
+    }
     if (form.applyDst === false) params.set('dst', '0');
   } else {
     const hourIndex = Number(form.hourIndex);
@@ -200,6 +215,7 @@ export const decodeZiweiLink = (query) => {
         placeCity: params.get('city') ?? '',
         longitude: Number.isFinite(longitude) && longitude >= -180 && longitude <= 180 ? longitude : null,
         timezone: Number.isFinite(timezone) && timezone >= -12 && timezone <= 14 ? timezone : 8,
+        ...(['0', '1'].includes(params.get('tzm')) ? { timezoneAuto: params.get('tzm') === '0' } : {}),
         applyTrueSolar: Number.isFinite(longitude),
         applyDst: dst === '1' ? true : dst === '0' ? false : null,
       } : {}),

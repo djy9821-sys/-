@@ -9,7 +9,8 @@ import { placeDisplayName, toLocalSolarNow } from './utils/currentPlace';
 import { buildZiweiShareUrl, decodeBaziLink, decodeZiweiLink, hashQueryOf } from './utils/baziLink';
 import { track } from './utils/analytics';
 import { useCurrentPlace } from './components/common/useCurrentPlace';
-import { findBirthPlace, TIMEZONE_OPTIONS } from './utils/birthPlaces';
+import { findBirthPlace, formatUtcOffset, TIMEZONE_OPTIONS } from './utils/birthPlaces';
+import { needsTimeRefresh } from './utils/birthZone';
 import { CLASSICS_TOTAL_LINE } from './data/classicsTotal';
 
 // Lazy load the heavy components
@@ -77,10 +78,41 @@ const loadZiweiTime = () => {
   return ziweiTimePromise;
 };
 
-const EMPTY_ZIWEI_PLACE = Object.freeze({ province: '', city: '', longitude: '', timezone: 8 });
+// timezoneAuto：时区跟着城市走，按出生那年当地实际用的时区换算；自己选过时区以后为 false，照选的算。
+const EMPTY_ZIWEI_PLACE = Object.freeze({ province: '', city: '', longitude: '', timezone: 8, timezoneAuto: true });
+/** 八字、紫微的精确时间表单 → 紫微录入页的出生地：自动的时区先放城市现在的，换算时再换成当年的。 */
+const ziweiPlaceOf = ({ placeProvince = '', placeCity = '', longitude, timezone, timezoneAuto }) => {
+  const place = findBirthPlace(placeProvince, placeCity);
+  const auto = place?.zone ? timezoneAuto !== false : true;
+  return {
+    province: placeProvince,
+    city: placeCity,
+    longitude: longitude == null ? '' : String(longitude),
+    timezone: (place?.zone && auto ? place.timezone : timezone) ?? 8,
+    timezoneAuto: auto,
+  };
+};
+// 早先算错时辰的档案改好以后要告诉用户：记在本机，看过、点了关闭才清掉，中途关网页也不会漏看。
+const TIME_FIX_NOTICE_KEY = 'gushupai-time-fix-notice';
+const readTimeFixNotice = () => {
+  try {
+    const message = globalThis.localStorage?.getItem(TIME_FIX_NOTICE_KEY);
+    return message ? { type: 'success', message, sticky: true, timeFix: true } : null;
+  } catch {
+    return null;
+  }
+};
+const saveTimeFixNotice = (message) => {
+  try {
+    if (message) globalThis.localStorage?.setItem(TIME_FIX_NOTICE_KEY, message);
+    else globalThis.localStorage?.removeItem(TIME_FIX_NOTICE_KEY);
+  } catch {
+    // 记不住也不影响这一次显示
+  }
+};
 const ziweiExactKeyOf = ({ calendarType, birthDate, isLeapMonth, clockTime, place, applyDst }) => JSON.stringify({
   calendarType, birthDate, isLeapMonth, clockTime,
-  placeProvince: place.province, placeCity: place.city, longitude: place.longitude, timezone: place.timezone, applyDst,
+  placeProvince: place.province, placeCity: place.city, longitude: place.longitude, timezone: place.timezone, timezoneAuto: place.timezoneAuto, applyDst,
 });
 
 // 地址栏 #/bazi 等与页面同步：手机返回键回到上一页，链接也能直接打开对应功能。
@@ -463,7 +495,11 @@ export default function App() {
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [saveNote, setSaveNote] = useState('');
   const [saveGroup, setSaveGroup] = useState('self');
-  const [archiveNotice, setArchiveNotice] = useState(null);
+  const [archiveNotice, setArchiveNotice] = useState(readTimeFixNotice);
+  const closeArchiveNotice = () => {
+    if (archiveNotice?.timeFix) saveTimeFixNotice('');
+    setArchiveNotice(null);
+  };
   const saveDialogRef = React.useRef(null);
   const saveOpenerRef = React.useRef(null);
   const moreDialogRef = React.useRef(null);
@@ -497,11 +533,15 @@ export default function App() {
   const isZiweiLateZi = ziweiTimeMode === 'exact' ? ziweiExact?.hourIndex === 12 : Number(birthTime) === 12;
   const ziweiExactError = ziweiExactKey && ziweiExactState?.key === ziweiExactKey ? ziweiExactState.error : '';
 
-  // 选城市（或清除）：经度、时区跟着城市走。
+  // 选城市（或清除）：经度、时区跟着城市走，时区按出生那年当地实际用的换算。
   const pickZiweiPlace = (province, city) => {
     const found = findBirthPlace(province, city);
-    setZiweiPlace((place) => ({ ...place, province, city, longitude: found ? found.longitude.toFixed(2) : '', timezone: found ? found.timezone : 8 }));
+    setZiweiPlace((place) => ({ ...place, province, city, longitude: found ? found.longitude.toFixed(2) : '', timezone: found ? found.timezone : 8, timezoneAuto: true }));
   };
+  const ziweiTimezone = ziweiExact?.timezone ?? ziweiPlace.timezone;
+  const ziweiTimezoneOptions = TIMEZONE_OPTIONS.some((item) => item.value === ziweiTimezone)
+    ? TIMEZONE_OPTIONS
+    : [...TIMEZONE_OPTIONS, { value: ziweiTimezone, label: formatUtcOffset(ziweiTimezone) }].sort((a, b) => a.value - b.value);
   const ziweiExactReady = ziweiTimeMode !== 'exact' || Boolean(ziweiExact);
 
   // 紫微录入页「从档案带入」：八字与紫微档案的生辰字段相同，精确时间设置也一并带入。
@@ -526,7 +566,7 @@ export default function App() {
     if (form.timeMode === 'exact') {
       setZiweiTimeMode('exact');
       setZiweiClock(form.clockTime);
-      setZiweiPlace({ province: form.placeProvince, city: form.placeCity, longitude: form.longitude, timezone: form.timezone });
+      setZiweiPlace(ziweiPlaceOf(form));
       // 记录里没有明确开夏令时的，按出生日期自动判断。
       setZiweiDst(form.applyDst || null);
     } else {
@@ -632,6 +672,25 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleEscape);
   }, [showInstallModal, isSaveModalOpen, isMoreOpen]);
 
+  // 早先存的海外档案，时辰可能算错（没按当年的时区，或误减了大陆夏令时）：重算一次、改好，再告诉用户改了哪几张。
+  const staleTimeRecords = React.useMemo(() => archiveRecords.filter(needsTimeRefresh), [archiveRecords]);
+  React.useEffect(() => {
+    if (staleTimeRecords.length === 0) return undefined;
+    let cancelled = false;
+    import('./utils/recordTime')
+      .then(({ refreshRecordTime, describeTimeFixes }) => {
+        if (cancelled) return;
+        const fixes = staleTimeRecords.map((record) => ({ record, ...refreshRecordTime(record) })).filter(({ updates }) => updates);
+        if (fixes.length === 0 || !archiveManager.patchRecords(new Map(fixes.map(({ record, updates }) => [record.id, updates])))) return;
+        const message = describeTimeFixes(fixes);
+        if (!message) return;
+        saveTimeFixNotice(message);
+        setArchiveNotice(readTimeFixNotice() ?? { type: 'success', message, sticky: true });
+      })
+      .catch((error) => console.warn('重算档案时辰的组件加载失败:', error));
+    return () => { cancelled = true; };
+  }, [staleTimeRecords]);
+
   React.useEffect(() => {
     if (!homeShareNotice) return undefined;
     const timer = window.setTimeout(() => setHomeShareNotice(null), 4200);
@@ -639,7 +698,7 @@ export default function App() {
   }, [homeShareNotice]);
 
   React.useEffect(() => {
-    if (!archiveNotice || archiveNotice.type === 'error') return undefined;
+    if (!archiveNotice || archiveNotice.type === 'error' || archiveNotice.sticky) return undefined;
     const timer = window.setTimeout(() => setArchiveNotice(null), 3200);
     return () => window.clearTimeout(timer);
   }, [archiveNotice]);
@@ -756,7 +815,9 @@ export default function App() {
         placeProvince: ziweiPlace.province,
         placeCity: ziweiPlace.city,
         longitude: ziweiPlace.longitude === '' ? null : Number(ziweiPlace.longitude),
-        timezone: Number(ziweiPlace.timezone ?? 8),
+        // 存实际用来换算的时区，和它是自动换的还是自己选定的（八字带入时照此处理）。
+        timezone: ziweiExact.timezone,
+        timezoneAuto: ziweiPlace.timezoneAuto,
         applyTrueSolar: ziweiPlace.longitude !== '',
         applyDst: ziweiExact.applyDst,
       } : {}),
@@ -850,11 +911,12 @@ export default function App() {
         const lib = ziweiLib ?? await loadZiweiLib();
         // 档案里存了精确时间：重新按真太阳时换算，而不是直接用当时存的时辰。
         let exact = null;
+        let exactForm = null;
         const exactData = record.data?.timeMode === 'exact' ? record.data : null;
         if (exactData) {
           const { resolveZiweiExact, ziweiRecordToExactForm } = await loadZiweiTime();
-          const form = ziweiRecordToExactForm({ ...record, calendarType: recordCalendarType, birthDate: recordBirthDate, isLeapMonth: recordIsLeapMonth });
-          exact = form ? resolveZiweiExact(form) : null;
+          exactForm = ziweiRecordToExactForm({ ...record, calendarType: recordCalendarType, birthDate: recordBirthDate, isLeapMonth: recordIsLeapMonth });
+          exact = exactForm ? resolveZiweiExact(exactForm) : null;
         }
         const recordLateZi = lib.normalizeLateZiMode(record.data?.lateZi);
         const newHoroscope = lib.createZiweiHoroscope(exact ? {
@@ -881,8 +943,8 @@ export default function App() {
         setIsLeapMonth(recordIsLeapMonth);
         setCalendarType(recordCalendarType);
         if (exact) {
-          const place = { province: exactData.placeProvince ?? '', city: exactData.placeCity ?? '', longitude: exactData.longitude == null ? '' : String(exactData.longitude), timezone: exactData.timezone ?? 8 };
-          const applyDst = typeof exactData.applyDst === 'boolean' ? exactData.applyDst : null;
+          const place = ziweiPlaceOf({ ...exactForm, timezoneAuto: exact.timezoneAuto });
+          const { applyDst } = exactForm;
           setZiweiTimeMode('exact');
           setZiweiClock(exactData.clockTime);
           setZiweiPlace(place);
@@ -928,7 +990,8 @@ export default function App() {
       placeProvince: ziweiPlace.province,
       placeCity: ziweiPlace.city,
       longitude: ziweiPlace.longitude,
-      timezone: ziweiPlace.timezone,
+      timezone: ziweiTimezone,
+      timezoneAuto: ziweiPlace.timezoneAuto,
       applyDst: ziweiDst,
       lateZiMode: ziweiLateZi,
     }, { name });
@@ -1774,10 +1837,23 @@ export default function App() {
                         <Suspense fallback={<input type="text" className="field-control" disabled aria-label="出生地" placeholder="正在载入城市列表…" />}>
                           <CityPicker province={ziweiPlace.province} city={ziweiPlace.city} onPick={pickZiweiPlace} label="出生地" inputClass="field-control" />
                         </Suspense>
-                        <select aria-label="出生地时区" value={ziweiPlace.timezone} onChange={(event) => setZiweiPlace((place) => ({ ...place, timezone: Number(event.target.value) }))} className="field-control">
-                          {TIMEZONE_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                        <select aria-label="出生地时区" value={ziweiTimezone} onChange={(event) => setZiweiPlace((place) => ({ ...place, timezone: Number(event.target.value), timezoneAuto: false }))} className="field-control">
+                          {ziweiTimezoneOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                         </select>
                       </div>
+                      {ziweiExact?.zoneNote && (
+                        <p className="field-hint" role="status" data-testid="ziwei-historical-timezone">
+                          {ziweiExact.zoneNote.text}
+                          {!ziweiExact.zoneNote.matched && (
+                            <button type="button" onClick={() => setZiweiPlace((place) => ({ ...place, timezoneAuto: true }))} className="ml-1 font-bold underline underline-offset-2">改用当年的时区</button>
+                          )}
+                        </p>
+                      )}
+                      {ziweiExact?.zoneRecordMissing && (
+                        <p className="field-hint field-hint--warning" role="status">
+                          {ziweiPlace.city} {ziweiExact.timeInfo.clockDate.slice(0, 4)} 年用的时区没有可靠资料，这里先按 {formatUtcOffset(ziweiExact.timezone)} 算。当地改过时区，请核对后在「时区」里改。
+                        </p>
+                      )}
                       <input
                         type="text"
                         inputMode="decimal"
@@ -1787,10 +1863,10 @@ export default function App() {
                         aria-label="出生地经度"
                         className="field-control"
                       />
-                      {ziweiExact?.dstSuggested && (
+                      {ziweiExact && !ziweiExact.dstInTimezone && (
                         <label className="field-hint" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <input type="checkbox" checked={ziweiExact.applyDst} onChange={(event) => setZiweiDst(event.target.checked)} />
-                          出生时正实行夏令时（1986–1991 年），换算时减去一小时
+                          <input type="checkbox" checked={ziweiExact.applyDst} onChange={(event) => setZiweiDst(event.target.checked)} className="size-4 shrink-0 accent-[#2d6b62]" style={{ colorScheme: 'light' }} />
+                          出生时正实行夏令时，换算时减去一小时{ziweiExact.dstSuggested && ziweiDst === null ? '（已按大陆 1986–1991 年夏令时自动勾选）' : ''}
                         </label>
                       )}
                       {ziweiExact ? (
@@ -2269,7 +2345,7 @@ export default function App() {
         </div>
       )}
 
-      {archiveNotice && (
+      {archiveNotice && !showWelcomeCover && (
         <div className="archive-notice fixed inset-x-3 z-[240] flex justify-center print:hidden" style={{ bottom: 'max(1rem, env(safe-area-inset-bottom))' }} role={archiveNotice.type === 'error' ? 'alert' : 'status'} aria-live="polite">
           <div className={`flex min-h-12 max-w-xl items-center gap-2 rounded-2xl border pl-4 pr-1 py-1 text-sm font-bold text-white shadow-2xl backdrop-blur ${archiveNotice.type === 'error' ? 'border-[#d1847b]/60 bg-[#6f2520]/95' : 'border-[#78a69f]/50 bg-[#163d38]/95'}`}>
             {archiveNotice.type === 'error'
@@ -2278,7 +2354,7 @@ export default function App() {
             <span className="flex-1 py-2">{archiveNotice.message}</span>
             <button
               type="button"
-              onClick={() => setArchiveNotice(null)}
+              onClick={closeArchiveNotice}
               aria-label="关闭档案提示"
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-lg text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
             >

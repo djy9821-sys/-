@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { skipWelcomeCover } from './helpers.js';
+import { preferDetailedBazi, skipWelcomeCover } from './helpers.js';
 
 // 排过的盘自动记进档案：再排下一个人，前面的人不会找不到。例子都是编出来的人和生辰。
 
 test.beforeEach(async ({ page }) => {
   await skipWelcomeCover(page);
+  await preferDetailedBazi(page);
 });
 
 const openBaziForm = async (page) => {

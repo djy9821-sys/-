@@ -12,6 +12,15 @@ export const skipWelcomeCover = (page) => page.addInitScript((key) => {
   }
 }, WELCOME_COVER_SESSION_KEY);
 
+/** 八字结果页默认先看「白话」。要测细盘里的东西，先当作这台设备上次选的是「基本命盘」。 */
+export const preferDetailedBazi = (page) => page.addInitScript(() => {
+  try {
+    if (!window.localStorage.getItem('bazi-result-mode')) window.localStorage.setItem('bazi-result-mode', 'basic');
+  } catch {
+    // 无痕模式或空白页下忽略
+  }
+});
+
 /**
  * 把 navigator.clipboard.writeText 换成记录器、去掉 navigator.share，
  * 页面里「复制 / 分享」的文字都落到 window.__copied。
