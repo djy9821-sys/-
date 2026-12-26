@@ -1,5 +1,6 @@
 /**
  * 首页「八字 · 今日」：按上次排的八字，显示今天的流日、与命局的关系、喜忌与黄历。
+ * 喜忌准不准要看往事对得怎样：对过的写明对上几条，没对过的提醒去对，对不上的写明先别信（见 utils/pastRecord.js 的 describePastStanding）。
  */
 import React, { useMemo, useState } from 'react';
 import { buildBaziChart } from '../../utils/baziChart';
@@ -7,9 +8,11 @@ import { recordToBaziForm } from '../../utils/baziRecord';
 import { baziFormToChartInput } from '../../utils/baziInput';
 import { buildBaziToday } from '../../utils/baziToday';
 import { buildBaziPrompt } from '../../utils/baziPrompt';
+import { buildPastItems } from '../../utils/baziPastCheck';
+import { favorBasisFor } from '../../utils/baziReading';
 import { getLiuNianMarks } from '../../utils/baziYearMarks';
 import { track } from '../../utils/analytics';
-import { pastRecordOf } from '../../utils/pastRecord';
+import { describePastStanding, pastRecordOf } from '../../utils/pastRecord';
 import PlaceSetting from '../common/PlaceSetting';
 
 const TONE_LABEL = { good: '喜', bad: '忌', neutral: '平' };
@@ -26,6 +29,14 @@ const RELATION_CLASS = {
     echo: 'bg-[#315f7d] text-white',
 };
 const RELATION_SHORT = { clash: '冲', punish: '刑', harm: '害', harmony: '合', echo: '伏吟' };
+const PAST_CLASS = { good: 'text-[#245a52]', mixed: 'text-[#7f4b12]', bad: 'font-bold text-[#8f3027]', neutral: 'text-[#6f665d]' };
+/** 往事对得怎样，喜忌该怎么看；action 是跳去结果页的钮上的字（对上的不用再去）。 */
+const PAST_NOTE = {
+    few: { tail: '。', action: '接着对' },
+    matched: { tail: '，喜忌可以照着看。', action: '' },
+    tie: { tail: '，喜忌只当参考。', action: '再对一对' },
+    below: { tail: '，今天的喜忌先别信。', action: '去核一核' },
+};
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
 const copyText = async (text) => {
@@ -67,7 +78,16 @@ export default function HomeBaziToday({ record, source = null, candidates = [], 
         if (!form) return null;
         try {
             const chart = buildBaziChart(baziFormToChartInput(form), now);
-            return { form, chart, today: buildBaziToday(chart, now, { reading: pastRecordOf(record.pastCheck).reading }) };
+            const today = buildBaziToday(chart, now, { reading: pastRecordOf(record.pastCheck).reading });
+            const standing = describePastStanding(record);
+            // 没对过往事的：这张盘问得出往事（年纪够、近年说得清顺紧）才提醒去对。
+            const readings = { main: favorBasisFor(chart, today.strength, today.special, 'main'), alt: favorBasisFor(chart, today.strength, today.special, 'alt') };
+            const past = standing
+                ? { ...standing, text: `${standing.text}${PAST_NOTE[standing.standing].tail}`, action: PAST_NOTE[standing.standing].action }
+                : readings.main && readings.alt && buildPastItems(chart, readings).length > 0
+                    ? { standing: 'unchecked', tone: 'neutral', text: '这张盘还没对过去，喜忌准不准还不知道。', action: '去对一对' }
+                    : null;
+            return { form, chart, today, past };
         } catch (error) {
             console.warn('无法生成八字今日:', error);
             return null;
@@ -75,7 +95,7 @@ export default function HomeBaziToday({ record, source = null, candidates = [], 
     }, [record, now]);
 
     if (!state) return null;
-    const { form, chart, today } = state;
+    const { form, chart, today, past } = state;
     const { liuRi, liuShi, liuYue, liuNian, daYun, relations, dayTone, strength } = today;
     const almanac = liuRi.almanac;
     const name = form.personName?.trim() || '命主';
@@ -131,6 +151,16 @@ export default function HomeBaziToday({ record, source = null, candidates = [], 
                 <ToneChip label="天干" item={dayTone.gan} />
                 <ToneChip label="地支" item={dayTone.zhi} />
             </div>
+            {past && (
+                <p className={`mt-1.5 text-xs leading-5 ${PAST_CLASS[past.tone]}`} data-testid="home-bazi-past" data-standing={past.standing}>
+                    {past.text}
+                    {past.action && (
+                        <button type="button" onClick={() => onOpenChart(record)} className="ml-1 inline-flex min-h-8 items-center font-bold text-[#2d6b62] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">
+                            {past.action} →
+                        </button>
+                    )}
+                </p>
+            )}
 
             <p className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#5f574f]">
                 {liuShi && <span>此刻 <b className="font-serif text-[#3b342e]">{liuShi.hourName} {liuShi.ganZhi}</b></span>}
