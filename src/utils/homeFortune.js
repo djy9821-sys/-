@@ -1,8 +1,10 @@
 import {
+  FORTUNE_HOUR_OPTIONS,
   buildCurrentFortuneContext,
   formatFortuneTime,
 } from './fortuneContext.js';
 import { createZiweiHoroscope, normalizeLateZiMode } from './ziweiBirth.js';
+import { BRIEF_RULES, buildZiweiBrief, describeStars } from './ziweiBrief.js';
 
 export const HOME_FORTUNE_PERIODS = Object.freeze([
   Object.freeze({ key: 'hourly', label: '今时运势', icon: '⏰' }),
@@ -14,118 +16,8 @@ export const HOME_FORTUNE_PERIODS = Object.freeze([
 const PERIOD_META = new Map(HOME_FORTUNE_PERIODS.map((item) => [item.key, item]));
 const MUTAGEN_LABELS = ['禄', '权', '科', '忌'];
 
-const PALACE_KEYWORDS = {
-  命宫: ['自我整理', '节奏优先', '审慎选择'],
-  兄弟: ['协作', '边界', '坦诚沟通'],
-  夫妻: ['关系经营', '倾听', '共同决定'],
-  子女: ['创造', '表达', '耐心培育'],
-  财帛: ['资源盘点', '量力而行', '长期价值'],
-  疾厄: ['身心节奏', '温和照顾', '适度休息'],
-  迁移: ['环境适应', '提前准备', '保留弹性'],
-  仆役: ['团队协作', '明确分工', '守住边界'],
-  官禄: ['聚焦工作', '责任排序', '稳步推进'],
-  田宅: ['安定基础', '整理空间', '家庭沟通'],
-  福德: ['内在整理', '恢复精力', '活在当下'],
-  父母: ['核对信息', '尊重沟通', '留存资料'],
-};
-
-const DEFAULT_KEYWORDS = ['观察变化', '整理重点', '稳步行动'];
-
-const DIMENSION_DEFINITIONS = Object.freeze([
-  Object.freeze({
-    key: 'career',
-    label: '事业',
-    focusPalaces: Object.freeze(['官禄', '迁移', '仆役', '兄弟']),
-    prompt: '先明确一项可验证的重点任务，重要协作把分工与期限说清楚。',
-  }),
-  Object.freeze({
-    key: 'finance',
-    label: '财务',
-    focusPalaces: Object.freeze(['财帛', '田宅']),
-    prompt: '先核对可用资源与必要支出，重大安排以预算和完整信息为准。',
-  }),
-  Object.freeze({
-    key: 'relationships',
-    label: '关系',
-    focusPalaces: Object.freeze(['夫妻', '兄弟', '仆役', '父母', '子女']),
-    prompt: '用具体事实表达需要，也给对方完整回应的空间，避免仓促推测动机。',
-  }),
-  Object.freeze({
-    key: 'wellbeing',
-    label: '身心',
-    focusPalaces: Object.freeze(['命宫', '疾厄', '福德']),
-    prompt: '保留休息、饮食和活动的基本节奏；持续不适时请咨询专业人士。',
-  }),
-]);
-
-const PALACE_GUIDANCE = {
-  命宫: {
-    summary: '把注意力放回自身状态、节奏与当前最重要的选择。',
-    action: '先确认一件真正重要的事，再安排精力与顺序。',
-    caution: '避免因一时情绪给自己下定论，给变化留出余地。',
-  },
-  兄弟: {
-    summary: '同辈关系、协作方式与彼此边界值得多留意。',
-    action: '把分工、期待和可提供的帮助说清楚。',
-    caution: '避免无谓比较，也不要把默契当成已经沟通。',
-  },
-  夫妻: {
-    summary: '亲密关系与重要合作中的互动质量是当前重点。',
-    action: '用具体事实表达需要，并留时间听完对方的想法。',
-    caution: '避免猜测对方动机，重要决定宜在信息完整后再定。',
-  },
-  子女: {
-    summary: '创造、表达、陪伴与培育新事物的议题较受关注。',
-    action: '把想法推进成一个可见的小成果，再观察反馈。',
-    caution: '避免过度控制进度，给人和事情保留成长空间。',
-  },
-  财帛: {
-    summary: '资源分配、收支节奏与价值取舍是当前关注点。',
-    action: '先核对必要支出和可用资源，再决定下一步。',
-    caution: '避免因短期波动冲动消费或作出超出承受力的承诺。',
-  },
-  疾厄: {
-    summary: '身心能量、作息和日常习惯需要被温和照顾。',
-    action: '优先补足休息、饮食与活动；如有不适应咨询专业人士。',
-    caution: '命盘提示不是医学结论，不要据此自行诊断或停药。',
-  },
-  迁移: {
-    summary: '外部环境、出行变化与新场域带来的适应是重点。',
-    action: '提前确认时间、路线、文件和备用方案。',
-    caution: '避免在信息不全时仓促承诺，也留意环境变化。',
-  },
-  仆役: {
-    summary: '团队、人脉、客户与合作网络的互动值得关注。',
-    action: '主动对齐目标、交付边界与彼此可承担的部分。',
-    caution: '避免为了维持关系过度承诺，关键事项应留有记录。',
-  },
-  官禄: {
-    summary: '工作方向、责任安排与阶段成果是当前重点。',
-    action: '先完成最能推动局面的一个交付，再处理次要任务。',
-    caution: '避免把所有责任都揽在自己身上，必要时及时协调。',
-  },
-  田宅: {
-    summary: '居住环境、家庭基础与长期安定感值得整理。',
-    action: '从一项具体家务、家庭沟通或资料核对开始。',
-    caution: '涉及房产与大额安排时，应以合同和专业意见为准。',
-  },
-  福德: {
-    summary: '内在感受、休息质量与长期兴趣是当前关注点。',
-    action: '留出一段不被打扰的时间，整理思绪并恢复精力。',
-    caution: '避免反复推演尚未发生的事，把注意力带回当下。',
-  },
-  父母: {
-    summary: '长辈、师长、制度与文书沟通方面值得多确认。',
-    action: '主动问清要求，重要资料逐项核对并妥善留存。',
-    caution: '避免只凭权威或旧经验判断，也要照顾沟通方式。',
-  },
-};
-
-const DEFAULT_GUIDANCE = {
-  summary: '当前适合放慢一步，观察信息、关系与自身节奏。',
-  action: '先完成一件范围清楚、可以验证的小事。',
-  caution: '命盘用于文化参考与自我观察，不替代专业判断。',
-};
+/** 紫微的流年、流月没有命例回归，简报里每一句都是书上的原话，这句话跟着一起显示。 */
+export const HOME_FORTUNE_CAVEAT = '引的都是《紫微斗数全书》的原话，白话是古书派自己译的。紫微的流年、流月，还没有像八字那样拿古书里的命例验过，只当参考。';
 
 const parseBirthDate = (value) => {
   if (typeof value !== 'string' || !value.trim()) {
@@ -275,13 +167,6 @@ const getStemBranch = (scope) => (
   `${scope?.heavenlyStem || '干'}${scope?.earthlyBranch || '支'}`
 );
 
-const buildLifeDimensions = (palaceName) => DIMENSION_DEFINITIONS.map((dimension) => ({
-  key: dimension.key,
-  label: dimension.label,
-  isFocus: dimension.focusPalaces.includes(palaceName),
-  prompt: dimension.prompt,
-}));
-
 const buildEvidence = ({
   period,
   periodLabel,
@@ -317,6 +202,14 @@ const buildEvidence = ({
     source: `fortune.${period}.mutagen`,
   },
   {
+    id: `${period}-stars`,
+    kind: 'stars',
+    layer: period,
+    label: '这一宫的星',
+    value: describeStars(targetPalace),
+    source: `palaces[${targetScope.index}]`,
+  },
+  {
     id: `${period}-moving-stars`,
     kind: 'moving-stars',
     layer: period,
@@ -326,18 +219,24 @@ const buildEvidence = ({
   },
 ];
 
-const buildPrivacySafeShareText = ({
-  periodMeta,
-  keywords,
-  summary,
-  action,
-}) => [
-  `${periodMeta.icon} ${periodMeta.label}`,
-  `关键词：${keywords.join(' · ')}`,
-  `主调：${summary}`,
-  `行动提示：${action}`,
-  '仅供传统文化参考，不替代医疗、法律或财务专业意见。',
-].join('\n');
+/** 分享出去的几行字：这一层走到哪一宫、书上怎么说；不带姓名和生辰。 */
+const buildPrivacySafeShareText = ({ periodMeta, stemBranch, blocks }) => {
+  const [main] = blocks;
+  const lines = [`${periodMeta.icon} ${periodMeta.label} · ${stemBranch}`];
+  if (main?.fact) {
+    // 流日、流时：书上不单断，只说走到哪一宫、宫里有什么星。
+    lines.push(main.headline.replace(/你的/g, ''), main.basis, ...main.notes.slice(0, 1));
+  } else if (main) {
+    lines.push(`${main.headline.replace(/你的/g, '')}${main.toneLabel}。`);
+    // 逢吉、逢凶各带一句书上的原话；两样都不沾的，只说宫里有什么星，不拿没应上的话充数。
+    const said = main.quotes.filter((quote) => quote.quote && ['good', 'bad'].includes(quote.tone));
+    const picked = [said.find((quote) => quote.tone === 'good'), said.find((quote) => quote.tone === 'bad')].filter(Boolean);
+    if (picked.length) picked.forEach((quote) => lines.push(`书上说：「${quote.quote}」（${quote.source.title}）`));
+    else lines.push(main.basis);
+  }
+  lines.push('古书的原话，仅供传统文化参考，不替代医疗、法律或财务专业意见。');
+  return lines.join('\n');
+};
 
 export const buildHomeFortune = (record, period, now = new Date()) => {
   const periodMeta = PERIOD_META.get(period);
@@ -367,7 +266,6 @@ export const buildHomeFortune = (record, period, now = new Date()) => {
     throw new Error('当前大限缺少运限数据');
   }
   const decadalPalace = getPalaceAt(horoscope, decadalScope.index, '大限');
-  const guidance = PALACE_GUIDANCE[targetPalace.name] || DEFAULT_GUIDANCE;
   const targetStars = Array.isArray(targetScope.stars?.[targetScope.index])
     ? targetScope.stars[targetScope.index]
     : [];
@@ -381,8 +279,9 @@ export const buildHomeFortune = (record, period, now = new Date()) => {
     label,
     star: targetScope.mutagen?.[index] || '未标注',
   }));
-  const keywords = [...(PALACE_KEYWORDS[targetPalace.name] || DEFAULT_KEYWORDS)];
-  const lifeDimensions = buildLifeDimensions(targetPalace.name);
+  const hourName = FORTUNE_HOUR_OPTIONS.find((item) => item.index === context.timeIndex)?.name ?? '';
+  const brief = buildZiweiBrief({ horoscope, fortune: context.fortune, gender: record.gender, lunarText: context.lunarDate, hourName });
+  const blocks = brief[period] ?? [];
   const evidence = buildEvidence({
     period,
     periodLabel: periodMeta.label,
@@ -393,12 +292,7 @@ export const buildHomeFortune = (record, period, now = new Date()) => {
     mutagens,
     movingStars,
   });
-  const privacySafeShareText = buildPrivacySafeShareText({
-    periodMeta,
-    keywords,
-    summary: guidance.summary,
-    action: guidance.action,
-  });
+  const privacySafeShareText = buildPrivacySafeShareText({ periodMeta, stemBranch: getStemBranch(targetScope), blocks });
 
   return {
     period,
@@ -415,13 +309,17 @@ export const buildHomeFortune = (record, period, now = new Date()) => {
     nominalAge: Number.isFinite(nominalAge) ? nominalAge : '未知',
     mutagens,
     movingStars,
-    keywords,
-    lifeDimensions,
+    // 书上怎么说：这一层的几块（今年是太岁、斗君两块，其余一块），第一块的吉凶就是这一层的吉凶。
+    tone: blocks[0]?.tone ?? 'none',
+    toneLabel: blocks[0]?.toneLabel ?? '',
+    blocks: blocks.map(({ palace, ...block }) => ({ ...block, palaceName: palace?.name ?? '', palaceBranch: palace?.earthlyBranch ?? '' })),
+    // 「加凑大小岁月日时五者参详」：大限、小限、流年、流月、流日、流时各落哪一宫、逢吉逢凶。
+    layers: brief.layers,
+    layersSource: brief.wuzhe,
+    rules: BRIEF_RULES,
+    caveat: HOME_FORTUNE_CAVEAT,
     evidence,
     privacySafeShareText,
-    summary: guidance.summary,
-    action: guidance.action,
-    caution: guidance.caution,
     dayBoundaryNote: context.dayBoundaryNote || '',
     record,
   };
