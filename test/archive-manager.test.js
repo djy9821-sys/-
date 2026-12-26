@@ -135,6 +135,10 @@ test('一次改多条：只落盘一次，顺序、编号、存入时间不变�
   assert.deepEqual(events, ['archive-updated']);
   assert.equal(manager.patchRecords(new Map([['没有这条', { timeHour: 1 }]])), true);
   assert.deepEqual(events, ['archive-updated'], '没有要改的就不落盘');
+  // 照现在的规则重数往事，不算动过这条记录：更新时间照旧，自动记录「哪天记的」不会变。
+  const before = manager.getRecords()[1].updatedAt;
+  assert.equal(manager.patchRecords(new Map([['b', { pastCheck: { total: 5 }, updatedAt: 1 }]]), { touch: false }), true);
+  assert.deepEqual([manager.getRecords()[1].pastCheck, manager.getRecords()[1].updatedAt], [{ total: 5 }, before]);
 
   storage.failWrites = true;
   const originalConsoleError = console.error;
