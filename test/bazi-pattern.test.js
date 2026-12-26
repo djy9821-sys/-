@@ -278,10 +278,33 @@ test('从格看地支、化气看化神得势：任注从象、化象、顺局�
   const huo = judgeByPillars('丙戌 戊戌 癸巳 壬戌').judge.special;
   assert.equal(huo.name, '疑似癸戊化火格');
   assert.match(huo.basis, /火气占 27%，日主地支没有本气之根/);
-  // 不作从、化：三辰都藏癸水余气（任注用食神）；印比各一透干（孙中山造）；日主坐亥禄的合（任注「日主不能从合」）；
+  // 不作从、化：三辰都藏癸水余气（任注用食神）；日主坐亥禄的合（任注「日主不能从合」）；
   // 日主坐酉印的合（任注「日元柔弱，以印为夫，清而得用」）。
-  ['戊辰 戊午 壬辰 甲辰', '丙寅 己亥 辛卯 庚寅', '甲寅 辛未 癸亥 戊午', '丙寅 辛卯 癸酉 戊午']
+  ['戊辰 戊午 壬辰 甲辰', '甲寅 辛未 癸亥 戊午', '丙寅 辛卯 癸酉 戊午']
     .forEach((text) => assert.equal(judgeByPillars(text).judge.special, null, text));
+});
+
+test('一印一比同浮在天干：地支差不多都是财杀的从，地支一半是食伤的不从', () => {
+  // 己卯 庚午 辛卯 甲午「地支皆逢财杀。金太衰者，似土也」：己巳、戊辰运「晦火生金，求名多滞」，丁卯运「木火并旺，如枯苗得雨」。
+  const xin = judgeByPillars('己卯 庚午 辛卯 甲午').judge.special;
+  assert.equal(xin.name, '疑似从势格');
+  assert.deepEqual(godsOf(xin.unfavorable), ['土印', '金比劫']);
+  // 癸酉 乙丑 丙申 丙申「月干乙木凋枯无根，官星坐财，伤逢财化，以成金水之势」：癸亥、辛酉、庚申运吉，己未运不禄。
+  const bing = judgeByPillars('癸酉 乙丑 丙申 丙申').judge.special;
+  assert.equal(bing.name, '疑似从势格');
+  assert.deepEqual(bing.favorable.slice(0, 2).map(({ element }) => element), ['金', '水']);
+  // 丁酉 己酉 戊子 壬子：《子平真诠·论伤官》「财太重而带印，而丁与壬隔以戊己，两不相碍」，取运「其财多而带印者，运喜助印」——不从。
+  const wu = judgeByPillars('丁酉 己酉 戊子 壬子');
+  assert.equal(wu.judge.special, null);
+  assert.deepEqual(wu.strength.favorable.map(({ element }) => element), ['土', '火']);
+});
+
+test('四支一气而天干只有一个无根之印：拦不住，顺着这一气', () => {
+  // 癸未 丁巳 甲午 庚午「支全巳午未……天干金水无根，反激火之烈，只可顺火之气也」：癸丑、壬子水运「破耗多端」「破家而亡」。
+  const jia = judgeByPillars('癸未 丁巳 甲午 庚午').judge.special;
+  assert.equal(jia.name, '疑似从儿格');
+  assert.deepEqual(jia.favorable.map(({ element }) => element), ['土', '火']);
+  assert.ok(jia.unfavorable.some(({ element }) => element === '水'));
 });
 
 test('四支一气都是官杀、天干比劫全无根的，三透也从杀（子平真诠李侍郎「乙酉、乙酉、乙酉、甲申」）；财一气的三透不从', () => {

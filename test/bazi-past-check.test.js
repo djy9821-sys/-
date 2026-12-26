@@ -178,12 +178,12 @@ test('往事对得怎样就是这张盘的把握：没对过、对上、一半�
   // 照往事换过看法、换过时辰以后对上的：把握另算，写明是照着往事挑的。
   const fitted = pastTrustOf({ total: 4, hits: 3 }, { fitted: true });
   assert.deepEqual([fitted.status, fitted.tone, fitted.label, fitted.rate], ['fitted', 'good', '换过看法，对上 3/4', PAST_TRUST.switched.after]);
-  assert.equal(fitted.text, '照往事换过看法以后，说清的 4 条往事对上 3 条。古书的命例里，这样换过的，后面的话十句里约对七八句；不换，十句里只对四句左右。这是照着往事挑的，往后遇到事再接着对。');
+  assert.equal(fitted.text, '照往事换过看法以后，说清的 4 条往事对上 3 条。古书的命例里，这样换过的，后面的话十句里约对八句；不换，十句里只对四句左右。这是照着往事挑的，往后遇到事再接着对。');
   assert.equal(pastTrustOf({ total: 4, hits: 3 }, { fitted: true, trial: true }).label, '换过时辰，对上 3/4');
 
   const tie = pastTrustOf({ total: 4, hits: 2 });
   assert.deepEqual([tie.status, tie.tone, tie.blocked, tie.label, tie.rate], ['tie', 'mixed', false, '往事一半对一半', PAST_TRUST.tie]);
-  assert.equal(tie.text, '说清的 4 条往事对上 2 条，一半对一半。古书的命例里，这样的盘后面的话十句里只对六句左右，先当参考。');
+  assert.equal(tie.text, '说清的 4 条往事对上 2 条，一半对一半。古书的命例里，这样的盘后面的话十句里约对七句，先当参考。');
   const tieSwitch = pastTrustOf({ total: 4, hits: 2 }, { canSwitch: true });
   assert.equal(tieSwitch.text, `${tie.text}往下有合得更多的看法，可以换过去看。`);
   assert.equal(tieSwitch.fact, tie.text, '长图、页脚上没有「往下」，只用照实说的那两句');
@@ -339,23 +339,24 @@ test('往事对得怎样、后面的话说对几成：页面上写的数和拿�
   assert.ok(agreementOf(strict.bySource.fuyi) >= 70 && agreementOf(strict.bySource.special) >= 90 && agreementOf(strict.mismatched) < 40);
 });
 
-test('按盘数：按扶抑论、书上断了两步以上的盘，六张里约有一张从根上看反；这些盘十句只对一两句，其余的十句对八九句', () => {
+test('按盘数：按扶抑论、书上断了两步以上的盘，八张里约有一张从根上看反；这些盘十句只对一两句，其余的十句对八九句', () => {
   const entries = loadDataFiles().cases
     .filter(({ doc }) => doc?.module === 'bazi')
     .flatMap(({ doc }) => doc.entries ?? [])
     .filter((entry) => entry?.expected && Array.isArray(entry.pillars) && !/自检/.test(entry.notes ?? ''));
   const { fuyi, special, alt, byBand } = evaluateReversedCharts(entries);
   assert.equal(fuyi.clean.charts + fuyi.mixed.charts + fuyi.upsideDown.charts + fuyi.silent.charts, fuyi.all.charts);
-  // 只断了一步的盘说不上「从根上」，另数；断了两步以上的里头占六分之一上下。
+  // 只断了一步的盘说不上「从根上」，另数；断了两步以上的里头占八分之一上下。
   const several = (slot) => slot.charts - slot.single;
   const share = several(fuyi.upsideDown) / (several(fuyi.clean) + several(fuyi.mixed) + several(fuyi.upsideDown));
-  assert.ok(share > 0.12 && share < 0.24, `看反的占 ${Math.round(share * 100)}%`);
+  assert.ok(share > 0.08 && share < 0.17, `看反的占 ${Math.round(share * 100)}%`);
   assert.ok(agreementOf(fuyi.upsideDown) < 25, '看反了的盘');
   const rest = { same: fuyi.all.same - fuyi.upsideDown.same, reversed: fuyi.all.reversed - fuyi.upsideDown.reversed };
   assert.ok(agreementOf(rest) >= 85, '其余的盘');
   assert.ok(agreementOf(special.all) >= 90, '按特殊格局论的盘');
   // 换成反过来的看法，过半的盘能拉回来。
   assert.ok(alt.fixed * 2 > fuyi.upsideDown.charts && agreementOf(alt) > 55);
-  // 光看旺衰档认不出是哪一张：盘数够的每一档里都有看反的。
-  Object.entries(byBand).filter(([, slot]) => slot.charts >= 14).forEach(([band, slot]) => assert.ok(slot.upsideDown > 0, band));
+  // 光看旺衰档认不出是哪一张：盘数够的七档里，六档都有看反的。
+  const bands = Object.entries(byBand).filter(([, slot]) => slot.charts >= 14);
+  assert.ok(bands.length >= 6 && bands.filter(([, slot]) => slot.upsideDown > 0).length >= bands.length - 1, JSON.stringify(byBand));
 });

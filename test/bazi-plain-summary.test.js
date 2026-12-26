@@ -2,9 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { buildBaziChart } from '../src/utils/baziChart.js';
-import { analyzeStrength, favorBasisOf } from '../src/utils/baziStrength.js';
+import { analyzeStrength, favorBasisOf, favorConfidenceOf } from '../src/utils/baziStrength.js';
 import { judgeBaziPattern } from '../src/utils/baziPattern.js';
 import { buildPlainSummary } from '../src/utils/baziPlainSummary.js';
+import { describeReading, favorBasisFor } from '../src/utils/baziReading.js';
+import { sideOf } from '../src/utils/baziYearText.js';
+import { findSolarDateByPillars } from '../scripts/lib/baziCases.mjs';
 
 const NOW = new Date('2026-12-25T12:00:00');
 // 生辰都是编出来的。
@@ -57,9 +60,37 @@ test('疑似从格：两种看法都说，先按此格', () => {
   const { summary, favorBasis } = summaryOf(1975, 2, 26, 6);
   assert.equal(favorBasis.source, 'special');
   assert.match(summary.conclusion, /^这张盘像从儿格，最要紧的是火。/);
-  assert.match(summary.self.body, /程序认出这张盘像「从儿格」：水没有根、也没有帮手/);
+  assert.match(summary.self.body, /程序认出这张盘像「从儿格」：水没有根，帮手也靠不住/);
   assert.match(summary.self.special.other, /^要是不算从儿格，就按平常的看法：水弱，要靠金来生。/);
   assert.match(summary.confidence, /十次里约九次/);
+});
+
+test('顺局：说清是顺着生出来的走；换了看法，照平常来扶日主', () => {
+  // 庚子 戊子 戊戌 庚申：戊土偏弱，食伤（金）重，官杀全无、印无力，一路生到水。
+  const { chart, strength, favorBasis, summary } = summaryOf(1961, 1, 5, 8);
+  assert.equal(chart.pillars.map(({ ganZhi }) => ganZhi).join(' '), '庚子 戊子 戊戌 庚申');
+  assert.equal(strength.shunJu, true);
+  assert.equal(favorBasis.source, 'fuyi');
+  assert.match(summary.conclusion, /^土偏弱，顺势看，最要紧的是水。/);
+  assert.equal(summary.self.body, '土不算强，可它生出来的金又多又顺，一路生到水，没有东西拦着，就跟着这股气走。最要紧的是水；金能生水，也是喜用。怕土（克水）、火（耗水）。');
+  assert.ok(summary.self.sources.some((item) => item.quote === '从儿不管身强弱，只要吾儿又得儿'));
+  assert.equal(sideOf(strength), 'special', '不说「身弱见财」一类的话');
+
+  const alt = favorBasisFor(chart, strength, null, 'alt');
+  assert.deepEqual([alt.dropped, alt.side, alt.shunJu], ['顺局', undefined, undefined]);
+  assert.deepEqual([alt.favorable.map(({ element }) => element), alt.unfavorable.map(({ element }) => element)], [['土', '火'], ['木', '水']]);
+  assert.equal(describeReading(alt, strength.dayWuxing), '不顺着走，照平常来扶土');
+  const changed = buildPlainSummary(chart, { strength, favorBasis: alt });
+  assert.match(changed.conclusion, /^对过往事，照平常来扶土，最要紧的是同类的土来帮。/);
+  assert.match(changed.self.body, /^对过往事，不顺着走、照平常来扶土，合得更多：土弱，要靠同类的土来帮。/);
+  assert.match(favorConfidenceOf(alt).text, /不按顺局论，照扶抑看/);
+
+  // 另认出从儿格的（己未 辛未 丙戌 戊戌），「平常的看法」也是照身弱扶身，不和从儿格说成一回事。
+  const date = findSolarDateByPillars('己未 辛未 丙戌 戊戌'.split(' '));
+  const er = summaryOf(date.year, date.month, date.day, date.hourIndex);
+  assert.equal(er.favorBasis.specialName, '疑似从儿格');
+  assert.match(er.summary.self.special.other, /^要是不算从儿格，就按平常的看法：火弱，要靠木来生。/);
+  assert.equal(favorBasisFor(er.chart, er.strength, judgeBaziPattern(er.chart, er.strength).special, 'alt').favorable[0].element, '木');
 });
 
 test('时辰不详、还没起运的小孩也有话说', () => {

@@ -105,8 +105,8 @@ test('女命：「女命之夫星，即是用神；女命之子星，即是喜�
 });
 
 test('妻宫坐财只算正财、偏财（劫财是比劫），断语照任注原话「必得妻财」', () => {
-  // 己未 丁丑 壬午 庚戌：壬水坐午，午中本气丁火正财，财为喜用，午不逢冲。
-  const zuoCai = itemOf(liuqinOf(chartByPillars('己未 丁丑 壬午 庚戌')), 'spouse');
+  // 丁巳 辛亥 壬午 庚戌：壬水坐午，午中本气丁火正财，身旺印多取财破印，财为喜用，午不逢冲。
+  const zuoCai = itemOf(liuqinOf(chartByPillars('丁巳 辛亥 壬午 庚戌')), 'spouse');
   assert.equal(zuoCai.palaces[0].shiShen, '正财');
   assert.equal(zuoCai.ren.text, '日主坐财，财为喜用，任注「必得妻财」');
   // 庚申 壬午 癸亥 甲寅：癸水坐亥，亥中本气壬水是劫财，不是财；喜用而坐，只说妻宫坐喜神。

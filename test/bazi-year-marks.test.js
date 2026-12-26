@@ -111,8 +111,8 @@ test('大运以地支为重：截脚整步运按忌论，盖头吉凶减半（�
   assert.equal(wuZi.favor.cover.kind, '喜盖忌');
   assert.equal(wuZi.favor.overall, 'good');
   assert.match(describeDaYunFavor({ gan: '戊', zhi: '子' }, wuZi.favor), /盖头：天干土喜而克住地支之水忌.*整步运按喜论$/);
-  // 喜泄于忌：运干喜而生运支之忌。这盘喜土火、忌木水，喜神生不到忌神，换一张喜金水、忌木的盘（戊辰 丙辰 乙卯 甲申）。
-  const xieChart = buildBaziChart({ calendarType: 'solar', year: 1988, month: 4, day: 30, hourIndex: 8, gender: 'male' });
+  // 喜泄于忌：运干喜而生运支之忌。这盘喜土火、忌木水，喜神生不到忌神，换一张喜金水、忌木的盘（乙卯 己卯 壬申 戊申，身弱用印）。
+  const xieChart = buildBaziChart({ calendarType: 'solar', year: 1975, month: 3, day: 27, hourIndex: 8, gender: 'male' });
   const xieStrength = analyzeStrength(xieChart);
   const favorable = xieStrength.favorable.map((item) => item.element);
   const unfavorable = xieStrength.unfavorable.map((item) => item.element);
