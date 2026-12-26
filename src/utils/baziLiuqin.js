@@ -408,9 +408,10 @@ export const analyzeLiuqin = (chart, strength, { special = null } = {}) => {
   const scores = strength.scores ?? {};
   const roleElement = (role) => Object.keys(basis.roles).find((key) => basis.roles[key] === role);
   // 从、化、专旺按格论身旺身弱；两气成象只用来定喜忌，身旺身弱仍照旺衰档（与命例回归同一口径）。
+  // 对过往事换了看法的（strength.side，见 baziReading.js），照换过的那一边。
   const body = basis.source === 'special' && basis.specialKind !== 'liangqi'
     ? (STRONG_SPECIAL.test(basis.specialName ?? '') ? 'strong' : 'weak')
-    : /强/.test(strength.band ?? '') ? 'strong' : /弱/.test(strength.band ?? '') ? 'weak' : 'even';
+    : strength.side ?? (/强/.test(strength.band ?? '') ? 'strong' : /弱/.test(strength.band ?? '') ? 'weak' : 'even');
   const ctx = {
     body,
     bi: amountOf(pillars, scores, roleElement('比劫')),
@@ -438,7 +439,7 @@ export const analyzeLiuqin = (chart, strength, { special = null } = {}) => {
 
   const basisText = basis.source === 'special'
     ? `此盘${basis.specialName}，喜忌按此格论（若不成格，以「五行与旺衰」一节的扶抑喜忌为准）`
-    : '喜忌按「五行与旺衰」一节扶抑所取';
+    : basis.reading === 'alt' ? '喜忌照对过往事后换的看法' : '喜忌按「五行与旺衰」一节扶抑所取';
   const points = items.map((item) => `${item.title}：${item.stars.map((star) => star.text).join('；')}；${item.palaces.map((palace) => palace.text).join('；')}。${item.verdict}`);
   return { female, basis: `${female ? '女命' : '男命'}；${basisText}。`, items, points };
 };

@@ -158,10 +158,17 @@ export const YUN_CONFIDENCE = Object.freeze({ special: 0.9, fuyi: 0.7 });
 
 /**
  * @param {object|null} favorBasis favorBasisOf 的结果
- * @returns {{ level: 'high'|'normal', rate: number, text: string }|null}
+ * @returns {{ level: 'high'|'normal', rate: number|null, text: string }|null} 对过往事换了看法的（reading 为 alt）没有可比的数，rate 为 null
  */
 export const favorConfidenceOf = (favorBasis) => {
   if (!favorBasis) return null;
+  if (favorBasis.reading === 'alt') {
+    return {
+      level: 'normal',
+      rate: null,
+      text: `把握：这张盘对过往事，改按另一种看法取喜忌（${favorBasis.side ? `反过来当身${favorBasis.side === 'strong' ? '强' : '弱'}看` : `不按${(favorBasis.dropped ?? '特殊格局').replace(/^疑似/, '')}论，照扶抑看`}）。准不准以往事对得上多少为凭，请留有余地。`,
+    };
+  }
   if (favorBasis.source === 'special') {
     return {
       level: 'high',
@@ -476,7 +483,12 @@ const godsAroundYong = (favorable) => {
   };
 };
 
-export const analyzeStrength = (chart) => {
+/**
+ * @param {object} chart buildBaziChart 的结果
+ * @param {{ side?: 'strong'|'weak'|null }} [options] side 不给时按打分定身旺身弱；给了就不管打分、硬按这一边取用
+ *   （「另一种看法」用，见 baziReading.js），band、score 仍是打分的结果
+ */
+export const analyzeStrength = (chart, { side = null } = {}) => {
   const dayWuxing = chart.dayMaster.wuxing;
   const roles = getElementRoles(dayWuxing);
   const support = new Set([dayWuxing, GENERATED_BY[dayWuxing]]);
@@ -512,7 +524,7 @@ export const analyzeStrength = (chart) => {
     .map((pillar) => ({ name: pillar.name, gan: pillar.gan, role: roles[pillar.ganWuxing] }));
 
   const tiaoHou = tiaoHouOfChart(chart, byKey.month?.zhi ?? '');
-  const leansStrong = band === '偏强' || band === '极强' || (band === '中和' && score.total >= STRENGTH_BOUNDS.lean);
+  const leansStrong = side ? side === 'strong' : band === '偏强' || band === '极强' || (band === '中和' && score.total >= STRENGTH_BOUNDS.lean);
   const usable = usableElementsOf(chart, { strong: leansStrong, scores });
   const touCounts = {};
   chart.pillars.forEach((pillar) => {
@@ -520,7 +532,7 @@ export const analyzeStrength = (chart) => {
   });
   // 四支会成的三合、三会局（不论帮身还是他党），取用时「支会火局」一类条件用。
   const juElements = new Set(SAN_HE_JU.filter((item) => item.zhis.every((zhi) => chart.pillars.some((pillar) => pillar.zhi === zhi))).map((item) => item.wuxing));
-  const fuYi = supportAndRestrain({ band, total: score.total, scores, dayWuxing, usable, touCounts, juElements });
+  const fuYi = supportAndRestrain({ band: side ? (side === 'strong' ? '偏强' : '偏弱') : band, total: score.total, scores, dayWuxing, usable, touCounts, juElements });
   let { favorable } = fuYi;
   let urgent = null;
   /** 寒暖本该为急、却让位于扶抑的缘由（任注），写进调候说明。 */
@@ -593,5 +605,6 @@ export const analyzeStrength = (chart) => {
     godsNote,
     favorable: favorable.map(describe),
     unfavorable: unfavorable.map(describe),
+    ...(side ? { side } : {}),
   };
 };
