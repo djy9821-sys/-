@@ -367,5 +367,126 @@ export const evaluatePastCheck = (entries, { minPast = PAST_MIN, lead = PAST_LEA
   return result;
 };
 
+/**
+ * 往事对得怎样，后面的话就有几成把握（src/utils/baziPastCheck.js 的 pastTrustOf 写给人看的那几个数）。
+ * 一条命例里原书断过吉凶的几步运，轮流留一步作考题，其余几步当往事；照页面的规矩，只问程序说得清的（判平的不问）。
+ * 往事按程序原来的看法数：对上的过半（matched）、正好一半（tie）、不到一半（mismatched），再看留下那一步说对没有。
+ * - bySource：往事对上过半的，按特殊格局的和按扶抑的分开数；
+ * - switched：没过半、别的看法（反过来的那种、前后两个时辰）又合得多到值得提的（fitsBetter），不换与换了各说对多少；
+ * - stuck：对上的不到一半、别的看法也不合——程序看不准的盘。
+ * 页面上要说清三条才下结论；这里默认两条以上就算（三条以上的命例只有三十几个，数太少），三条以上的结果相近。
+ * 留一步作考题对「对上过半」这一档偏严：一张盘里错的那一步留出来时，其余几步正好全对。
+ * @returns {{ cases: number, tests: number, matched: object, tie: object, mismatched: object, bySource: object, switched: object, stuck: object }}
+ */
+export const evaluatePastTrust = (entries, { minPast = 2, lead = PAST_LEAD } = {}) => {
+  const slot = () => ({ same: 0, reversed: 0, near: 0 });
+  const result = {
+    cases: 0, tests: 0, matched: slot(), tie: slot(), mismatched: slot(),
+    bySource: { special: slot(), fuyi: slot() },
+    switched: { tests: 0, before: slot(), after: slot() },
+    stuck: slot(),
+  };
+  const mark = (counts, value) => { counts[value > 0 ? 'same' : value < 0 ? 'reversed' : 'near'] += 1; };
+  entries.forEach((entry) => {
+    const groups = new Map();
+    (entry.expected?.yun ?? []).filter((step) => step.verdict === '吉' || step.verdict === '凶').forEach((step) => {
+      const key = `${step.quote}|${step.verdict}`;
+      groups.set(key, [...(groups.get(key) ?? []), step]);
+    });
+    const units = [...groups.values()];
+    const input = units.length > minPast && entry.pillars?.length === 4 ? chartInputOf(entry) : null;
+    if (!input) return;
+    const chart = buildBaziChart(input);
+    const strength = analyzeStrength(chart);
+    const source = judgeBaziPattern(chart, strength).special?.favorable?.length ? 'special' : 'fuyi';
+    const main = readerOf(chart, 'main');
+    const others = [readerOf(chart, 'alt'), ...neighborHoursOf(chart).map((hour) => readerOf(buildBaziChart(hour.input), 'main'))];
+    let used = false;
+    units.forEach((unit, index) => {
+      const past = units.filter((other, at) => at !== index && main(other) !== 0);
+      if (past.length < minPast) return;
+      used = true;
+      result.tests += 1;
+      const hitsOf = (reader) => past.filter((steps) => reader(steps) > 0).length;
+      const base = { hits: hitsOf(main), total: past.length };
+      const status = base.hits * 2 > base.total ? 'matched' : base.hits * 2 === base.total ? 'tie' : 'mismatched';
+      mark(result[status], main(unit));
+      if (status === 'matched') {
+        mark(result.bySource[source], main(unit));
+        return;
+      }
+      const best = others.map((reader) => ({ reader, hits: hitsOf(reader), total: past.length })).filter((item) => fitsBetter(item, base, lead))
+        .sort((a, b) => b.hits - a.hits)[0];
+      if (best) {
+        result.switched.tests += 1;
+        mark(result.switched.before, main(unit));
+        mark(result.switched.after, best.reader(unit));
+      } else if (status === 'mismatched') mark(result.stuck, main(unit));
+    });
+    if (used) result.cases += 1;
+  });
+  return result;
+};
+
+/**
+ * 程序断岁运错在哪：按盘数，不按句数（scripts/bazi-diagnose.mjs）。
+ * 每张盘把原书断过吉凶的大运、流年照 evaluateBaziCase 的口径数一遍（程序判平的不计）：
+ * - clean：没有一步看反；mixed：有对有反，反的不比对的多；upsideDown：反的比对的多——旺弱或取用从根上看反了的盘；
+ *   silent：程序都判平。每一类另记 single：书上只断了一步（程序判了吉凶）的盘数，只凭一步说不上「从根上」。
+ * 按特殊格局论的盘（special）与按扶抑论的盘（fuyi）分开数；upsideDown 的另算换成反过来的看法（favorBasisFor 的 alt）以后说对多少，
+ * fixed、still、unclear 是换了以后对的多、反的多、一样多的盘数。byBand：扶抑的盘按旺衰档、得令不得令分列，各有几张看反。
+ * @returns {{ cases: number, special: object, fuyi: object, byBand: Record<string, { charts: number, upsideDown: number }> }}
+ */
+export const evaluateReversedCharts = (entries) => {
+  const group = () => ({ charts: 0, single: 0, same: 0, reversed: 0, near: 0 });
+  const kinds = () => ({ all: group(), clean: group(), mixed: group(), upsideDown: group(), silent: group() });
+  const result = {
+    cases: 0, special: kinds(), fuyi: kinds(), byBand: {},
+    alt: { same: 0, reversed: 0, near: 0, fixed: 0, still: 0, unclear: 0 },
+  };
+  const add = (slot, counts) => {
+    slot.charts += 1;
+    if (counts.same + counts.reversed === 1) slot.single += 1;
+    ['same', 'reversed', 'near'].forEach((key) => { slot[key] += counts[key]; });
+  };
+  entries.forEach((entry) => {
+    const evaluated = evaluateBaziCase(entry);
+    const checks = evaluated.checks?.yun;
+    if (!checks) return;
+    result.cases += 1;
+    const counts = { same: 0, reversed: 0, near: 0 };
+    checks.forEach((check) => { counts[check] += 1; });
+    const source = evaluated.program.useGodSource;
+    const kind = counts.same + counts.reversed === 0 ? 'silent' : counts.reversed === 0 ? 'clean' : counts.reversed > counts.same ? 'upsideDown' : 'mixed';
+    add(result[source].all, counts);
+    add(result[source][kind], counts);
+    if (source !== 'fuyi') return;
+    const band = `${evaluated.program.band}·${evaluated.program.deLing ? '得令' : '不得令'}`;
+    const slot = (result.byBand[band] ??= { charts: 0, upsideDown: 0 });
+    slot.charts += 1;
+    if (kind !== 'upsideDown') return;
+    slot.upsideDown += 1;
+    // 看反了的盘，换成反过来的那种看法再数一遍。
+    const chart = buildBaziChart(chartInputOf(entry));
+    const strength = analyzeStrength(chart);
+    const basis = favorBasisFor(chart, strength, judgeBaziPattern(chart, strength).special, 'alt');
+    if (!basis) {
+      result.alt.unclear += 1;
+      return;
+    }
+    const [favorable, unfavorable] = [elementsOf(basis.favorable), elementsOf(basis.unfavorable)];
+    const zhis = chart.pillars.map((pillar) => pillar.zhi);
+    const stems = chart.pillars.filter((pillar) => pillar.key !== 'day' && pillar.gan).map((pillar) => ({ key: pillar.key, gan: pillar.gan }));
+    const alt = { same: 0, reversed: 0, near: 0 };
+    evaluated.yun.filter((item) => item.check).forEach((item) => {
+      const verdict = yunVerdictOf(item.ganZhi, favorable, unfavorable, zhis, item.kind, stems);
+      alt[verdict === item.verdict ? 'same' : verdict === '平' ? 'near' : 'reversed'] += 1;
+    });
+    ['same', 'reversed', 'near'].forEach((key) => { result.alt[key] += alt[key]; });
+    result.alt[alt.same > alt.reversed ? 'fixed' : alt.reversed > alt.same ? 'still' : 'unclear'] += 1;
+  });
+  return result;
+};
+
 /** 判了吉或凶的里头说对的占几成（百分数，取整）；判平的不计。 */
 export const agreementOf = ({ same, reversed }) => Math.round((100 * same) / (same + reversed));
