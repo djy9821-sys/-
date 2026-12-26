@@ -49,3 +49,12 @@ test('起运前按小运', () => {
   assert.equal(today.daYun.name, '小运');
   assert.equal(today.daYun.ganZhi, '乙丑');
 });
+
+test('八字 · 今日：对过往事换了看法的，今天的喜忌照换过的说', () => {
+  // 编出来的生辰：偏弱的金命，另一种看法当金强来看，喜忌反过来。
+  const now = new Date(2026, 11, 26, 9, 30);
+  const chart = buildBaziChart({ calendarType: 'solar', year: 1962, month: 6, day: 12, hourIndex: 3, gender: 'male' }, now);
+  const tones = (options) => Object.values(buildBaziToday(chart, now, options).dayTone).map((item) => item.tone);
+  assert.deepEqual(tones(), tones({ reading: 'main' }));
+  assert.notDeepEqual(tones({ reading: 'alt' }), tones());
+});
