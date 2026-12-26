@@ -7,6 +7,9 @@
  * 这里只管数据的样子，不排盘，档案页引用它不必带上排盘的代码。
  */
 
+/** 至少说清几条才下结论。 */
+export const PAST_MIN = 3;
+
 /** 三种答案。 */
 export const PAST_ANSWERS = Object.freeze([
   Object.freeze({ value: 'good', label: '顺' }),
@@ -44,4 +47,26 @@ export const pastCountsOf = (record) => {
   const { total, hits, mainHits } = record?.pastCheck ?? {};
   const valid = [total, hits, mainHits].every((item) => Number.isInteger(item) && item >= 0) && total > 0 && hits <= total && mainHits <= total;
   return valid ? { total, hits, mainHits } : null;
+};
+
+/**
+ * 说清几条、对上几条，算哪一种：few 说清的不到三条，下不了结论；matched 对上过半；tie 正好一半；below 不到一半。
+ * 各是几成把握见 baziPastCheck.js 的 PAST_TRUST。
+ * @returns {'few'|'matched'|'tie'|'below'}
+ */
+export const pastStandingOf = ({ total = 0, hits = 0 } = {}) => (total < PAST_MIN ? 'few' : hits * 2 > total ? 'matched' : hits * 2 === total ? 'tie' : 'below');
+
+/**
+ * 档案页、首页卡片上的一句：只凭存着的条数，不排盘。没对过的返回 null。
+ * @returns {{ standing: 'few'|'matched'|'tie'|'below', tone: 'neutral'|'good'|'mixed'|'bad', text: string }|null}
+ */
+export const describePastStanding = (record) => {
+  const counts = pastCountsOf(record);
+  if (!counts) return null;
+  const { total, hits } = counts;
+  const standing = pastStandingOf(counts);
+  if (standing === 'few') return { standing, tone: 'neutral', text: `往事只说清 ${total} 条，还看不出准不准` };
+  if (standing === 'matched') return { standing, tone: 'good', text: `${readingOf(record.pastCheck.reading) === 'alt' ? '换过看法，' : ''}往事对上 ${hits}/${total}` };
+  if (standing === 'tie') return { standing, tone: 'mixed', text: `往事对上 ${hits}/${total}，一半对一半` };
+  return { standing, tone: 'bad', text: `往事只对上 ${hits}/${total}，现在的看法靠不住` };
 };

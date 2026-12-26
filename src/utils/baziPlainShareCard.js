@@ -5,6 +5,9 @@
  * 分三步：buildPlainShareModel 整理成纯数据；layoutPlainShareCard 量字、断行，排出每一笔的位置和整张图的高；
  * drawPlainShareCard 照排好的画。先量后画，是因为图有多高要量完才知道。不依赖第三方绘图库。
  * 图上不印带生辰的链接：图片里的网址点不了，要给链接另有「分享链接」。
+ *
+ * 往事对得怎样也印在图上（pastTrustOf 的结果）：结论下面一行写明还没对过、对上几条、信得过几成。
+ * 往事对不上的盘（trust.blocked），喜忌和往后的话都靠不住，图上不印，只留四柱和一句实话。
  */
 
 export const PLAIN_SHARE_WIDTH = 1080;
@@ -25,6 +28,8 @@ const TEAL = '#2d6b62';
 const AMBER = '#7f4b12';
 const WUXING_COLOR = { 木: '#247055', 火: '#ad3f32', 土: '#86603b', 金: '#9a7119', 水: '#315f7d' };
 const TONE_COLOR = { good: '#2d6b62', bad: '#a33b30', mixed: '#a86518', neutral: '#7d7368' };
+/** 往事对得怎样那半句话的颜色（纸色底上的深色字）。 */
+const TRUST_COLOR = { good: '#245a52', mixed: AMBER, bad: '#8f3027', neutral: GRAY };
 const SERIF = '"Noto Serif SC", "Songti SC", "STSong", "SimSun", "Source Han Serif SC", serif';
 const SANS = '"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif';
 
@@ -52,11 +57,12 @@ const uniqueTitles = (lists) => [...new Set(lists.flatMap((list) => (list ?? [])
  * @param {'male'|'female'|null} [options.gender]
  * @param {string} [options.birthLine] 白话页四柱下面那一行（公历、农历、时辰）
  * @param {string} [options.note] 要提醒的一句（出生时间离时辰交界很近之类），没有就不画
+ * @param {object|null} [options.trust] 往事对得怎样（pastTrustOf 的结果，可带 advice）；问不出往事的盘没有
  * @param {string} [options.site] 页脚的网址
  * @param {Date} [options.today] 哪天排的：图上的「现在」「今年」是相对这一天说的
  */
 export const buildPlainShareModel = (summary, {
-  personName = '', gender = null, birthLine = '', note = '', site = 'www.gushupaiapp.online', today = new Date(),
+  personName = '', gender = null, birthLine = '', note = '', trust = null, site = 'www.gushupaiapp.online', today = new Date(),
 } = {}) => {
   if (!summary?.conclusion || !Array.isArray(summary.pillars)) throw new Error('缺少白话提要');
   const { self, yun, year } = summary;
@@ -68,6 +74,10 @@ export const buildPlainShareModel = (summary, {
     birthLine,
     note,
     conclusion: summary.conclusion,
+    trust: trust ? {
+      status: trust.status, tone: trust.tone, label: trust.label, claim: trust.claim, blocked: Boolean(trust.blocked),
+      text: `${trust.fact}${trust.advice ?? ''}`,
+    } : null,
     pillars: summary.pillars,
     self: { heading: self.heading, intro: self.intro, body: self.body },
     favorable: summary.favorable ?? [],
@@ -83,7 +93,9 @@ export const buildPlainShareModel = (summary, {
       ages: `${item.startAge}–${item.endAge}岁`, ganZhi: item.ganZhi, tone: item.tone, label: item.label, isCurrent: item.isCurrent,
     })),
     sources: uniqueTitles([self.sources, self.special?.sources, yun?.sources, year?.sources]),
-    confidence: `喜是对命局有利，忌是不利；顺、紧说的是省力还是费力。${summary.confidence ?? ''}`,
+    confidence: trust?.blocked
+      ? '先换一种看法，或者把出生时间核一核；往事对上了，再出图。'
+      : `喜是对命局有利，忌是不利；顺、紧说的是省力还是费力。${trust && trust.status !== 'unchecked' ? `${trust.fact}是倾向，不是定论。` : summary.confidence ?? ''}`,
     madeOn: `${today.getFullYear()} 年 ${today.getMonth() + 1} 月 ${today.getDate()} 日排`,
     site,
   };
@@ -213,15 +225,37 @@ export const layoutPlainShareCard = (ctx, model) => {
   y += 88 + 10;
   paragraph(model.birthLine, { size: 26, lineHeight: 42, color: GRAY, align: 'center', separator: ' · ' });
 
-  // 一句话结论
+  const blocked = Boolean(model.trust?.blocked);
   y += 34;
-  ctx.font = fontOf(40, 700);
-  const conclusionLines = wrapText(ctx, model.conclusion, INNER - 84);
-  const conclusionHeight = conclusionLines.length * 66 + 60;
-  rect(MARGIN, y, INNER, conclusionHeight, { radius: 20, fill: CARD });
-  rect(MARGIN, y, 10, conclusionHeight, { radius: 5, fill: RED });
-  conclusionLines.forEach((line, index) => text(line, MARGIN + 46, y + 30 + index * 66, { size: 40, lineHeight: 66, weight: 700, color: INK }));
-  y += conclusionHeight;
+  if (blocked) {
+    // 往事对不上：不印结论，印一句实话。
+    ctx.font = fontOf(32, 700);
+    const lines = wrapText(ctx, model.trust.text, INNER - 72);
+    const height = lines.length * 54 + 56 + 62;
+    rect(MARGIN, y, INNER, height, { radius: 20, fill: 'rgba(163, 59, 48, 0.07)', stroke: 'rgba(163, 59, 48, 0.5)' });
+    pill(model.trust, MARGIN + 36 + Math.round(widthOf(model.trust.label, fontOf(26, 700)) + 36), y + 28);
+    lines.forEach((line, index) => text(line, MARGIN + 36, y + 28 + 62 + index * 54, { size: 32, lineHeight: 54, weight: 700, color: '#8f3027' }));
+    y += height;
+  } else {
+    // 一句话结论
+    ctx.font = fontOf(40, 700);
+    const conclusionLines = wrapText(ctx, model.conclusion, INNER - 84);
+    const conclusionHeight = conclusionLines.length * 66 + 60;
+    rect(MARGIN, y, INNER, conclusionHeight, { radius: 20, fill: CARD });
+    rect(MARGIN, y, 10, conclusionHeight, { radius: 5, fill: RED });
+    conclusionLines.forEach((line, index) => text(line, MARGIN + 46, y + 30 + index * 66, { size: 40, lineHeight: 66, weight: 700, color: INK }));
+    y += conclusionHeight;
+    // 往事对得怎样：小牌子，后面跟半句把握
+    if (model.trust) {
+      y += 22;
+      const labelWidth = Math.round(widthOf(model.trust.label, fontOf(26, 700)) + 36);
+      pill(model.trust, MARGIN + labelWidth, y);
+      ctx.font = fontOf(26);
+      const claimLines = wrapText(ctx, model.trust.claim, INNER - labelWidth - 18);
+      claimLines.forEach((line, index) => text(line, MARGIN + labelWidth + 18, y + index * 44, { size: 26, lineHeight: 44, color: TRUST_COLOR[model.trust.tone] ?? GRAY }));
+      y += Math.max(1, claimLines.length) * 44;
+    }
+  }
 
   // 四柱
   y += 40;
@@ -249,71 +283,76 @@ export const layoutPlainShareCard = (ctx, model) => {
     y += noteLines.length * 42 + 32;
   }
 
-  // 命：旺弱、喜忌
-  divider();
-  heading('命', model.self.heading);
-  paragraph(model.self.intro, { size: 32, lineHeight: 54 });
-  y += 14;
-  paragraph(model.self.body, { size: 32, lineHeight: 54 });
-  y += 26;
-  let x = MARGIN;
-  [['喜', model.favorable, TEAL], ['忌', model.unfavorable, RED]].forEach(([label, elements, color]) => {
-    if (!elements.length) return;
-    text(label, x, y, { size: 28, lineHeight: 64, weight: 700, color: GRAY });
-    x += 44;
-    elements.forEach((element) => {
-      rect(x, y, 64, 64, { radius: 12, fill: CARD, stroke: color });
-      text(element, x + 32, y, { size: 34, lineHeight: 64, weight: 700, family: SERIF, color: WUXING_COLOR[element] ?? INK, align: 'center' });
-      x += 76;
-    });
-    x += 30;
-  });
-  y += 64;
-
-  // 现在的大运、今年
-  [['运', model.yun], ['年', model.year]].forEach(([seal, item]) => {
-    if (!item) return;
+  if (blocked) {
+    y += 34;
+    paragraph('往事对不上的盘，喜忌和往后的顺、紧都靠不住，这张图上没有印。', { size: 28, lineHeight: 46, color: GRAY });
+  } else {
+    // 命：旺弱、喜忌
     divider();
-    heading(seal, item.title, { item, note: item.note });
-    paragraph(item.text, { size: 32, lineHeight: 54 });
-  });
-
-  // 往后十年
-  if (model.years.length) {
-    divider();
-    heading('十', '往后十年');
-    model.years.forEach((item) => {
-      rect(MARGIN, y, INNER, 76, { radius: 16, fill: '#f7f0e5', stroke: '#d5c9b8' });
-      text(String(item.year), MARGIN + 28, y, { size: 30, lineHeight: 76, weight: 700, color: TEXT });
-      text(item.gan.char, MARGIN + 150, y, { size: 40, lineHeight: 76, weight: 700, family: SERIF, color: WUXING_COLOR[item.gan.element] ?? INK });
-      text(item.zhi.char, MARGIN + 194, y, { size: 40, lineHeight: 76, weight: 700, family: SERIF, color: WUXING_COLOR[item.zhi.element] ?? INK });
-      text(`虚岁 ${item.age}${item.moving ? ' · 有变动' : ''}`, MARGIN + 270, y, { size: 26, lineHeight: 76, color: GRAY });
-      pill(item, PLAIN_SHARE_WIDTH - MARGIN - 22, y + 16);
-      y += 76 + 12;
+    heading('命', model.self.heading);
+    paragraph(model.self.intro, { size: 32, lineHeight: 54 });
+    y += 14;
+    paragraph(model.self.body, { size: 32, lineHeight: 54 });
+    y += 26;
+    let x = MARGIN;
+    [['喜', model.favorable, TEAL], ['忌', model.unfavorable, RED]].forEach(([label, elements, color]) => {
+      if (!elements.length) return;
+      text(label, x, y, { size: 28, lineHeight: 64, weight: 700, color: GRAY });
+      x += 44;
+      elements.forEach((element) => {
+        rect(x, y, 64, 64, { radius: 12, fill: CARD, stroke: color });
+        text(element, x + 32, y, { size: 34, lineHeight: 64, weight: 700, family: SERIF, color: WUXING_COLOR[element] ?? INK, align: 'center' });
+        x += 76;
+      });
+      x += 30;
     });
-    y -= 12;
-  }
+    y += 64;
 
-  // 一生的大运
-  if (model.steps.length) {
-    divider();
-    heading('程', '一生的大运', { note: '十年一步' });
-    model.steps.forEach((item, index) => {
-      const column = index % 4;
-      const top = y + Math.floor(index / 4) * (168 + gap);
-      const left = MARGIN + (cell + gap) * column;
-      rect(left, top, cell, 168, { radius: 16, fill: item.isCurrent ? 'rgba(45, 107, 98, 0.07)' : '#f7f0e5', stroke: item.isCurrent ? TEAL : '#d5c9b8', lineWidth: item.isCurrent ? 3 : 2 });
-      text(item.ages, left + cell / 2, top + 12, { size: 24, lineHeight: 36, color: GRAY, align: 'center' });
-      text(item.ganZhi, left + cell / 2, top + 48, { size: 40, lineHeight: 56, weight: 700, family: SERIF, color: INK, align: 'center' });
-      const width = Math.round(widthOf(item.label, fontOf(22, 700)) + 28);
-      pill(item, left + cell / 2 + width / 2, top + 112, { size: 22, height: 38 });
+    // 现在的大运、今年
+    [['运', model.yun], ['年', model.year]].forEach(([seal, item]) => {
+      if (!item) return;
+      divider();
+      heading(seal, item.title, { item, note: item.note });
+      paragraph(item.text, { size: 32, lineHeight: 54 });
     });
-    y += Math.ceil(model.steps.length / 4) * (168 + gap) - gap;
+
+    // 往后十年
+    if (model.years.length) {
+      divider();
+      heading('十', '往后十年');
+      model.years.forEach((item) => {
+        rect(MARGIN, y, INNER, 76, { radius: 16, fill: '#f7f0e5', stroke: '#d5c9b8' });
+        text(String(item.year), MARGIN + 28, y, { size: 30, lineHeight: 76, weight: 700, color: TEXT });
+        text(item.gan.char, MARGIN + 150, y, { size: 40, lineHeight: 76, weight: 700, family: SERIF, color: WUXING_COLOR[item.gan.element] ?? INK });
+        text(item.zhi.char, MARGIN + 194, y, { size: 40, lineHeight: 76, weight: 700, family: SERIF, color: WUXING_COLOR[item.zhi.element] ?? INK });
+        text(`虚岁 ${item.age}${item.moving ? ' · 有变动' : ''}`, MARGIN + 270, y, { size: 26, lineHeight: 76, color: GRAY });
+        pill(item, PLAIN_SHARE_WIDTH - MARGIN - 22, y + 16);
+        y += 76 + 12;
+      });
+      y -= 12;
+    }
+
+    // 一生的大运
+    if (model.steps.length) {
+      divider();
+      heading('程', '一生的大运', { note: '十年一步' });
+      model.steps.forEach((item, index) => {
+        const column = index % 4;
+        const top = y + Math.floor(index / 4) * (168 + gap);
+        const left = MARGIN + (cell + gap) * column;
+        rect(left, top, cell, 168, { radius: 16, fill: item.isCurrent ? 'rgba(45, 107, 98, 0.07)' : '#f7f0e5', stroke: item.isCurrent ? TEAL : '#d5c9b8', lineWidth: item.isCurrent ? 3 : 2 });
+        text(item.ages, left + cell / 2, top + 12, { size: 24, lineHeight: 36, color: GRAY, align: 'center' });
+        text(item.ganZhi, left + cell / 2, top + 48, { size: 40, lineHeight: 56, weight: 700, family: SERIF, color: INK, align: 'center' });
+        const width = Math.round(widthOf(item.label, fontOf(22, 700)) + 28);
+        pill(item, left + cell / 2 + width / 2, top + 112, { size: 22, height: 38 });
+      });
+      y += Math.ceil(model.steps.length / 4) * (168 + gap) - gap;
+    }
   }
 
   // 页脚：依据、把握、网址
   divider();
-  if (model.sources.length) {
+  if (model.sources.length && !blocked) {
     paragraph(`所据古书：${model.sources.join('、')}`, { size: 24, lineHeight: 40, color: GRAY, separator: '、' });
     y += 12;
   }
