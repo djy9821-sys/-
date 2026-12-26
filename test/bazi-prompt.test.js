@@ -45,7 +45,8 @@ test('流时提示词包含出生信息、四柱、各层运限与关系', () =>
 test('范围决定带入的运限层级与提问', () => {
   const year = buildBaziPrompt({ chart, scope: 'year', selections, now });
   assert.ok(year.includes('- 流年（2026 年'));
-  assert.ok(year.includes('- 流年提要（程序合成，供参考）：'));
+  assert.ok(year.includes('- 流年提要（程序按古籍条文合成，供参考）：'));
+  assert.ok(year.includes('所据：《滴天髓》·岁运「太岁譬所遇之人，故重天干，未尝无地支」'));
   assert.ok(!year.includes('- 流月（'));
   assert.ok(year.includes('哪些月份比较顺'));
   assert.ok(year.includes('【2026 年各月（以节令换月）】'));

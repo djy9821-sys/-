@@ -7,7 +7,7 @@ import { judgeBaziPattern } from '../src/utils/baziPattern.js';
 import { buildShenshaContext, getShensha } from '../src/utils/baziShensha.js';
 import * as yearMarks from '../src/utils/baziYearMarks.js';
 
-const { describeDaYunFavor, describeTaiSui, describeYearMarks, describeYearSummary, getDaYunMarks, getLiuNianMarks, juOfZhi } = yearMarks;
+const { describeDaYunFavor, describeTaiSui, describeYearMarks, getDaYunMarks, getLiuNianMarks, juOfZhi } = yearMarks;
 
 const NOW = new Date('2026-10-26T10:00:00');
 // 1998-01-02 辰时男：丁丑 壬子 己酉 戊辰
@@ -152,9 +152,6 @@ test('运、年的地支与原局凑齐三会方、三合局的，按局的五�
   assert.equal(jiaShen.favor.zhi.tone, 'bad');
   assert.equal(jiaShen.favor.overall, 'bad');
   assert.equal(describeYearMarks(liuNianOf('甲申'), jiaShen), '天干甲木忌（官杀） · 地支申会成申子辰三合水局，水忌（财）');
-  const summary = describeYearSummary({ ...liuNianOf('甲申'), ganShiShen: '正官', hiddenShiShens: ['伤官'] }, { chart, strength });
-  assert.ok(summary.text.includes('地支申会成申子辰三合水局，水为忌神（财），'), summary.text);
-  assert.ok(!summary.text.includes('藏干主气'), '会局的不再说本支藏干');
   // 流年地支与大运地支、原局一起凑：原局只有子，大运申、流年辰，凑成申子辰。
   const chen = getLiuNianMarks(liuNianOf('壬辰'), { chart: { pillars: [{ key: 'year', zhi: '子' }] }, daYun: { ganZhi: '戊申', gan: '戊', zhi: '申' }, strength });
   assert.equal(chen.favor.zhi.ju.name, '申子辰三合水局');
@@ -189,37 +186,4 @@ test('新增神煞：国印、金舆、天医、孤辰寡宿、魁罡、阴差�
   // 丙子日阴差阳错。
   const context2 = buildShenshaContext([pillar('year', '甲子'), pillar('month', '丙寅'), pillar('day', '丙子'), pillar('time', '戊子')]);
   assert.ok(getShensha(pillar('day', '丙子'), context2).includes('阴差阳错'));
-});
-
-test('流年提要：十神主题、地支喜忌、太岁提醒与总体倾向', () => {
-  const { describeYearSummary } = yearMarks;
-  const liuNian = chart.yun.dayun.flatMap((item) => item.liuNian).find((item) => item.year === 2026);
-  assert.equal(liuNian.ganZhi, '丙午');
-  const daYun = chart.yun.dayun.find((item) => item.liuNian.includes(liuNian));
-  const summary = describeYearSummary(liuNian, { chart, daYun, strength });
-  assert.equal(summary.tone, 'good');
-  assert.equal(summary.headline, '顺势进取之年');
-  assert.match(summary.text, /^流年天干丙为正印，为喜用，主学习、长辈与庇荫：/);
-  assert.match(summary.text, /地支午火为喜用（印，藏干主气偏印）/);
-  assert.match(summary.text, /害太岁，提防口舌与暗中阻碍/);
-  assert.equal(summary.sentences.length, 3);
-
-  // 2027 丁未：冲太岁又刑太岁，标题以变动为先；地支未土为比劫喜用。
-  const next = daYun.liuNian.find((item) => item.year === 2027) ?? chart.yun.dayun.flatMap((item) => item.liuNian).find((item) => item.year === 2027);
-  const nextSummary = describeYearSummary(next, { chart, daYun, strength });
-  assert.equal(nextSummary.headline, '变动之年');
-  assert.match(nextSummary.text, /冲太岁的变动之年/);
-  assert.equal(nextSummary.tone, 'mixed');
-
-  // 没有标注时补一句总体倾向；忌神流年为宜守。
-  const plain = describeYearSummary({ ...liuNianOf('甲子'), ganShiShen: '正官', hiddenShiShens: ['偏财'] }, { chart, strength });
-  assert.match(plain.text, /为正官，为忌神/);
-  assert.match(plain.text, /地支子水为忌神（财，藏干主气偏财）/);
-  assert.equal(plain.tone, 'bad');
-  assert.equal(plain.headline, '宜守不宜攻');
-  // 旺衰为空：只有中性主题与平稳倾向。
-  const neutral = describeYearSummary({ ...liuNianOf('戊寅'), ganShiShen: '劫财' }, { chart });
-  assert.match(neutral.text, /流年天干戊为劫财，主破财、冲动与朋友牵连：钱财与朋友之间要分清/);
-  assert.equal(neutral.tone, 'neutral');
-  assert.equal(describeYearSummary(null, { chart }), null);
 });

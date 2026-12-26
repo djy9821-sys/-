@@ -6,6 +6,8 @@ import {
   buildHomeFortune,
   createHoroscopeFromRecord,
 } from '../src/utils/homeFortune.js';
+import { createZiweiHoroscope } from '../src/utils/ziweiBirth.js';
+import { resolveZiweiExact } from '../src/utils/ziweiTime.js';
 
 const SOLAR_RECORD = Object.freeze({
   id: 'solar-profile',
@@ -171,4 +173,22 @@ test('坏日期和无效类型抛出明确错误', () => {
     () => buildHomeFortune(SOLAR_RECORD, 'weekly', CURRENT_TIME),
     /不支持的首页运势类型/,
   );
+});
+
+test('精确到分钟的档案：零点前后出生、换算后差一天的，首页按换算后的日期排，和命盘页是同一张盘', () => {
+  // 成都 1995-05-20 00:30：真太阳时是前一天 23 点多，晚子时。
+  const exact = resolveZiweiExact({ calendarType: 'solar', birthDate: '1995-05-20', clockTime: '00:30', placeProvince: '四川', placeCity: '成都', longitude: 104.07, timezone: 8, applyDst: null });
+  assert.deepEqual([exact.solarDate, exact.hourIndex], ['1995-05-19', 12]);
+  const record = {
+    ...SOLAR_RECORD, birthDate: '1995-05-20', solarDate: exact.solarDate, timeHour: exact.hourIndex,
+    data: { lateZi: 'next', timeMode: 'exact', clockTime: '00:30', placeProvince: '四川', placeCity: '成都', longitude: 104.07, timezone: 8, applyTrueSolar: true, applyDst: false },
+  };
+  const home = createHoroscopeFromRecord(record);
+  const chart = createZiweiHoroscope({ calendarType: 'solar', birthDate: exact.solarDate, timeIndex: exact.hourIndex, gender: 'male', isLeapMonth: false, lateZiMode: 'next' });
+  assert.deepEqual(home.solarDate.split('-').map(Number), chart.solarDate.split('-').map(Number));
+  assert.equal(home.chineseDate, chart.chineseDate);
+  assert.equal(home.earthlyBranchOfSoulPalace, chart.earthlyBranchOfSoulPalace);
+  // 农历录入的也一样：按换算后的公历日期排，不当农历日期再换一次。
+  const lunar = createHoroscopeFromRecord({ ...record, calendarType: 'lunar', birthDate: '1995-04-21', isLeapMonth: false });
+  assert.equal(lunar.chineseDate, chart.chineseDate);
 });
