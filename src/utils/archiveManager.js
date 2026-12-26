@@ -176,12 +176,13 @@ export class ArchiveManager {
 
     /**
      * 一次改多条记录，只落盘一次。updatesById：编号 → 要改的字段；顺序、编号、存入时间不变。返回写没写进去。
+     * touch 为 false 时连更新时间也不动：照现在的规则重数一遍，不算动过这条记录。
      */
-    patchRecords(updatesById) {
+    patchRecords(updatesById, { touch = true } = {}) {
         this._syncFromStorage();
         if (!this.records.some(r => updatesById.has(r.id))) return true;
         return this._commit(this.records.map(r => (updatesById.has(r.id)
-            ? { ...r, ...updatesById.get(r.id), id: r.id, createdAt: r.createdAt, updatedAt: Date.now() }
+            ? { ...r, ...updatesById.get(r.id), id: r.id, createdAt: r.createdAt, updatedAt: touch ? Date.now() : r.updatedAt }
             : r)));
     }
 

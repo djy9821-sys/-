@@ -51,3 +51,17 @@ export const describeReading = (basis, wuxing) => {
   if (isShunShi(basis)) return basis.side === 'strong' ? `不扶${wuxing}，顺着旺的几行看` : `不压${wuxing}，顺着它的旺势看`;
   return `当${wuxing}${basis.side === 'strong' ? '强' : '弱'}来看`;
 };
+
+/**
+ * 程序原来的看法算哪一类说法，对账本（pastLedger.js）和匿名统计按它分开数：
+ * special 从、化、专旺、两气；shunju 顺局，不扶身；season 调候为急，寒暖排在旺弱前头；其余看旺弱：strong、weak、even（中和）。
+ * @param {object|null} basis favorBasisOf 的结果（favorBasisFor 的 main）
+ * @returns {'special'|'shunju'|'season'|'strong'|'weak'|'even'|null}
+ */
+export const claimOf = (basis) => {
+  if (!basis) return null;
+  if (basis.source === 'special') return 'special';
+  if (basis.shunJu) return 'shunju';
+  if (/调候为急/.test(basis.tiaoHouNote ?? '')) return 'season';
+  return basis.band === '中和' ? 'even' : sideOf(basis);
+};

@@ -62,9 +62,10 @@ import { findRelations } from '../utils/baziRelations';
 import { getShensha, SHENSHA_ORDER, SHENSHA_SOURCES } from '../utils/baziShensha';
 import { cite } from '../data/classics';
 import { analyzeStrength, favorConfidenceOf } from '../utils/baziStrength';
-import { describeReading, favorBasisFor } from '../utils/baziReading';
-import { buildPastItems, describePastItem, pastAdviceOf, pastRecordWith, pastTrustOf, suggestPast, tallyPast } from '../utils/baziPastCheck';
-import { pastRecordOf } from '../utils/pastRecord';
+import { claimOf, describeReading, favorBasisFor } from '../utils/baziReading';
+import { buildPastItems, pastAdviceOf, pastRecordWith, pastToneOf, pastTrustOf, suggestPast, tallyPast } from '../utils/baziPastCheck';
+import { answerPastItem, isFirstAnswer, pastRecordOf, resetPastAnswers, samePastCounts } from '../utils/pastRecord';
+import { copyText } from '../utils/copyText';
 import { judgeBaziPattern } from '../utils/baziPattern';
 import { describeQuYun } from '../utils/baziQuYun';
 import { analyzeLiuqin, liuqinOfYun } from '../utils/baziLiuqin';
@@ -113,29 +114,6 @@ const readResultMode = () => {
         return RESULT_MODES.some((item) => item.value === saved) ? saved : 'plain';
     } catch {
         return 'plain';
-    }
-};
-
-const copyText = async (text) => {
-    if (navigator.clipboard?.writeText) {
-        try {
-            await navigator.clipboard.writeText(text);
-            return true;
-        } catch {
-            // 继续用兼容写法
-        }
-    }
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    try {
-        return document.execCommand('copy');
-    } finally {
-        textarea.remove();
     }
 };
 
@@ -226,7 +204,7 @@ const pastStateFor = ({ chart, strength, special, favorBasis, reading, trial, an
     return { tally, suggestions, trust: { ...trust, advice: trust.status === 'unreadable' ? pastAdviceOf(chart) : '' } };
 };
 
-export default function BaziDivination({ onBack, onOpenArchive, initialRecord = null }) {
+export default function BaziDivination({ onBack, onOpenArchive, initialRecord = null, startAt = '' }) {
     // 从档案打开时直接进入结果页。
     const [initialForm] = useState(() => recordToBaziForm(initialRecord));
     const [lastForm, setLastForm] = useState(() => (initialRecord ? null : readLastChartForm()));
@@ -273,8 +251,10 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     const [localPast, setLocalPast] = useState(null);
     // 对往事时试着看前后一个时辰的盘：只换这一页上排的盘，录入的出生时间不动。
     const [hourTrial, setHourTrial] = useState(null);
+    // 从对账本、首页点「去对一对」进来的：直接翻到「先对一对过去」，这一节只在白话页有。
+    const [startAtPast, setStartAtPast] = useState(startAt === 'past' && Boolean(initialRecord));
     // 结果页先看哪一种：白话、基本命盘、专业细盘。手动切过的记在本机，下一张盘照样打开。
-    const [resultMode, setResultMode] = useState(readResultMode);
+    const [resultMode, setResultMode] = useState(() => (startAtPast ? 'plain' : readResultMode()));
     const [professionalDetail, setProfessionalDetail] = useState(() => {
         try {
             return window.localStorage.getItem('bazi-professional-detail') === 'full' ? 'full' : 'compact';
@@ -511,7 +491,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     const pastCheck = useMemo(() => pastRecordOf(archivedChart?.pastCheck ?? localPast), [archivedChart, localPast]);
     const { reading } = pastCheck;
     const pastItems = useMemo(
-        () => (baziResult && readings?.main && readings.alt ? buildPastItems(baziResult, readings, pastCheck.answers) : []),
+        () => (baziResult && readings?.main && readings.alt ? buildPastItems(baziResult, readings, pastCheck.answers, pastCheck.upTo) : []),
         [baziResult, readings, pastCheck],
     );
     const favorBasis = readings?.[reading] ?? null;
@@ -526,7 +506,16 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
             return null;
         }
     }, [baziResult, strength, favorBasis, readings, pastItems, pastCheck, patternJudge, reading, chartAsOf, hourTrial]);
-    const pastTrust = pastState?.trust ?? null;
+    // 上回对的时候还没过完、现在过完了的那一年，还没对：最上面提一句。
+    const passedYear = pastItems.filter((item) => item.passed && !pastCheck.answers[item.key]).at(-1)?.title ?? '';
+    const pastTrust = pastState ? { ...pastState.trust, passed: passedYear } : null;
+    // 规则改过以后，档案里当时数下的条数就旧了：和现在排出来的不一样，照现在的改过来（档案页、首页直接读那几个数）。
+    useEffect(() => {
+        if (!archivedChart?.pastCheck || !baziResult || !readings?.main || !readings.alt) return;
+        const fresh = pastRecordWith(baziResult, readings, archivedChart.pastCheck);
+        if (samePastCounts(fresh, archivedChart.pastCheck)) return;
+        archiveManager.patchRecords(new Map([[archivedChart.id, { pastCheck: fresh }]]), { touch: false });
+    }, [archivedChart, baziResult, readings]);
     // 六亲与运限同一种看法：换过看法的，身旺身弱、喜忌都照换过的。
     const liuqinStrength = reading === 'alt' ? favorBasis : strength;
     const liuqinSpecial = reading === 'alt' ? null : patternJudge?.special ?? null;
@@ -828,16 +817,20 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         if (last && baziChartSignature(last) === baziFormSignature(collectForm())) saveLastBaziRecord({ ...last, pastCheck: next });
     };
     const answerPast = (key, value) => {
-        const answers = { ...pastCheck.answers, [key]: value };
-        // 头一回点齐：匿名记一下程序原来的看法对上几条、没对上几条，用来看准头；年份、生辰、答案都不带。
-        const done = pastItems.every((item) => answers[item.key]);
+        const { answers, first } = answerPastItem(pastCheck, key, value);
+        // 匿名记一下程序原来的看法对上还是没对上，只带是哪一类盘（身强、身弱……），用来看哪一类不准；年份、生辰、答案都不带。
+        // 看过盘上的说法再改口的不记。类别写在事件名里，统计后台不用另设就分得开。
+        const countOne = (item, name) => {
+            const answer = answers[item.key];
+            if (!answer || answer === 'unsure' || !isFirstAnswer({ answers, first }, item.key)) return;
+            const matched = pastToneOf(baziResult, readings.main, item.key) === answer;
+            track(`${name}_${matched ? 'hit' : 'miss'}_${claimOf(readings.main)}`, { kind: item.kind, time_mode: timeMode });
+        };
+        // 头一回点齐了一起记；头一次对过以后才过完的年份，点一条记一条。
+        const asked = pastItems.filter((item) => !item.passed);
+        const done = asked.every((item) => answers[item.key]);
         if (done && !pastCheck.counted) {
-            pastItems.forEach((item) => {
-                const answer = answers[item.key];
-                if (answer === 'unsure') return;
-                const matched = describePastItem(baziResult, readings.main, item.key)?.tone === answer;
-                track(matched ? 'bazi_past_hit' : 'bazi_past_miss', { kind: item.kind, basis: readings.main.source, time_mode: timeMode });
-            });
+            asked.forEach((item) => countOne(item, 'bazi_past'));
             // 对下来算哪一种（对上、一半、对不上、看不准）也记一下，只记这一个词。
             try {
                 track('bazi_past_trust', { status: pastStateFor({ ...pastArgs, answers }).trust.status, basis: readings.main.source, time_mode: timeMode });
@@ -845,7 +838,9 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                 console.error('往事核对失败:', error);
             }
         }
-        writePast({ answers, counted: pastCheck.counted || done });
+        const later = pastItems.find((item) => item.key === key && item.passed);
+        if (later && !hourTrial && !pastCheck.answers[key] && !pastCheck.first[key]) countOne(later, 'bazi_later');
+        writePast({ answers, first, counted: pastCheck.counted || done });
     };
     const choosePastReading = (value) => {
         writePast({ reading: value });
@@ -854,7 +849,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     // 试看前后一个时辰的盘：点过的往事跟着过去，录入的出生时间不动，随时换得回来。
     const tryHour = (hour) => {
         setHourTrial({ ...hour, back: hourTrial?.back ?? localPast });
-        setLocalPast({ answers: pastCheck.answers, counted: true });
+        setLocalPast({ ...pastCheck, reading: 'main', counted: true, trial: true });
         track('bazi_past_hour', { step: hour.step });
         window.scrollTo({ top: 0 });
     };
@@ -1017,6 +1012,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     };
 
     const resetResultView = () => {
+        setStartAtPast(false);
         setLocalPast(null);
         setHourTrial(null);
         setSavePanelOpen(false);
@@ -1094,6 +1090,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
 
     // 手动切换看法：记住，下一张盘照样打开。点年份、跳到某一节这些顺带的切换不记。
     const chooseResultMode = (value) => {
+        setStartAtPast(false);
         setResultMode(value);
         try {
             window.localStorage.setItem(RESULT_MODE_KEY, value);
@@ -1500,6 +1497,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                     {showPlain ? (
                                         <BaziPlainSummary
                                             summary={plainSummary}
+                                            startAtPast={startAtPast}
                                             birthLine={plainBirthLine}
                                             boundaryNotice={timeInfo?.boundary ? <BoundaryNotice boundary={timeInfo.boundary} currentDayGanZhi={baziResult.pillars[2].ganZhi} tone="paper" /> : null}
                                             trust={pastTrust}
@@ -1514,7 +1512,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                     trust={pastState.trust}
                                                     saved={Boolean(archivedChart)}
                                                     onAnswer={answerPast}
-                                                    onReset={() => writePast({ answers: {}, reading: 'main' })}
+                                                    onReset={() => writePast(resetPastAnswers(pastCheck))}
                                                     onReading={choosePastReading}
                                                     onHour={tryHour}
                                                 />

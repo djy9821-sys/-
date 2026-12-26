@@ -21,9 +21,10 @@ import { archiveManager } from '../utils/archiveManager';
 import { parseClockTime, recordToBaziForm } from '../utils/baziRecord';
 import { AUTO_GROUP, AUTO_GROUP_LABEL, AUTO_RECORD_LIMIT, clearAutoRecords, isAutoArchiveEnabled, isAutoRecord, setAutoArchiveEnabled } from '../utils/autoArchive';
 import { describeLiuYaoRecord, isLiuYaoRecord } from '../utils/liuyaoRecord';
-import { describePastStanding, pastCountsOf } from '../utils/pastRecord';
+import { describePastStanding } from '../utils/pastRecord';
 import { track } from '../utils/analytics';
 import { isNativeShell } from '../utils/nativeShell';
+import PastLedgerCard from './archive/PastLedgerCard';
 
 const GROUP_META = {
     self: { label: '自己', icon: User },
@@ -223,12 +224,6 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
         : filedGroupCount > 0
             ? `已整理为 ${filedGroupCount} 个分组${autoCount > 0 ? `，另有 ${autoCount} 条自动记录` : ''}`
             : `${autoCount} 条都是起盘时自动记下的，还没有归到分组`;
-
-    // 「先对一对过去」合起来看：几张盘、说清几条、程序头一遍（没换看法以前）对上几条。
-    const pastTotals = useMemo(() => records.map(pastCountsOf).filter(Boolean).reduce(
-        (sum, item) => ({ charts: sum.charts + 1, total: sum.total + item.total, mainHits: sum.mainHits + item.mainHits }),
-        { charts: 0, total: 0, mainHits: 0 },
-    ), [records]);
 
     const resolvedActiveGroup = activeGroup === 'all' || groupCounts[activeGroup]
         ? activeGroup
@@ -437,11 +432,7 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
                             JSON 备份包含姓名与出生资料，文件未加密，请保存到可信设备。
                         </p>
 
-                        {pastTotals.total > 0 && (
-                            <p className="border-b border-[#cabda8]/70 px-4 py-2.5 text-xs leading-5 text-[#5c544a] sm:px-6" data-testid="archive-past-totals">
-                                <strong className="font-bold text-[#3b342e]">八字「先对一对过去」</strong>：{pastTotals.charts} 张盘一共说清 {pastTotals.total} 条，程序头一遍对上 {pastTotals.mainHits} 条（{Math.round((pastTotals.mainHits / pastTotals.total) * 100)}%）。
-                            </p>
-                        )}
+                        <PastLedgerCard records={records} onOpen={onLoadRecord} />
 
                         <label className="flex min-h-11 cursor-pointer items-start gap-2.5 border-b border-[#cabda8]/70 px-4 py-2.5 sm:px-6">
                             <input type="checkbox" checked={autoEnabled} onChange={(event) => toggleAutoArchive(event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#2d6b62]" />

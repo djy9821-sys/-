@@ -6,13 +6,13 @@ import { agreementOf, evaluatePastCheck, evaluatePastTrust, evaluateReversedChar
 import { buildBaziChart } from '../src/utils/baziChart.js';
 import { judgeBaziPattern } from '../src/utils/baziPattern.js';
 import {
-  buildPastItems, describePastItem, describePastLines, describeRate, describeSuggestion, fitsBetter, neighborHoursOf, PAST_EVIDENCE, PAST_MIN, PAST_TRUST,
-  pastAdviceOf, pastRecordWith, pastTrustOf, suggestPast, tallyPast,
+  buildPastItems, describePastItem, describePastLines, describeRate, describeSuggestion, fitsBetter, isPassedKey, neighborHoursOf, PAST_EVIDENCE, PAST_MIN, PAST_TRUST,
+  pastAdviceOf, pastQuestionText, pastRecordWith, pastToneOf, pastTrustOf, suggestPast, tallyPast,
 } from '../src/utils/baziPastCheck.js';
 import { buildPlainSummary } from '../src/utils/baziPlainSummary.js';
-import { altFavorBasisOf, describeReading, favorBasisFor } from '../src/utils/baziReading.js';
+import { altFavorBasisOf, claimOf, describeReading, favorBasisFor } from '../src/utils/baziReading.js';
 import { analyzeStrength, favorBasisOf, favorConfidenceOf } from '../src/utils/baziStrength.js';
-import { describePastStanding, pastCountsOf, pastRecordOf, pastStandingOf } from '../src/utils/pastRecord.js';
+import { answerPastItem, describePastStanding, isFirstAnswer, pastCountsOf, pastRecordOf, pastStandingOf, resetPastAnswers, samePastCounts } from '../src/utils/pastRecord.js';
 
 const NOW = new Date('2026-12-26T12:00:00');
 // 生辰都是编出来的。
@@ -260,11 +260,99 @@ test('存进档案的一份：另数好对上几条；导入的坏数据不会�
   const sample = build(1962, 6, 12, 3);
   const { chart, readings } = sample;
   const answers = answersBy(sample, 'alt');
-  assert.deepEqual(pastRecordWith(chart, readings, { answers, reading: 'alt', counted: true }), { answers, reading: 'alt', counted: true, total: 5, hits: 5, mainHits: 0 });
-  assert.deepEqual(pastRecordOf({ answers: { y2020: 'good', y20: 'good', constructor: 'bad', y2021: '好' }, reading: 'x' }), { answers: { y2020: 'good' }, reading: 'main', counted: false });
-  for (const bad of [null, undefined, 'x', { answers: null }, { answers: ['good'] }]) assert.deepEqual(pastRecordOf(bad), { answers: {}, reading: 'main', counted: false });
+  assert.deepEqual(pastRecordWith(chart, readings, { answers, reading: 'alt', counted: true }), { answers, reading: 'alt', counted: true, total: 5, hits: 5, mainHits: 0, upTo: 2025 });
+  assert.deepEqual(pastRecordOf({ answers: { y2020: 'good', y20: 'good', constructor: 'bad', y2021: '好' }, first: { y2020: 'bad', y2019: '好' }, reading: 'x' }),
+    { answers: { y2020: 'good' }, first: { y2020: 'bad' }, reading: 'main', counted: false, trial: false, upTo: 2025 });
+  for (const bad of [null, undefined, 'x', { answers: null }, { answers: ['good'], first: 'x', upTo: '2025', trial: 1 }]) assert.deepEqual(pastRecordOf(bad), { answers: {}, first: {}, reading: 'main', counted: false, trial: false, upTo: null });
   assert.deepEqual(pastCountsOf({ pastCheck: { total: 5, hits: 4, mainHits: 1 } }), { total: 5, hits: 4, mainHits: 1 });
   for (const bad of [undefined, {}, { pastCheck: { total: 0, hits: 0, mainHits: 0 } }, { pastCheck: { total: 3, hits: 9, mainHits: 1 } }, { pastCheck: { total: '3', hits: 1, mainHits: 1 } }]) assert.equal(pastCountsOf(bad), null);
+});
+
+test('头一回点的是什么记得住：改过口、重新点过的认得出，改回去的照样算', () => {
+  let saved = { ...answerPastItem(null, 'y2020', 'good') };
+  assert.deepEqual(saved, { answers: { y2020: 'good' }, first: {} });
+  assert.ok(isFirstAnswer(saved, 'y2020'));
+  saved = answerPastItem(saved, 'y2020', 'bad');
+  assert.deepEqual(saved, { answers: { y2020: 'bad' }, first: { y2020: 'good' } });
+  assert.equal(isFirstAnswer(saved, 'y2020'), false);
+  // 再改也只认头一回的；改回头一回点的，又算了。
+  saved = answerPastItem(answerPastItem(saved, 'y2020', 'unsure'), 'y2020', 'good');
+  assert.deepEqual(saved.first, { y2020: 'good' });
+  assert.ok(isFirstAnswer(saved, 'y2020'));
+
+  // 重新点：答案清掉，头一回的留着底；重新点成别的不算，照旧的才算。
+  const reset = resetPastAnswers({ answers: { y2020: 'good', y2021: 'bad' }, first: { y2021: 'good' }, reading: 'alt' });
+  assert.deepEqual(reset, { answers: {}, first: { y2020: 'good', y2021: 'good' }, reading: 'main' });
+  const again = answerPastItem(answerPastItem(reset, 'y2020', 'good'), 'y2021', 'bad');
+  assert.deepEqual([isFirstAnswer(again, 'y2020'), isFirstAnswer(again, 'y2021')], [true, false]);
+
+  const sample = build(1962, 6, 12, 3);
+  const kept = pastRecordWith(sample.chart, sample.readings, { answers: { [sample.items[0].key]: 'good' }, first: { [sample.items[0].key]: 'bad' }, trial: true });
+  assert.deepEqual([kept.first, kept.trial], [{ [sample.items[0].key]: 'bad' }, true]);
+  assert.ok(samePastCounts(kept, { ...kept, hits: kept.hits, reading: 'alt' }) && !samePastCounts(kept, { ...kept, mainHits: 9 }) && !samePastCounts(kept, undefined));
+});
+
+test('对过以后每过完一年，多问一条；头一回来对的不多问', () => {
+  const sample = build(1962, 6, 12, 3);
+  const saved = pastRecordWith(sample.chart, sample.readings, { answers: answersBy(sample, 'main') });
+  assert.equal(saved.upTo, 2025, '2026 年还没过完，不算在里头');
+  assert.deepEqual(sample.items.filter((item) => item.passed), []);
+
+  // 2027 年再来：2026 那一年过完了，盘上说得清的多一条，原来说过的五条都还在。
+  const at = (year) => {
+    const chart = buildBaziChart({ calendarType: 'solar', year: 1962, month: 6, day: 12, hourIndex: 3, gender: 'male' }, new Date(`${year}-06-01T12:00:00`));
+    const strength = analyzeStrength(chart);
+    const { special } = judgeBaziPattern(chart, strength);
+    return { chart, readings: { main: favorBasisFor(chart, strength, special, 'main'), alt: favorBasisFor(chart, strength, special, 'alt') } };
+  };
+  const next = at(2027);
+  assert.ok(['good', 'bad'].includes(pastToneOf(next.chart, next.readings.main, 'y2026')));
+  const items = buildPastItems(next.chart, next.readings, saved.answers, saved.upTo);
+  assert.equal(items.length, 6);
+  assert.deepEqual(items.filter((item) => item.passed).map((item) => item.key), ['y2026']);
+  assert.ok(sample.items.every(({ key }) => items.some((item) => item.key === key)));
+  // 点过以后还认得它是后来过完的；隔了好几年再来，最多添三条，近的先问。
+  const answered = buildPastItems(next.chart, next.readings, { ...saved.answers, y2026: 'good' }, saved.upTo);
+  assert.deepEqual([answered.length, answered.at(-1).key, answered.at(-1).passed], [6, 'y2026', true]);
+  const later = at(2033);
+  const passed = buildPastItems(later.chart, later.readings, saved.answers, saved.upTo).filter((item) => item.passed);
+  assert.ok(passed.length > 0 && passed.length <= 3 && passed.every(({ key }) => ['good', 'bad'].includes(pastToneOf(later.chart, later.readings.main, key))));
+  // 2027 年才头一回来对的，照样五条，没有「上回」。
+  const fresh = buildPastItems(next.chart, next.readings);
+  assert.deepEqual([fresh.length, fresh.some((item) => item.passed)], [5, false]);
+  assert.equal(pastRecordWith(next.chart, next.readings, { answers: { [fresh[0].key]: 'good' }, upTo: null }).upTo, 2026);
+  assert.deepEqual([isPassedKey('y2026', 2025), isPassedKey('y2025', 2025), isPassedKey('s2020-2029', 2025), isPassedKey('y2026', null)], [true, false, false, false]);
+});
+
+test('抄给本人去答的几句：只写哪几年、虚岁，不写干支，不漏盘上怎么说；号数和页面一样', () => {
+  const sample = build(1962, 6, 12, 3);
+  const items = sample.items.map((item, index) => ({ ...item, no: index + 1 }));
+  const text = pastQuestionText(items);
+  assert.equal(text.split('\n').length, items.length + 2);
+  assert.match(text, /^1\. \d{4}—\d{4} 年（虚岁 \d+–\d+）$/m);
+  assert.match(text, /回我「1顺，2紧，3说不清」这样就行。$/);
+  assert.doesNotMatch(text, /[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]|喜用|忌神|盘/);
+  // 说过两条的，只抄剩下的，号数不重排。
+  assert.match(pastQuestionText(items.slice(3)), /^4\. .*\n5\. .*\n回我「4顺，5紧」这样就行。$/m);
+});
+
+test('一张盘算哪一类说法：特殊格局、顺局、调候为急排在旺弱前头', () => {
+  const claim = (...args) => claimOf(build(...args).readings.main);
+  assert.equal(claim(1975, 2, 26, 6), 'special');
+  assert.equal(claim(1957, 7, 13, 10), 'shunju');
+  assert.equal(claim(1962, 6, 12, 3), 'weak');
+  assert.equal(claimOf(null), null);
+  const seen = new Set();
+  for (let year = 1950; year < 1956; year += 1) for (let month = 1; month <= 12; month += 1) {
+    const { strength, readings } = build(year, month, 11, (year + month) % 12);
+    const key = claimOf(readings.main);
+    seen.add(key);
+    if (key === 'season') assert.match(strength.tiaoHouNote, /调候为急/);
+    if (key === 'strong') assert.match(strength.band, /强/);
+    if (key === 'weak') assert.match(strength.band, /弱/);
+    if (key === 'even') assert.equal(strength.band, '中和');
+  }
+  for (const key of ['special', 'season', 'strong', 'weak', 'even']) assert.ok(seen.has(key), key);
 });
 
 test('换了看法以后，白话结论照换过的说，写明是怎么换的', () => {

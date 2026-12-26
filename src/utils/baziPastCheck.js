@@ -23,7 +23,7 @@ import { describeReading, favorBasisFor } from './baziReading.js';
 import { analyzeStrength, favorBasisOf } from './baziStrength.js';
 import { getDaYunMarks, getLiuNianMarks } from './baziYearMarks.js';
 import { describeYearSummary, describeYunSummary, YEAR_TONE_LABEL } from './baziYearText.js';
-import { parsePastKey, PAST_MIN, pastRecordOf, pastStandingOf, readingOf, stepKey, yearKey } from './pastRecord.js';
+import { parsePastKey, PAST_ANSWERS, PAST_MIN, pastRecordOf, pastStandingOf, readingOf, stepKey, yearKey } from './pastRecord.js';
 import { shiftWallTime } from './trueSolarTime.js';
 
 /** 至少说清几条才下结论（PAST_MIN，定在 pastRecord.js）；别的看法多对上几条才提议换。 */
@@ -59,6 +59,8 @@ const YEAR_FROM_AGE = 17;
 const STEP_FROM_AGE = 15;
 const MAX_ITEMS = 5;
 const MAX_STEPS = 2;
+/** 对过以后又过完的年份，一回最多添几条。 */
+const MAX_PASSED = 3;
 
 const isClear = (tone) => tone === 'good' || tone === 'bad';
 
@@ -85,6 +87,14 @@ const toneOfSpot = (chart, spot, basis) => (spot.kind === 'step'
   ? getDaYunMarks(spot.daYun, { strength: basis, chart }).favor?.overall
   : getLiuNianMarks(spot.liuNian, { chart, daYun: spot.daYun, strength: basis }).favor?.overall) ?? 'neutral';
 
+/** 一条往事，按一种看法盘上说是顺（good）、紧（bad）还是说不死（mixed、neutral）；编号不在这张盘上的返回 null。 */
+export const pastToneOf = (chart, basis, key) => {
+  const spot = spotOf(chart, key);
+  return spot ? toneOfSpot(chart, spot, basis) : null;
+};
+
+const yearsOf = (chart) => [...(chart.yun.xiaoYun?.years ?? []), ...chart.yun.dayun.flatMap((item) => item.liuNian)];
+
 /**
  * 挑来问的几条：走完的大运最多两步，其余是近十二年里的年份，一共五条。
  * 只挑盘上说得清是顺是紧的。两种看法说法相反的最能分出对错，先挑；其次是另一种看法说不清的；两种看法一样的垫后。
@@ -101,7 +111,7 @@ const pickKeys = (chart, main, alt) => {
   };
   const ready = (keys) => keys.map(withTone).filter((item) => isClear(item.tone));
   const steps = ready(chart.yun.dayun.filter((item) => item.endYear < now && item.startAge >= STEP_FROM_AGE).map(stepKey).reverse());
-  const years = ready([...(chart.yun.xiaoYun?.years ?? []), ...chart.yun.dayun.flatMap((item) => item.liuNian)]
+  const years = ready(yearsOf(chart)
     .filter((item) => item.year < now && item.year >= now - YEARS_BACK && item.age >= YEAR_FROM_AGE)
     .map((item) => yearKey(item.year)).reverse());
 
@@ -122,26 +132,62 @@ const pickKeys = (chart, main, alt) => {
   return picked;
 };
 
+/**
+ * 头一次对的时候还没过完、现在过完了的年份（upTo 以后、今年以前，近的先取）：那时盘上说的是往后，现在本人能说了。
+ * 事先说好、事后来对，比翻旧账更算数，所以不占五条的数，每过完一年添一条。盘上说不清顺紧的不问。
+ */
+const passedKeys = (chart, main, upTo) => {
+  const now = chart?.yun?.currentLiuNian?.year;
+  if (!now || !main || !upTo) return [];
+  return yearsOf(chart).filter((item) => item.year > upTo && item.year < now && item.age >= YEAR_FROM_AGE)
+    .map((item) => yearKey(item.year)).filter((key) => isClear(pastToneOf(chart, main, key))).reverse().slice(0, MAX_PASSED);
+};
+
+/** 这一条是不是头一次对过以后才过完的那一年。 */
+export const isPassedKey = (key, upTo) => {
+  const at = parsePastKey(key);
+  return Boolean(upTo) && at?.kind === 'year' && at.year > upTo;
+};
+
 const startOf = (spot) => (spot.kind === 'step' ? spot.startYear : 10000 + spot.year);
-/** 一条往事在页面上怎么写：title 是哪几年，note 是干支与虚岁。 */
-const itemOf = (spot) => (spot.kind === 'step'
-  ? { key: spot.key, kind: spot.kind, title: `${spot.startYear}—${spot.endYear} 年`, note: `${spot.daYun.ganZhi}运那十年，虚岁 ${spot.daYun.startAge}–${spot.daYun.endAge}` }
-  : { key: spot.key, kind: spot.kind, title: `${spot.year} 年`, note: `${spot.liuNian.ganZhi}年，虚岁 ${spot.liuNian.age}` });
+/** 一条往事在页面上怎么写：title 是哪几年，note 是干支与虚岁；ages 只写虚岁，抄给本人时用。 */
+const itemOf = (spot) => {
+  const { key, kind } = spot;
+  if (kind === 'step') {
+    const ages = `虚岁 ${spot.daYun.startAge}–${spot.daYun.endAge}`;
+    return { key, kind, title: `${spot.startYear}—${spot.endYear} 年`, note: `${spot.daYun.ganZhi}运那十年，${ages}`, ages };
+  }
+  const ages = `虚岁 ${spot.liuNian.age}`;
+  return { key, kind, title: `${spot.year} 年`, note: `${spot.liuNian.ganZhi}年，${ages}`, ages };
+};
 
 /**
  * 页面上要问的几条，大运在前、年份在后，由早到晚。说过的都留着，不因为过了年、换了看法就不见了。
  * @param {object} chart buildBaziChart 的结果
  * @param {{ main: object, alt: object }} readings 两种看法的喜忌（favorBasisFor 的结果）
  * @param {Record<string, string>} [answers] 已经说过的：编号 → good、bad、unsure
+ * @param {number|null} [upTo] 头一次对的时候过完的最后一年（pastRecordOf 的 upTo）；以后过完的年份另添，带 passed: true
  */
-export const buildPastItems = (chart, { main, alt }, answers = {}) => {
+export const buildPastItems = (chart, { main, alt }, answers = {}, upTo = null) => {
   const said = Object.keys(answers).filter((key) => spotOf(chart, key));
-  const fresh = pickKeys(chart, main, alt).filter((key) => !said.includes(key));
-  const spots = [...said, ...fresh.slice(0, Math.max(0, MAX_ITEMS - said.length))].map((key) => spotOf(chart, key));
+  const passed = said.length ? passedKeys(chart, main, upTo).filter((key) => !said.includes(key)) : [];
+  const fresh = pickKeys(chart, main, alt).filter((key) => !said.includes(key) && !passed.includes(key));
+  const early = said.filter((key) => !isPassedKey(key, upTo));
+  const spots = [...said, ...passed, ...fresh.slice(0, Math.max(0, MAX_ITEMS - early.length))].map((key) => spotOf(chart, key));
   // 一共问不出三条的（年纪太小、近年都是有顺有紧），对了也看不出什么，不问。
   if (spots.length < PAST_MIN) return [];
-  return spots.sort((a, b) => startOf(a) - startOf(b)).map(itemOf);
+  return spots.sort((a, b) => startOf(a) - startOf(b)).map((spot) => (isPassedKey(spot.key, upTo) ? { ...itemOf(spot), passed: true } : itemOf(spot)));
 };
+
+/**
+ * 抄给本人去答的几句（替别人看盘时用）：只写哪几年、虚岁多少，不写干支，更不写盘上怎么说，免得先入为主。
+ * @param {Array<{ no: number, title: string, ages: string }>} items 还没说过的几条；no 是页面上的第几条，回信照着点
+ */
+export const pastQuestionText = (items) => [
+  '请你回想一下下面这几段日子，总的说是顺（省力、有收获），还是紧（费力、有损耗）？照实说就好，说不清也行。',
+  ...items.map(({ no, title, ages }) => `${no}. ${title}（${ages}）`),
+  `回我「${items.slice(0, PAST_ANSWERS.length).map(({ no }, index) => `${no}${PAST_ANSWERS[index].label}`).join('，')}」这样就行。`,
+].join('\n');
 
 /** 翻开一条：盘上说那时是顺是紧，为什么。提要的头一句说得明白就只用头一句；头一句和定论相反的（盖头、截脚），连下一句一起说。 */
 export const describePastItem = (chart, basis, key) => {
@@ -163,11 +209,18 @@ export const tallyPast = (chart, basis, answers = {}) => Object.entries(answers)
   return { total: sum.total + 1, hits: sum.hits + (toneOfSpot(chart, spot, basis) === answer ? 1 : 0) };
 }, { total: 0, hits: 0 });
 
-/** 要存进档案的一份：答案、看法照给的，另数好对上几条（见 pastRecord.js）。 */
+/** 要存进档案的一份：答案、看法照给的，另数好对上几条；头一回对的，记下那时过完的最后一年（见 pastRecord.js）。 */
 export const pastRecordWith = (chart, readings, value) => {
-  const { answers, reading, counted } = pastRecordOf(value);
+  const { answers, first, reading, counted, trial, upTo } = pastRecordOf(value);
   const main = tallyPast(chart, readings.main, answers);
-  return { answers, reading, counted, total: main.total, hits: tallyPast(chart, readings[reading], answers).hits, mainHits: main.hits };
+  const now = chart?.yun?.currentLiuNian?.year;
+  const since = upTo ?? (now && Object.keys(answers).length ? now - 1 : null);
+  return {
+    answers, reading, counted, total: main.total, hits: tallyPast(chart, readings[reading], answers).hits, mainHits: main.hits,
+    ...(Object.keys(first).length ? { first } : {}),
+    ...(trial ? { trial } : {}),
+    ...(since ? { upTo: since } : {}),
+  };
 };
 
 /** 各时段当中的一刻（分钟，从当天零点起）；早子、晚子各半个时辰。 */
