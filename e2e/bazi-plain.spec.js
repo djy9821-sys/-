@@ -117,7 +117,7 @@ test('白话页点「分享图片」出一张长图，能下载；细盘照旧�
   // 是一张竖长图；整张画布不超过一千万像素，苹果手机也画得出来。
   expect(size.height / size.width).toBeGreaterThan(3);
   expect(size.width * size.height).toBeLessThanOrEqual(10_100_000);
-  await expect(dialog).toContainText('没有档案备注，也没有「先对一对过去」里点的内容');
+  await expect(dialog).toContainText('往事对上几条（没对过的写明没对过）；没有档案备注，也没有「先对一对过去」里逐条点的内容');
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: '下载图片' }).click();
   await download;
