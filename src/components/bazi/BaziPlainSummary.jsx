@@ -1,8 +1,11 @@
 /**
  * 结果页「白话」一屏：不用懂术语也能看——这个命怎么样、现在走什么运、今年和往后十年顺不顺。
  * 话由 utils/baziPlainSummary.js 拼好，这里只管排版；每段下面能翻开所据的古书原文，要看细的再跳到下面各节。
+ *
+ * 往后的话有几成把握，看往事对得怎样（utils/baziPastCheck.js 的 pastTrustOf）：最上面写明还没对过、对上了、对不上；
+ * 对不上的（trust.blocked），往后那几节先收起来，不当成定论摆着。
  */
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import SourceList from './SourceList';
 import { SectionHeading } from './BaziBits';
 import { TonePill } from './TonePill';
@@ -23,6 +26,37 @@ const ElementRow = ({ label, elements, tone }) => (
     </div>
 );
 
+const TRUST_BOX = {
+    neutral: 'border-[#b9ad98] bg-[#fffaf0]/70 text-[#514941]',
+    good: 'border-[#2d6b62]/45 bg-[#2d6b62]/[0.08] text-[#245a52]',
+    mixed: 'border-[#b06a1f]/45 bg-[#b06a1f]/[0.08] text-[#7f4b12]',
+    bad: 'border-[#a33b30]/50 bg-[#a33b30]/[0.07] text-[#8f3027]',
+};
+
+/**
+ * 最上面的一块：这张盘对过去没有，现在的话信得过几成。
+ * 没对够、一半、对不上的，右上角给一个跳到「先对一对过去」的钮；对上了的不用再去，那里换成一句小标题。
+ */
+const TrustBox = ({ trust, onJump, className = '' }) => {
+    const settled = trust.status === 'matched' || trust.status === 'fitted';
+    return (
+        <div className={`rounded-xl border px-3 py-2 ${TRUST_BOX[trust.tone]} ${className}`} data-testid="bazi-plain-trust" data-status={trust.status}>
+            <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-2">
+                <p className="flex items-center gap-2 text-xs font-bold">
+                    <TonePill item={trust} />
+                    {settled && <span>准不准，看往事对不对得上</span>}
+                </p>
+                {!settled && (
+                    <button type="button" onClick={onJump} className="inline-flex min-h-11 items-center text-sm font-bold text-[#2d6b62] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] print:hidden">
+                        {trust.status === 'unchecked' ? '去对一对过去' : '看对过去的结果'}
+                    </button>
+                )}
+            </div>
+            <p className={`text-sm leading-6 ${settled ? 'mt-1' : ''}`}>{trust.text}{trust.advice ?? ''}</p>
+        </div>
+    );
+};
+
 /** 点开一行看那一年（那一步运）的话；一次只开一行。 */
 const Expandable = ({ id, open, item }) => (open ? (
     <div id={id} className="rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/75 px-3 py-2.5">
@@ -31,53 +65,31 @@ const Expandable = ({ id, open, item }) => (open ? (
     </div>
 ) : null);
 
-export default function BaziPlainSummary({ summary, birthLine, boundaryNotice = null, pastCheck = null, links, onOpen }) {
+/**
+ * @param {object} props
+ * @param {object} props.summary buildPlainSummary 的结果
+ * @param {string} props.birthLine 四柱下面那一行（公历、农历、时辰）
+ * @param {React.ReactNode} [props.boundaryNotice] 出生时间离时辰交界很近时的提示
+ * @param {React.ReactNode} [props.pastCheck] 「先对一对过去」那一节；问不出往事的盘没有
+ * @param {object|null} [props.trust] pastTrustOf 的结果（另带 advice：看不准时先去核什么）；问不出往事的盘是 null
+ * @param {Array<[string, object]>} props.links 跳到细盘各节
+ * @param {(ref: object) => void} props.onOpen
+ */
+export default function BaziPlainSummary({ summary, birthLine, boundaryNotice = null, pastCheck = null, trust = null, links, onOpen }) {
     const [openYear, setOpenYear] = useState(null);
     const [openStep, setOpenStep] = useState(null);
+    const pastRef = useRef(null);
     const { self, year, yun } = summary;
     const shownStep = summary.steps.find((item) => item.index === openStep) ?? null;
+    const blocked = Boolean(trust?.blocked);
+    const jumpToPast = () => {
+        pastRef.current?.scrollIntoView({ block: 'start' });
+        pastRef.current?.focus({ preventScroll: true });
+    };
 
-    return (
-        <div className="divide-y divide-[#c8bba7]/80" data-testid="bazi-plain">
-            <section className="px-3 py-4 sm:px-6 sm:py-5" aria-label="结论与四柱">
-                <p className="mb-4 rounded-xl border-l-4 border-[#a33b30]/70 bg-[#fffaf0]/80 px-3.5 py-3 text-[17px] font-bold leading-8 text-[#28231f]" data-testid="bazi-plain-conclusion">{summary.conclusion}</p>
-                <div className="grid grid-cols-4 gap-2 text-center">
-                    {summary.pillars.map((pillar) => (
-                        <div key={pillar.key} className={`rounded-xl border px-1 py-2 ${pillar.key === 'day' ? 'border-[#a33b30]/45 bg-[#a33b30]/[0.05]' : 'border-[#d5c9b8] bg-[#f7f0e5]'}`}>
-                            <p className="text-[11px] text-[#81776b]">{pillar.name}</p>
-                            {pillar.gan ? (
-                                <p className="mt-0.5 font-serif text-2xl font-bold leading-8">
-                                    <span className={`block ${wuxingText(pillar.gan.element)}`}>{pillar.gan.char}</span>
-                                    <span className={`block ${wuxingText(pillar.zhi.element)}`}>{pillar.zhi.char}</span>
-                                </p>
-                            ) : <p className="mt-0.5 flex h-16 items-center justify-center text-xs text-[#81776b]">时辰不详</p>}
-                        </div>
-                    ))}
-                </div>
-                <p className="mt-2.5 text-xs leading-5 text-[#6f665d]">{birthLine}</p>
-                {boundaryNotice && <div className="mt-2.5">{boundaryNotice}</div>}
-            </section>
-
-            <section className="px-3 py-5 sm:px-6" aria-labelledby="plain-self-title">
-                <div id="plain-self-title"><SectionHeading seal="命" title={self.heading} /></div>
-                <Paragraph className="mt-3">{self.intro}</Paragraph>
-                <Paragraph className="mt-2">{self.body}</Paragraph>
-                <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-                    <ElementRow label="喜" elements={summary.favorable} tone="good" />
-                    <ElementRow label="忌" elements={summary.unfavorable} tone="bad" />
-                </dl>
-                {self.special && (
-                    <div className="mt-3 rounded-xl border border-[#b06a1f]/40 bg-[#b06a1f]/[0.07] px-3 py-2.5" data-testid="bazi-plain-special">
-                        <p className="text-sm font-bold text-[#7f4b12]">这张盘有两种看法</p>
-                        <p className="mt-1 text-sm leading-6 text-[#514941]">{self.special.other}</p>
-                        <p className="mt-1 text-xs leading-5 text-[#7f4b12]">{pastCheck ? '哪一种对，往下对一对过去的事就知道。' : ''}大运、流年先按{self.special.name}说。</p>
-                    </div>
-                )}
-                <SourceList sources={[...self.sources, ...(self.special?.sources ?? [])]} className="mt-1" />
-            </section>
-
-            {pastCheck}
-
+    // 往后的几节：现在的大运、今年、往后十年、一生的大运。往事对不上时收进「仍要看」里。
+    const forward = (
+        <>
             {(yun || summary.beforeYun) && (
                 <section className="px-3 py-5 sm:px-6" aria-labelledby="plain-yun-title" data-testid="bazi-plain-yun">
                     <div className="flex items-start justify-between gap-2">
@@ -161,10 +173,78 @@ export default function BaziPlainSummary({ summary, birthLine, boundaryNotice = 
                     )}
                 </section>
             )}
+        </>
+    );
+
+    return (
+        <div className="divide-y divide-[#c8bba7]/80" data-testid="bazi-plain">
+            <section className="px-3 py-4 sm:px-6 sm:py-5" aria-label="结论与四柱">
+                {blocked && <TrustBox trust={trust} onJump={jumpToPast} className="mb-3" />}
+                {blocked ? (
+                    <p className="mb-4 rounded-xl border border-dashed border-[#b9ad98] px-3.5 py-3 text-sm leading-6 text-[#5f574f]" data-testid="bazi-plain-conclusion">
+                        <b className="block text-xs font-bold text-[#8f3027]">照程序现在的看法（先别信）</b>
+                        {summary.conclusion}
+                    </p>
+                ) : (
+                    <p className={`${trust ? 'mb-3' : 'mb-4'} rounded-xl border-l-4 border-[#a33b30]/70 bg-[#fffaf0]/80 px-3.5 py-3 text-[17px] font-bold leading-8 text-[#28231f]`} data-testid="bazi-plain-conclusion">{summary.conclusion}</p>
+                )}
+                {trust && !blocked && <TrustBox trust={trust} onJump={jumpToPast} className="mb-4" />}
+                <div className="grid grid-cols-4 gap-2 text-center">
+                    {summary.pillars.map((pillar) => (
+                        <div key={pillar.key} className={`rounded-xl border px-1 py-2 ${pillar.key === 'day' ? 'border-[#a33b30]/45 bg-[#a33b30]/[0.05]' : 'border-[#d5c9b8] bg-[#f7f0e5]'}`}>
+                            <p className="text-[11px] text-[#81776b]">{pillar.name}</p>
+                            {pillar.gan ? (
+                                <p className="mt-0.5 font-serif text-2xl font-bold leading-8">
+                                    <span className={`block ${wuxingText(pillar.gan.element)}`}>{pillar.gan.char}</span>
+                                    <span className={`block ${wuxingText(pillar.zhi.element)}`}>{pillar.zhi.char}</span>
+                                </p>
+                            ) : <p className="mt-0.5 flex h-16 items-center justify-center text-xs text-[#81776b]">时辰不详</p>}
+                        </div>
+                    ))}
+                </div>
+                <p className="mt-2.5 text-xs leading-5 text-[#6f665d]">{birthLine}</p>
+                {boundaryNotice && <div className="mt-2.5">{boundaryNotice}</div>}
+            </section>
+
+            <section className="px-3 py-5 sm:px-6" aria-labelledby="plain-self-title">
+                <div id="plain-self-title"><SectionHeading seal="命" title={self.heading} /></div>
+                <Paragraph className="mt-3">{self.intro}</Paragraph>
+                <Paragraph className="mt-2">{self.body}</Paragraph>
+                <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+                    <ElementRow label="喜" elements={summary.favorable} tone="good" />
+                    <ElementRow label="忌" elements={summary.unfavorable} tone="bad" />
+                </dl>
+                {blocked && <p className="mt-2 text-xs font-bold leading-5 text-[#8f3027]" data-testid="bazi-plain-favor-warning">往事对不上，这里的喜、忌先别信。</p>}
+                {self.special && (
+                    <div className="mt-3 rounded-xl border border-[#b06a1f]/40 bg-[#b06a1f]/[0.07] px-3 py-2.5" data-testid="bazi-plain-special">
+                        <p className="text-sm font-bold text-[#7f4b12]">这张盘有两种看法</p>
+                        <p className="mt-1 text-sm leading-6 text-[#514941]">{self.special.other}</p>
+                        <p className="mt-1 text-xs leading-5 text-[#7f4b12]">{pastCheck ? '哪一种对，往下对一对过去的事就知道。' : ''}大运、流年先按{self.special.name}说。</p>
+                    </div>
+                )}
+                <SourceList sources={[...self.sources, ...(self.special?.sources ?? [])]} className="mt-1" />
+            </section>
+
+            {pastCheck && <div ref={pastRef} tabIndex={-1} className="scroll-mt-4 focus:outline-none">{pastCheck}</div>}
+
+            {blocked ? (
+                <section className="px-3 py-5 sm:px-6" aria-labelledby="plain-gate-title" data-testid="bazi-plain-gate">
+                    <div id="plain-gate-title"><SectionHeading seal="停" title="往后的话先不批" note={trust.label} /></div>
+                    <Paragraph className="mt-3">
+                        {trust.status === 'mismatched'
+                            ? '往事对不上，照现在的看法说的顺、紧多半是反的。上面列了合得更多的看法，先换过去，再往下看。'
+                            : '往事对不上，换一种看法也好不了多少。程序看不准这张盘，往后的顺、紧不硬批。先把出生时间核一核，再排一次。'}
+                    </Paragraph>
+                    <details className="mt-1" data-testid="bazi-plain-gate-more">
+                        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold text-[#5f574f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">仍要看程序怎么说（不要当真）</summary>
+                        <div className="-mx-3 mt-2 divide-y divide-[#c8bba7]/80 border-t border-[#c8bba7]/80 sm:-mx-6">{forward}</div>
+                    </details>
+                </section>
+            ) : forward}
 
             <section className="px-3 py-5 sm:px-6" aria-label="说明与细盘">
                 <p className="text-xs leading-5 text-[#6f665d]" data-testid="bazi-plain-confidence">
-                    喜是对命局有利，忌是不利；顺、紧说的是省力还是费力。{summary.confidence}
+                    喜是对命局有利，忌是不利；顺、紧说的是省力还是费力。{blocked ? '往事对不上，上面说顺、说紧的话先不要信。' : trust && trust.status !== 'unchecked' ? `${trust.fact}是倾向，不是定论。` : summary.confidence}
                 </p>
                 <p className="mt-4 text-sm font-bold text-[#3b342e]">要看细的</p>
                 <nav className="mt-2 flex flex-wrap gap-1.5 print:hidden" aria-label="从白话跳到细盘">

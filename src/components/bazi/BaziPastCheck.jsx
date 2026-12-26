@@ -1,20 +1,18 @@
 /**
  * 「先对一对过去」：几段过去的日子，先点那时是顺是紧，再翻开盘上怎么说；对不上时提议换一种看法、核一核时辰。
- * 挑哪几条、怎么数、提议什么都在 utils/baziPastCheck.js，这里只管排版和点选。
+ * 挑哪几条、怎么数、提议什么、对下来有几成把握都在 utils/baziPastCheck.js，这里只管排版和点选。
  */
-import React, { useMemo } from 'react';
+import React from 'react';
 import { SectionHeading } from './BaziBits';
 import { TonePill } from './TonePill';
-import {
-    describePastItem, describePastResult, describeSuggestion, PAST_EVIDENCE, pastAdviceOf, suggestPast, tallyPast,
-} from '../../utils/baziPastCheck';
+import { describePastItem, describeRate, describeSuggestion, PAST_EVIDENCE, PAST_TRUST, pastAdviceOf } from '../../utils/baziPastCheck';
 import { describeReading } from '../../utils/baziReading';
 import { PAST_ANSWERS } from '../../utils/pastRecord';
 
 const RESULT_CLASS = {
     good: 'border-[#2d6b62]/45 bg-[#2d6b62]/[0.08] text-[#245a52]',
-    half: 'border-[#b06a1f]/45 bg-[#b06a1f]/[0.08] text-[#7f4b12]',
-    poor: 'border-[#a33b30]/45 bg-[#a33b30]/[0.07] text-[#8f3027]',
+    mixed: 'border-[#b06a1f]/45 bg-[#b06a1f]/[0.08] text-[#7f4b12]',
+    bad: 'border-[#a33b30]/45 bg-[#a33b30]/[0.07] text-[#8f3027]',
 };
 const LINK_BUTTON = 'inline-flex min-h-11 items-center text-sm font-bold text-[#2d6b62] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]';
 
@@ -39,28 +37,21 @@ const Reveal = ({ verdict, answer }) => {
  * @param {object} props
  * @param {Array<{ key: string, title: string, note: string }>} props.items 要问的几条（buildPastItems 的结果，空的就别画这一节）
  * @param {object} props.chart buildBaziChart 的结果
- * @param {object} props.strength analyzeStrength 的结果
- * @param {object|null} props.special 疑似特殊格局
  * @param {{ main: object, alt: object }} props.readings 两种看法的喜忌
  * @param {'main'|'alt'} props.reading 现在按哪一种说
  * @param {Record<string, string>} props.answers 已经点过的
+ * @param {Array<object>} props.suggestions suggestPast 的结果：合得更多的看法、时辰
+ * @param {object} props.trust pastTrustOf 的结果：对下来算哪一种、有几成把握
  * @param {boolean} props.saved 点过的有没有记进档案
- * @param {boolean} [props.trial] 现在看的是对往事时试排的别的时辰
- * @param {Date} props.now
  * @param {(key: string, value: string) => void} props.onAnswer
  * @param {() => void} props.onReset
  * @param {(reading: 'main'|'alt') => void} props.onReading
  * @param {(hour: object) => void} props.onHour
  */
-export default function BaziPastCheck({ items, chart, strength, special = null, readings, reading, answers, saved, trial = false, now, onAnswer, onReset, onReading, onHour }) {
+export default function BaziPastCheck({ items, chart, readings, reading, answers, suggestions, trust, saved, onAnswer, onReset, onReading, onHour }) {
     const basis = readings[reading];
-    const tally = useMemo(() => tallyPast(chart, basis, answers), [chart, basis, answers]);
-    const suggestions = useMemo(
-        () => suggestPast({ chart, strength, special, reading, answers, now }),
-        [chart, strength, special, reading, answers, now],
-    );
     const { wuxing } = chart.dayMaster;
-    const result = describePastResult(tally, { fitted: trial || reading === 'alt' });
+    const settled = trust.status !== 'unchecked';
     const touched = Object.keys(answers).length > 0;
     return (
         <section className="px-3 py-5 sm:px-6" aria-labelledby="plain-past-title" data-testid="bazi-plain-past">
@@ -100,8 +91,8 @@ export default function BaziPastCheck({ items, chart, strength, special = null, 
             </ul>
 
             <div aria-live="polite">
-                {result.text && (
-                    <p className={`mt-2 text-sm leading-6 ${result.level === 'few' ? 'text-[#6f665d]' : `rounded-xl border px-3 py-2.5 font-bold ${RESULT_CLASS[result.level]}`}`} data-testid="bazi-past-result">{result.text}</p>
+                {(settled || trust.hint) && (
+                    <p className={`mt-2 text-sm leading-6 ${settled ? `rounded-xl border px-3 py-2.5 font-bold ${RESULT_CLASS[trust.tone]}` : 'text-[#6f665d]'}`} data-testid="bazi-past-result" data-status={trust.status}>{settled ? trust.text : trust.hint}</p>
                 )}
                 {suggestions.map((item) => {
                     const { text, action } = describeSuggestion(item, wuxing);
@@ -112,8 +103,8 @@ export default function BaziPastCheck({ items, chart, strength, special = null, 
                         </div>
                     );
                 })}
-                {(result.level === 'poor' || result.level === 'half') && suggestions.length === 0 && (
-                    <p className="mt-2 text-sm leading-6 text-[#514941]">{pastAdviceOf(chart)}</p>
+                {(trust.status === 'tie' || trust.status === 'unreadable') && suggestions.length === 0 && (
+                    <p className="mt-2 text-sm leading-6 text-[#514941]" data-testid="bazi-past-advice">{pastAdviceOf(chart)}</p>
                 )}
             </div>
             {reading === 'alt' && (
@@ -133,6 +124,9 @@ export default function BaziPastCheck({ items, chart, strength, special = null, 
                 <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold text-[#5f574f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">为什么要先对过去</summary>
                 <p>
                     旺弱两可的盘，光看盘定不下来，过去的事能定。拿《滴天髓阐微》里任铁樵逐运断过的 {PAST_EVIDENCE.cases} 个命试过：先用几步往事对一对，再看别的运，说对的从 {PAST_EVIDENCE.known.before}% 升到 {PAST_EVIDENCE.known.after}%；时辰错了一个的，从 {PAST_EVIDENCE.wrongHour.before}% 升到 {PAST_EVIDENCE.wrongHour.after}%；时辰不详的，从 {PAST_EVIDENCE.unknownHour.before}% 升到 {PAST_EVIDENCE.unknownHour.after}%。只有几条的时候，碰巧也能对上，说清的越多越可信。
+                </p>
+                <p className="mt-1" data-testid="bazi-past-evidence">
+                    对下来有几成把握，也是拿古书的命例数出来的（{PAST_TRUST.cases} 个命，考了 {PAST_TRUST.tests} 步运）：往事对上过半的，后面的话{describeRate(PAST_TRUST.matched.all)}（{PAST_TRUST.matched.all}%）；正好对一半的 {PAST_TRUST.tie}%；对上不到一半的只有 {PAST_TRUST.below}%。没过半而别的看法合得多的，不换是 {PAST_TRUST.switched.before}%，换过去是 {PAST_TRUST.switched.after}%；换什么都合不上的 {PAST_TRUST.stuck}%。这些是书上的命例；真人的往事没有书上写得那么干净，实际多半要低一些。
                 </p>
             </details>
         </section>

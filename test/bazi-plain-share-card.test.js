@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { buildBaziChart } from '../src/utils/baziChart.js';
 import { judgeBaziPattern } from '../src/utils/baziPattern.js';
+import { pastTrustOf } from '../src/utils/baziPastCheck.js';
 import { buildPlainSummary } from '../src/utils/baziPlainSummary.js';
 import {
   boundaryNoteOf, buildPlainShareModel, drawPlainShareCard, layoutPlainShareCard, PLAIN_SHARE_MAX_PIXELS, PLAIN_SHARE_WIDTH, plainShareRatio, renderPlainShareCard, wrapSegments, wrapText,
@@ -125,6 +126,56 @@ test('排版：每一块都画出来，一块接一块往下，不出左右边',
   const headingY = (value) => layout.ops.find((op) => op.type === 'text' && op.text === value).y;
   const order = ['乙木 · 很弱', '现在走乙酉运', '今年 2026 丙午', '往后十年', '一生的大运'].map(headingY);
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
+});
+
+test('往事对得怎样印在结论下面：没对过的写没对过，对上的写对上几条、信得过几成', () => {
+  const base = { personName: '测试', today: NOW };
+  const plain = layoutPlainShareCard(fakeContext(), buildPlainShareModel(summary, base));
+  // 问不出往事的盘（trust 是 null）不印这一行，图和原来一样。
+  assert.equal(buildPlainShareModel(summary, base).trust, null);
+  assert.ok(!textsOf(plain).some((line) => /对过去|往事/.test(line)));
+
+  const unchecked = buildPlainShareModel(summary, { ...base, trust: pastTrustOf({ total: 0, hits: 0 }, { base: 70 }) });
+  assert.deepEqual(unchecked.trust, { status: 'unchecked', tone: 'neutral', label: '还没对过去', claim: '这一类盘程序的话十句里约对七句', blocked: false, text: unchecked.trust.text });
+  const uncheckedLayout = layoutPlainShareCard(fakeContext(), unchecked);
+  assert.ok(textsOf(uncheckedLayout).includes('还没对过去') && textsOf(uncheckedLayout).includes('这一类盘程序的话十句里约对七句'));
+  assert.ok(uncheckedLayout.height > plain.height);
+  assert.match(unchecked.confidence, /十次里约七次和书上一样。是倾向，不是定论。$/, '没对过的，页脚照旧说这一类盘');
+
+  const matched = buildPlainShareModel(summary, { ...base, trust: pastTrustOf({ total: 5, hits: 4 }) });
+  const matchedLayout = layoutPlainShareCard(fakeContext(), matched);
+  const matchedTexts = textsOf(matchedLayout);
+  assert.ok(matchedTexts.includes('往事对上 4/5') && matchedTexts.includes('后面的话十句里约对八句'));
+  assert.match(matched.confidence, /说清的 5 条往事对上 4 条。古书的命例里，往事对得上的这一类盘，后面的话十句里约对八句。是倾向，不是定论。$/);
+  // 这一行紧跟在结论的框下面、四柱上面。
+  const yOf = (value) => matchedLayout.ops.find((op) => op.type === 'text' && op.text === value).y;
+  assert.ok(yOf('往事对上 4/5') < yOf('年柱'));
+  assert.ok(matchedTexts.includes('现在走乙酉运') && matchedTexts.includes('往后十年'), '对上的照常印往后的话');
+});
+
+test('往事对不上的盘：图上不印结论、喜忌和往后的话，只留四柱和一句实话', () => {
+  for (const trust of [
+    pastTrustOf({ total: 5, hits: 1 }, { canSwitch: true }),
+    { ...pastTrustOf({ total: 5, hits: 1 }), advice: '最常见的是出生时间不准。问问家里长辈，或者看看出生证，再排一次。' },
+  ]) {
+    const model = buildPlainShareModel(summary, { personName: '测试', gender: 'male', birthLine: '公历 1990.5.20 · 农历一九九〇年四月廿六 · 午时', trust, today: NOW });
+    assert.equal(model.trust.blocked, true);
+    const layout = layoutPlainShareCard(fakeContext(), model);
+    const drawn = textsOf(layout).join('');
+    assert.ok(drawn.includes(trust.label));
+    assert.ok(drawn.includes('往事对不上的盘，喜忌和往后的顺、紧都靠不住，这张图上没有印。'));
+    assert.ok(drawn.includes(trust.status === 'mismatched' ? '这样的十句里只对四句左右。' : '这样的十句里只对三句左右。'));
+    assert.ok(!/往下有合得更多的看法|下面说顺、说紧的话/.test(drawn), '图上没有「往下」「下面」，这两句不印');
+    if (trust.advice) assert.ok(drawn.includes('最常见的是出生时间不准。'));
+    ['年柱', '庚', '酉', '测试\u3000男', 'www.gushupaiapp.online · 2026 年 12 月 26 日排', '先换一种看法，或者把出生时间核一核；往事对上了，再出图。'].forEach((value) => assert.ok(drawn.includes(value), `应画出「${value}」`));
+    assert.ok(!drawn.includes('喜是对命局有利'), '没印喜忌，页脚也不解释喜忌');
+    [summary.conclusion.slice(0, 10), '乙木 · 很弱', '现在走乙酉运', '今年 2026 丙午', '往后十年', '一生的大运', '所据古书'].forEach((value) => assert.ok(!drawn.includes(value), `不该画出「${value}」`));
+    assert.ok(!/undefined|null|NaN/.test(drawn));
+    assert.ok(layout.height < 1800, `高 ${layout.height}`);
+    for (const op of layout.ops) {
+      if (op.type === 'rect') assert.ok(op.x >= 0 && op.x + op.width <= PLAIN_SHARE_WIDTH && op.y >= 0 && op.y + op.height <= layout.height, '方框出了边');
+    }
+  }
 });
 
 test('内容多了图就长：时辰交界的提示、换过看法的说明都排得进去', () => {

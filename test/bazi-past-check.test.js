@@ -2,16 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { loadDataFiles } from '../scripts/lib/dataFiles.mjs';
-import { agreementOf, evaluatePastCheck } from '../scripts/lib/baziCases.mjs';
+import { agreementOf, evaluatePastCheck, evaluatePastTrust, evaluateReversedCharts } from '../scripts/lib/baziCases.mjs';
 import { buildBaziChart } from '../src/utils/baziChart.js';
 import { judgeBaziPattern } from '../src/utils/baziPattern.js';
 import {
-  buildPastItems, describePastItem, describePastLines, describePastResult, describeSuggestion, fitsBetter, neighborHoursOf, PAST_EVIDENCE, pastAdviceOf, pastRecordWith, suggestPast, tallyPast,
+  buildPastItems, describePastItem, describePastLines, describeRate, describeSuggestion, fitsBetter, neighborHoursOf, PAST_EVIDENCE, PAST_MIN, PAST_TRUST,
+  pastAdviceOf, pastRecordWith, pastTrustOf, suggestPast, tallyPast,
 } from '../src/utils/baziPastCheck.js';
 import { buildPlainSummary } from '../src/utils/baziPlainSummary.js';
 import { altFavorBasisOf, describeReading, favorBasisFor } from '../src/utils/baziReading.js';
 import { analyzeStrength, favorBasisOf, favorConfidenceOf } from '../src/utils/baziStrength.js';
-import { pastCountsOf, pastRecordOf } from '../src/utils/pastRecord.js';
+import { describePastStanding, pastCountsOf, pastRecordOf, pastStandingOf } from '../src/utils/pastRecord.js';
 
 const NOW = new Date('2026-12-26T12:00:00');
 // 生辰都是编出来的。
@@ -149,16 +150,99 @@ test('前后两个时辰：子时跨过零点换一天；精确到分钟的挪�
   assert.deepEqual(neighborHoursOf(midnight).map(zhiOf), ['戌', '子']);
 });
 
-test('数完以后的话：合得来、一半一半、对不上；照往事挑的看法不拿来当凭据', () => {
-  assert.equal(describePastResult({ total: 0, hits: 0 }).text, '');
-  assert.equal(describePastResult({ total: 1, hits: 1 }).text, '再说清 2 条，就看得出这张盘准不准。');
-  assert.deepEqual([[5, 5], [5, 4], [4, 3], [5, 3], [4, 2], [5, 2], [3, 1]].map(([total, hits]) => describePastResult({ total, hits }).level),
-    ['good', 'good', 'good', 'half', 'half', 'poor', 'poor']);
-  assert.equal(describePastResult({ total: 5, hits: 5 }).text, '你说清了 5 条，盘上对上 5 条，条条都对。往后的可以照着看，留一点余地。');
-  assert.match(describePastResult({ total: 5, hits: 5 }, { fitted: true }).text, /这是照着往事挑的，往后遇到事再接着对，才算数。$/);
+test('往事对得怎样就是这张盘的把握：没对过、对上、一半、对不上、看不准，各说各的话', () => {
+  // 说清的不到三条：还没对过，只说这一类盘笼统的数，提醒再说清几条。
+  const fresh = pastTrustOf({ total: 0, hits: 0 }, { base: 70 });
+  assert.deepEqual([fresh.status, fresh.tone, fresh.blocked, fresh.label, fresh.rate, fresh.hint], ['unchecked', 'neutral', false, '还没对过去', 70, '']);
+  assert.equal(fresh.text, '古书的命例里，这一类盘程序的话十句里约对七句；往事对得上的约对八句，对不上的只对四句左右。先对一对过去，才知道这一张准不准。');
+  assert.equal(fresh.fact, '古书的命例里，这一类盘程序的话十句里约对七句；往事对得上的约对八句，对不上的只对四句左右。');
+  assert.equal(fresh.short, '还没对过去，这一类盘程序的话十句里约对七句');
+  assert.equal(pastTrustOf({ total: 1, hits: 1 }, { base: 90, special: true }).hint, '再说清 2 条，就看得出这张盘准不准。');
+  assert.match(pastTrustOf({ total: 2, hits: 0 }, { base: 90, special: true }).text, /这一类盘程序的话十句里约对九句；往事对得上的对九句以上，对不上的只对四句左右。/);
+  // 换过看法的盘没有笼统的数，不编。
+  assert.equal(pastTrustOf({ total: 2, hits: 2 }).short, '还没对过去，对过才知道准不准');
+  assert.equal(pastTrustOf({ total: 2, hits: 2 }).text, '古书的命例里，往事对得上的十句里约对八句，对不上的只对四句左右。先对一对过去，才知道这一张准不准。');
+
+  // 对上过半就算对上；一半是一半；不到一半是对不上。
+  assert.deepEqual([[5, 5], [5, 4], [4, 3], [5, 3], [3, 2], [4, 2], [6, 3], [5, 2], [3, 1], [4, 0]].map(([total, hits]) => pastTrustOf({ total, hits }).status),
+    ['matched', 'matched', 'matched', 'matched', 'matched', 'tie', 'tie', 'unreadable', 'unreadable', 'unreadable']);
+  const matched = pastTrustOf({ total: 5, hits: 4 });
+  assert.deepEqual([matched.tone, matched.blocked, matched.label, matched.rate], ['good', false, '往事对上 4/5', PAST_TRUST.matched.fuyi]);
+  assert.equal(matched.text, '说清的 5 条往事对上 4 条。古书的命例里，往事对得上的这一类盘，后面的话十句里约对八句。');
+  assert.equal(matched.fact, matched.text, '对上的没有要往哪儿点的话');
+  assert.equal(matched.short, '往事对上 4/5，后面的话十句里约对八句');
+  const special = pastTrustOf({ total: 5, hits: 5 }, { special: true });
+  assert.equal(special.rate, PAST_TRUST.matched.special);
+  assert.match(special.text, /后面的话十句里对九句以上。$/);
+
+  // 照往事换过看法、换过时辰以后对上的：把握另算，写明是照着往事挑的。
+  const fitted = pastTrustOf({ total: 4, hits: 3 }, { fitted: true });
+  assert.deepEqual([fitted.status, fitted.tone, fitted.label, fitted.rate], ['fitted', 'good', '换过看法，对上 3/4', PAST_TRUST.switched.after]);
+  assert.equal(fitted.text, '照往事换过看法以后，说清的 4 条往事对上 3 条。古书的命例里，这样换过的，后面的话十句里约对七八句；不换，十句里只对四句左右。这是照着往事挑的，往后遇到事再接着对。');
+  assert.equal(pastTrustOf({ total: 4, hits: 3 }, { fitted: true, trial: true }).label, '换过时辰，对上 3/4');
+
+  const tie = pastTrustOf({ total: 4, hits: 2 });
+  assert.deepEqual([tie.status, tie.tone, tie.blocked, tie.label, tie.rate], ['tie', 'mixed', false, '往事一半对一半', PAST_TRUST.tie]);
+  assert.equal(tie.text, '说清的 4 条往事对上 2 条，一半对一半。古书的命例里，这样的盘后面的话十句里只对六句左右，先当参考。');
+  const tieSwitch = pastTrustOf({ total: 4, hits: 2 }, { canSwitch: true });
+  assert.equal(tieSwitch.text, `${tie.text}往下有合得更多的看法，可以换过去看。`);
+  assert.equal(tieSwitch.fact, tie.text, '长图、页脚上没有「往下」，只用照实说的那两句');
+
+  // 对不上：有合得更多的看法就先换；换什么都合不上的，老实说程序看不准。两种都要把往后的话收起来。
+  const mismatched = pastTrustOf({ total: 5, hits: 1 }, { canSwitch: true });
+  assert.deepEqual([mismatched.status, mismatched.tone, mismatched.blocked, mismatched.label, mismatched.rate], ['mismatched', 'bad', true, '往事对不上', PAST_TRUST.below]);
+  assert.equal(mismatched.text, '说清的 5 条往事只对上 1 条。照现在的看法，后面的话靠不住：古书的命例里，这样的十句里只对四句左右。往下有合得更多的看法，先换过去再看。');
+  const stuck = pastTrustOf({ total: 5, hits: 1 });
+  assert.deepEqual([stuck.status, stuck.tone, stuck.blocked, stuck.label, stuck.rate], ['unreadable', 'bad', true, '程序看不准这张盘', PAST_TRUST.stuck]);
+  assert.equal(stuck.text, '说清的 5 条往事只对上 1 条，换一种看法、换前后的时辰也好不了多少。这张盘程序看不准：古书的命例里，这样的十句里只对三句左右。下面说顺、说紧的话不要当真。');
+  assert.equal(stuck.short, '程序看不准这张盘，往事只对上 1/5，换看法也好不了多少');
+  assert.equal(mismatched.fact, '说清的 5 条往事只对上 1 条。照现在的看法，后面的话靠不住：古书的命例里，这样的十句里只对四句左右。');
+  assert.equal(stuck.fact, '说清的 5 条往事只对上 1 条，换一种看法、换前后的时辰也好不了多少。这张盘程序看不准：古书的命例里，这样的十句里只对三句左右。');
+  assert.match(pastTrustOf({ total: 5, hits: 1 }, { hours: false }).text, /，换一种看法也好不了多少。这张盘程序看不准/, '时辰不详的没有前后时辰可换，不说换过');
+  // 换过看法还是对不上的，照样拦住。
+  assert.equal(pastTrustOf({ total: 5, hits: 1 }, { fitted: true }).status, 'unreadable');
+  // 问不出往事的盘没有这一道。
+  assert.equal(pastTrustOf({ total: 5, hits: 5 }, { asked: false }), null);
+
+  assert.deepEqual([70, 76, 79, 88, 90, 93, 97].map(describeRate),
+    ['十句里约对七句', '十句里约对七八句', '十句里约对八句', '十句里约对九句', '十句里约对九句', '十句里对九句以上', '十句里对九句以上']);
   assert.match(pastAdviceOf(build(1990, 5, 20, undefined, 'male', { timeMode: 'unknown' }).chart), /^时辰不详/);
   assert.match(pastAdviceOf(build(1990, 5, 20, undefined, 'male', { timeMode: 'exact', clockHour: 8, clockMinute: 0 }).chart), /^出生地没有填/);
   assert.match(pastAdviceOf(build(1990, 5, 20, 6).chart), /^最常见的是出生时间不准/);
+});
+
+test('只凭存着的条数也分得出这四种：档案页、首页卡片不用排盘', () => {
+  assert.equal(PAST_MIN, 3);
+  assert.deepEqual([[2, 2], [3, 2], [4, 2], [5, 2], [3, 0]].map(([total, hits]) => pastStandingOf({ total, hits })), ['few', 'matched', 'tie', 'below', 'below']);
+  const record = (pastCheck) => ({ pastCheck });
+  assert.equal(describePastStanding(record(undefined)), null);
+  assert.deepEqual(describePastStanding(record({ total: 2, hits: 2, mainHits: 2 })), { standing: 'few', tone: 'neutral', text: '往事只说清 2 条，还看不出准不准' });
+  assert.deepEqual(describePastStanding(record({ total: 5, hits: 4, mainHits: 4 })), { standing: 'matched', tone: 'good', text: '往事对上 4/5' });
+  assert.deepEqual(describePastStanding(record({ total: 5, hits: 5, mainHits: 0, reading: 'alt' })), { standing: 'matched', tone: 'good', text: '换过看法，往事对上 5/5' });
+  assert.deepEqual(describePastStanding(record({ total: 4, hits: 2, mainHits: 2 })), { standing: 'tie', tone: 'mixed', text: '往事对上 2/4，一半对一半' });
+  assert.deepEqual(describePastStanding(record({ total: 5, hits: 1, mainHits: 1 })), { standing: 'below', tone: 'bad', text: '往事只对上 1/5，现在的看法靠不住' });
+});
+
+test('同一张盘上：照程序的话答是对上，反着答是对不上；有合得更多的看法就提，换过去以后是换过看法对上', () => {
+  const sample = build(1962, 6, 12, 3);
+  const { chart, strength, special, readings } = sample;
+  const trustOf = (reading, answers) => {
+    const suggestions = suggestPast({ chart, strength, special, reading, answers, now: NOW });
+    return pastTrustOf(tallyPast(chart, readings[reading], answers), { fitted: reading === 'alt', canSwitch: suggestions.length > 0, special: readings[reading].source === 'special' });
+  };
+  assert.equal(trustOf('main', answersBy(sample, 'main')).status, 'matched');
+  assert.equal(trustOf('main', answersBy(sample, 'alt')).status, 'mismatched');
+  assert.equal(trustOf('alt', answersBy(sample, 'alt')).status, 'fitted');
+  assert.equal(trustOf('alt', answersBy(sample, 'main')).status, 'mismatched');
+  // 两种看法、前后两个时辰都合不上的答法：一条顺一条紧地反着答，谁也过不了半。
+  const mixedUp = Object.fromEntries(sample.items.map(({ key }, index) => {
+    const tones = ['main', 'alt'].map((reading) => describePastItem(chart, readings[reading], key).tone);
+    return [key, index % 2 ? tones[0] : tones[1]];
+  }));
+  const tally = tallyPast(chart, readings.main, mixedUp);
+  assert.deepEqual(tally, { total: 5, hits: 2 });
+  assert.deepEqual(suggestPast({ chart, strength, special, answers: mixedUp, now: NOW }), []);
+  assert.equal(trustOf('main', mixedUp).status, 'unreadable');
 });
 
 test('说过的都留着：过了年、换了时辰的盘上，照样列出来', () => {
@@ -210,8 +294,12 @@ test('导出给 AI 的几行：本人怎么说、程序怎么说，说不清的�
   const lines = describePastLines(sample.chart, sample.readings, { answers: { ...answers, [last]: 'unsure' }, reading: 'main' });
   assert.equal(lines.length, 5);
   assert.match(lines[0], /^- \d{4}—\d{4} 年（..运那十年，虚岁 \d+–\d+）：本人说[顺紧]，程序说[顺紧]，对不上$/);
-  assert.match(lines[4], /^- 说清 4 条，对上 0 条。程序的旺衰、喜忌若与往事不合，请以往事为准，先复核旺衰与出生时辰。$/);
-  assert.match(describePastLines(sample.chart, sample.readings, { answers, reading: 'alt' }).at(-1), /运限喜忌已照对过往事后换的看法：当金强来看。$/);
+  assert.equal(lines[4], `- 说清 4 条，对上 0 条。对上的不到一半：古书命例里，这样的盘程序断运只有约 ${PAST_TRUST.below}% 与原书相同。下文程序标的喜忌、顺紧请勿采信，以往事为准，先复核旺衰、取用与出生时辰。`);
+  const fittedLine = describePastLines(sample.chart, sample.readings, { answers, reading: 'alt' }).at(-1);
+  assert.match(fittedLine, /^- 说清 5 条，对上 5 条。对上过半：/);
+  assert.match(fittedLine, /运限喜忌已照对过往事后换的看法：当金强来看。$/);
+  const [first, second] = Object.keys(answers);
+  assert.match(describePastLines(sample.chart, sample.readings, { answers: { [first]: answers[first], [second]: answers[second] }, reading: 'main' }).at(-1), /^- 说清 2 条，对上 0 条。条数少，不足为凭；/);
   assert.deepEqual(describePastLines(sample.chart, sample.readings, null), []);
 });
 
@@ -227,4 +315,47 @@ test('页面上写的数字和拿古书命例试出来的一致，三种情形�
     assert.deepEqual({ before: agreementOf(before), after: agreementOf(after) }, PAST_EVIDENCE[key], key);
     assert.ok(after.same > before.same && after.reversed < before.reversed, key);
   }
+});
+
+test('往事对得怎样、后面的话说对几成：页面上写的数和拿古书命例数出来的一致，高低的次序也对', () => {
+  const entries = loadDataFiles().cases
+    .filter(({ doc }) => doc?.module === 'bazi')
+    .flatMap(({ doc }) => doc.entries ?? [])
+    .filter((entry) => entry?.expected?.yun && Array.isArray(entry.pillars) && !/自检/.test(entry.notes ?? ''));
+  const result = evaluatePastTrust(entries);
+  assert.deepEqual({ cases: result.cases, tests: result.tests }, { cases: PAST_TRUST.cases, tests: PAST_TRUST.tests });
+  assert.deepEqual({
+    all: agreementOf(result.matched), special: agreementOf(result.bySource.special), fuyi: agreementOf(result.bySource.fuyi),
+  }, { ...PAST_TRUST.matched });
+  assert.equal(agreementOf(result.tie), PAST_TRUST.tie);
+  assert.equal(agreementOf(result.mismatched), PAST_TRUST.below);
+  assert.deepEqual({ tests: result.switched.tests, before: agreementOf(result.switched.before), after: agreementOf(result.switched.after) }, { ...PAST_TRUST.switched });
+  assert.equal(agreementOf(result.stuck), PAST_TRUST.stuck);
+  // 页面上的话靠的是这个次序：对上的最准，一半的差一截，对不上的不到一半；换过去比不换强，换什么都合不上的最差。
+  assert.ok(PAST_TRUST.matched.fuyi > PAST_TRUST.tie && PAST_TRUST.tie > PAST_TRUST.below && PAST_TRUST.below < 50);
+  assert.ok(PAST_TRUST.switched.after > PAST_TRUST.switched.before + 20 && PAST_TRUST.stuck < PAST_TRUST.below);
+  // 要说清三条才下结论；三条以上的命例少，次序一样。
+  const strict = evaluatePastTrust(entries, { minPast: PAST_MIN });
+  assert.ok(agreementOf(strict.bySource.fuyi) >= 70 && agreementOf(strict.bySource.special) >= 90 && agreementOf(strict.mismatched) < 40);
+});
+
+test('按盘数：按扶抑论、书上断了两步以上的盘，六张里约有一张从根上看反；这些盘十句只对一两句，其余的十句对八九句', () => {
+  const entries = loadDataFiles().cases
+    .filter(({ doc }) => doc?.module === 'bazi')
+    .flatMap(({ doc }) => doc.entries ?? [])
+    .filter((entry) => entry?.expected && Array.isArray(entry.pillars) && !/自检/.test(entry.notes ?? ''));
+  const { fuyi, special, alt, byBand } = evaluateReversedCharts(entries);
+  assert.equal(fuyi.clean.charts + fuyi.mixed.charts + fuyi.upsideDown.charts + fuyi.silent.charts, fuyi.all.charts);
+  // 只断了一步的盘说不上「从根上」，另数；断了两步以上的里头占六分之一上下。
+  const several = (slot) => slot.charts - slot.single;
+  const share = several(fuyi.upsideDown) / (several(fuyi.clean) + several(fuyi.mixed) + several(fuyi.upsideDown));
+  assert.ok(share > 0.12 && share < 0.24, `看反的占 ${Math.round(share * 100)}%`);
+  assert.ok(agreementOf(fuyi.upsideDown) < 25, '看反了的盘');
+  const rest = { same: fuyi.all.same - fuyi.upsideDown.same, reversed: fuyi.all.reversed - fuyi.upsideDown.reversed };
+  assert.ok(agreementOf(rest) >= 85, '其余的盘');
+  assert.ok(agreementOf(special.all) >= 90, '按特殊格局论的盘');
+  // 换成反过来的看法，过半的盘能拉回来。
+  assert.ok(alt.fixed * 2 > fuyi.upsideDown.charts && agreementOf(alt) > 55);
+  // 光看旺衰档认不出是哪一张：盘数够的每一档里都有看反的。
+  Object.entries(byBand).filter(([, slot]) => slot.charts >= 14).forEach(([band, slot]) => assert.ok(slot.upsideDown > 0, band));
 });

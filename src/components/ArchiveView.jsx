@@ -21,7 +21,7 @@ import { archiveManager } from '../utils/archiveManager';
 import { parseClockTime, recordToBaziForm } from '../utils/baziRecord';
 import { AUTO_GROUP, AUTO_GROUP_LABEL, AUTO_RECORD_LIMIT, clearAutoRecords, isAutoArchiveEnabled, isAutoRecord, setAutoArchiveEnabled } from '../utils/autoArchive';
 import { describeLiuYaoRecord, isLiuYaoRecord } from '../utils/liuyaoRecord';
-import { pastCountsOf } from '../utils/pastRecord';
+import { describePastStanding, pastCountsOf } from '../utils/pastRecord';
 import { track } from '../utils/analytics';
 import { isNativeShell } from '../utils/nativeShell';
 
@@ -141,16 +141,18 @@ const prepareImportedRecord = (record) => {
     };
 };
 
-// 列表里每条记录的说明文字：命盘记录显示生辰，六爻卦例显示本卦变卦与起卦时间。
+// 往事对得怎样那一小段的颜色：对上的绿，一半的黄，对不上的红。
+const PAST_TONE_CLASS = { good: 'font-bold text-[#245a52]', mixed: 'font-bold text-[#7f4b12]', bad: 'font-bold text-[#8f3027]', neutral: '' };
+
+// 列表里每条记录的说明文字：命盘记录显示生辰，六爻卦例显示本卦变卦与起卦时间。八字对过往事的，末尾带一段对得怎样（{ text, tone }）。
 const getRecordSummaryParts = (record) => {
     if (record?.type === 'liuyao') {
         const summary = describeLiuYaoRecord(record);
         return [getRecordType(record), summary.topicText, summary.hexagramText, summary.castText, summary.dayText, summary.methodText].filter(Boolean);
     }
-    const past = pastCountsOf(record);
     return [
         getRecordType(record), getGenderLabel(record), `${getCalendarLabel(record)} ${getRecordDate(record)}`, getRecordTime(record), getAutoRecordedAt(record),
-        past ? `往事对上 ${past.hits}/${past.total}` : '',
+        describePastStanding(record),
     ].filter(Boolean);
 };
 
@@ -239,7 +241,7 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
             const searchableText = [
                 toDisplayText(record?.name),
                 toDisplayText(record?.note),
-                ...getRecordSummaryParts(record),
+                ...getRecordSummaryParts(record).map((part) => (typeof part === 'string' ? part : part.text)),
                 getGroupMeta(getGroupId(record)).label,
             ].filter(Boolean).join(' ').toLocaleLowerCase('zh-CN');
             return matchesGroup && (!query || searchableText.includes(query));
@@ -599,7 +601,9 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
                                                                         </span>
                                                                         <span className="mt-1 block text-[11px] leading-5 text-[#756d63] sm:text-xs">
                                                                             {getRecordSummaryParts(record).map((part, index) => (
-                                                                                <React.Fragment key={index}>{index > 0 && ' · '}<span className="whitespace-nowrap">{part}</span></React.Fragment>
+                                                                                <React.Fragment key={index}>{index > 0 && ' · '}{typeof part === 'string'
+                                                                                    ? <span className="whitespace-nowrap">{part}</span>
+                                                                                    : <span className={`whitespace-nowrap ${PAST_TONE_CLASS[part.tone] ?? ''}`} data-testid="archive-past-standing" data-standing={part.standing}>{part.text}</span>}</React.Fragment>
                                                                             ))}
                                                                         </span>
                                                                         {recordNote && <span className="mt-1 block truncate text-[11px] text-[#8c8174]">备注：{recordNote}</span>}

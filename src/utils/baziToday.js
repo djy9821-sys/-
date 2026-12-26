@@ -59,7 +59,8 @@ export const buildBaziToday = (chart, now = new Date(), { reading = 'main' } = {
 
   const strength = analyzeStrength(chart);
   // 喜忌与结果页的运限同一依据：认出疑似从、化、专旺的按此格论；对过往事换了看法的，照换过的。
-  const favorBasis = favorBasisFor(chart, strength, judgeBaziPattern(chart, strength).special, reading);
+  const { special } = judgeBaziPattern(chart, strength);
+  const favorBasis = favorBasisFor(chart, strength, special, reading);
   const dayTone = {
     gan: elementToneOf(GAN_WUXING[liuRi.gan], favorBasis),
     zhi: elementToneOf(ZHI_WUXING[liuRi.zhi], favorBasis),
@@ -78,6 +79,7 @@ export const buildBaziToday = (chart, now = new Date(), { reading = 'main' } = {
     liuShiList,
     relations,
     strength,
+    special,
     dayTone,
   };
 };
