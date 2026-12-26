@@ -275,6 +275,8 @@ export default function App() {
   const [view, setView] = useState(initialViewFromLocation); // 'home', 'input', 'chart', 'liuyao', 'archive', 'videos', 'bazi', 'about', 'jiuxing', 'cangjing'
   // 从档案打开的八字命例；从首页或底部导航进入八字时为空。
   const [baziRecord, setBaziRecord] = useState(() => baziRecordFromHash(globalThis.location?.hash));
+  // 打开八字盘时直接翻到哪一节：'past' 是「先对一对过去」（对账本、首页点「去对一对」），平常是空的。
+  const [baziStartAt, setBaziStartAt] = useState('');
   // 带参数的紫微链接：先记下来，等组件挂好后再加载排盘库出盘（见下方 effect）。
   const pendingZiweiLinkRef = React.useRef(ziweiRecordFromHash(globalThis.location?.hash));
   // 从档案打开的六爻卦例，以及旧地址 #/money、#/bagua 预选的起卦方式。
@@ -524,6 +526,7 @@ export default function App() {
       const linkedZiwei = ziweiRecordFromHash(window.location.hash);
       setIsMoreOpen(false);
       if (legacyMethod) setLiuyaoMethod(legacyMethod);
+      setBaziStartAt('');
       if (linkedBazi) setBaziRecord(linkedBazi);
       if (linkedZiwei) pendingZiweiLinkRef.current = linkedZiwei;
       if (next === 'cangjing') setCangjingQuery(cangjingQueryFromHash(window.location.hash));
@@ -786,9 +789,10 @@ export default function App() {
     setIsSaveModalOpen(true);
   };
 
-  const handleLoadRecord = async (record) => {
+  const handleLoadRecord = async (record, { focus = '' } = {}) => {
     track('archive_open', { record_type: record.type });
     if (record.type === 'bazi') {
+      setBaziStartAt(focus);
       setBaziRecord(record);
       setView('bazi');
       return;
@@ -1001,8 +1005,9 @@ export default function App() {
     ?? null;
   const homeBaziRecord = homeBazi?.record ?? null;
   // 「看今日详情」进八字页：来源是紫微档案时也按八字打开（八字页能直接读紫微档案的生辰）。
-  const openBaziToday = (record) => {
+  const openBaziToday = (record, { focus = '' } = {}) => {
     track('archive_open', { record_type: record.type, opened_as: 'bazi' });
+    setBaziStartAt(focus);
     setBaziRecord(record);
     setView('bazi');
   };
@@ -1819,6 +1824,7 @@ export default function App() {
             <BaziDivination
               key={baziRecord?.id ?? 'new'}
               initialRecord={baziRecord}
+              startAt={baziStartAt}
               onBack={() => { setBaziRecord(null); setView('home'); }}
               onOpenArchive={() => { setBaziRecord(null); setView('archive'); }}
             />
