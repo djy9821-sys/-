@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { captureClipboard, hashOf, lastCopiedText, skipWelcomeCover } from './helpers.js';
+import { captureClipboard, hashOf, lastCopiedText, preferDetailedBazi, skipWelcomeCover } from './helpers.js';
 
 // 1990-05-20 午时 男：庚午 辛巳 乙酉 壬午，日主乙木。
 const LINK = '/#/bazi?cal=s&d=1990-5-20&g=m&h=6&n=%E6%B5%8B%E8%AF%95';
 
 test.beforeEach(async ({ page }) => {
   await skipWelcomeCover(page);
+  await preferDetailedBazi(page);
   await captureClipboard(page);
 });
 
@@ -95,6 +96,20 @@ test('带生辰参数的链接打开即出盘', async ({ page }) => {
   await expect(hit).toContainText('例：');
   await glossary.getByRole('searchbox', { name: '搜索术语' }).fill('不存在的词');
   await expect(glossary).toContainText('没有找到包含「不存在的词」的术语');
+});
+
+test('打开细盘停在页首：大运时间轴自己左右滚到当前这一步，不把整页拉下去', async ({ page }) => {
+  await page.goto(LINK);
+  const result = page.getByRole('region', { name: '八字排盘结果' });
+  await expect(result).toBeVisible();
+  const timeline = result.getByLabel('大运时间轴');
+  // 时间轴里当前这一步居中（滚动有动画，等它停下）。
+  await expect.poll(() => timeline.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const current = node.querySelector('[aria-pressed="true"]').getBoundingClientRect();
+    return current.left >= box.left && current.right <= box.right;
+  })).toBe(true);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 test('疑似从格：格局一节给出按此格论的喜忌，旺衰一节提示另见格局', async ({ page }) => {
