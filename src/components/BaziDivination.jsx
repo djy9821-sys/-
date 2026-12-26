@@ -63,7 +63,7 @@ import { getShensha, SHENSHA_ORDER, SHENSHA_SOURCES } from '../utils/baziShensha
 import { cite } from '../data/classics';
 import { analyzeStrength, favorConfidenceOf } from '../utils/baziStrength';
 import { describeReading, favorBasisFor } from '../utils/baziReading';
-import { buildPastItems, describePastItem, pastRecordWith } from '../utils/baziPastCheck';
+import { buildPastItems, describePastItem, pastAdviceOf, pastRecordWith, pastTrustOf, suggestPast, tallyPast } from '../utils/baziPastCheck';
 import { pastRecordOf } from '../utils/pastRecord';
 import { judgeBaziPattern } from '../utils/baziPattern';
 import { describeQuYun } from '../utils/baziQuYun';
@@ -205,6 +205,25 @@ const strongestNatalMark = (natalItems, key, label, item) => {
         .filter(({ scope, tone }) => scope !== 'gan' && tone !== 'break');
     if (!relations.length) return null;
     return { tone: relations[0].tone, title: relations[0].title, tones: [...new Set(relations.map(({ tone }) => tone))] };
+};
+
+/**
+ * 往事对得怎样，就是这张盘的把握：对上几条（tally）、有没有合得更多的看法（suggestions）、现在的话信得过几成（trust，见 baziPastCheck.js 的 pastTrustOf）。
+ * 看不准的盘，顺带说先去核什么（advice，多半是出生时间）。
+ */
+const pastStateFor = ({ chart, strength, special, favorBasis, reading, trial, answers, now }) => {
+    const tally = tallyPast(chart, favorBasis, answers);
+    const suggestions = suggestPast({ chart, strength, special, reading, answers, now });
+    const base = favorConfidenceOf(favorBasis)?.rate;
+    const trust = pastTrustOf(tally, {
+        fitted: trial || reading === 'alt',
+        trial,
+        canSwitch: suggestions.length > 0,
+        special: favorBasis.source === 'special',
+        hours: !chart.timeUnknown,
+        base: base ? Math.round(base * 100) : null,
+    });
+    return { tally, suggestions, trust: { ...trust, advice: trust.status === 'unreadable' ? pastAdviceOf(chart) : '' } };
 };
 
 export default function BaziDivination({ onBack, onOpenArchive, initialRecord = null }) {
@@ -496,6 +515,18 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         [baziResult, readings, pastCheck],
     );
     const favorBasis = readings?.[reading] ?? null;
+    // 往事对得怎样，就是这张盘的把握（见上面的 pastStateFor）。问不出往事的盘（年纪太小、近年都平）没有这一道。
+    const pastArgs = { chart: baziResult, strength, special: patternJudge?.special ?? null, favorBasis, reading, trial: Boolean(hourTrial), now: chartAsOf };
+    const pastState = useMemo(() => {
+        if (!baziResult || !strength || !favorBasis || !readings?.main || pastItems.length === 0) return null;
+        try {
+            return pastStateFor({ chart: baziResult, strength, special: patternJudge?.special ?? null, favorBasis, reading, trial: Boolean(hourTrial), now: chartAsOf, answers: pastCheck.answers });
+        } catch (error) {
+            console.error('往事核对失败:', error);
+            return null;
+        }
+    }, [baziResult, strength, favorBasis, readings, pastItems, pastCheck, patternJudge, reading, chartAsOf, hourTrial]);
+    const pastTrust = pastState?.trust ?? null;
     // 六亲与运限同一种看法：换过看法的，身旺身弱、喜忌都照换过的。
     const liuqinStrength = reading === 'alt' ? favorBasis : strength;
     const liuqinSpecial = reading === 'alt' ? null : patternJudge?.special ?? null;
@@ -807,6 +838,12 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                 const matched = describePastItem(baziResult, readings.main, item.key)?.tone === answer;
                 track(matched ? 'bazi_past_hit' : 'bazi_past_miss', { kind: item.kind, basis: readings.main.source, time_mode: timeMode });
             });
+            // 对下来算哪一种（对上、一半、对不上、看不准）也记一下，只记这一个词。
+            try {
+                track('bazi_past_trust', { status: pastStateFor({ ...pastArgs, answers }).trust.status, basis: readings.main.source, time_mode: timeMode });
+            } catch (error) {
+                console.error('往事核对失败:', error);
+            }
         }
         writePast({ answers, counted: pastCheck.counted || done });
     };
@@ -922,19 +959,21 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         try {
             const canvas = document.createElement('canvas');
             const pixelRatio = window.devicePixelRatio || 1;
-            const kind = showPlain ? 'plain' : 'chart';
+            // 往事对不上的盘，白话长图只印四柱和一句实话（held）。
+            const kind = showPlain ? (pastTrust?.blocked ? 'held' : 'plain') : 'chart';
             if (showPlain) {
                 renderPlainShareCard(canvas, buildPlainShareModel(plainSummary, {
                     personName,
                     gender,
                     birthLine: plainBirthLine,
                     note: boundaryNoteOf(timeInfo?.boundary, baziResult.pillars[2].ganZhi),
+                    trust: pastTrust,
                     today: chartAsOf,
                 }), { pixelRatio });
             } else {
                 renderBaziShareCard(canvas, buildShareCardModel(baziResult, {
-                    // 喜忌与页面上说的同一份：认出特殊格局的按此格，对过往事换了看法的按换过的。
-                    strength: favorBasis ?? strength,
+                    // 喜忌与页面上说的同一份：认出特殊格局的按此格，对过往事换了看法的按换过的；往事对不上的盘，旺衰喜忌靠不住，不印。
+                    strength: pastTrust?.blocked ? null : favorBasis ?? strength,
                     pattern: patternJudge,
                     personName,
                     daYun: currentDaYun?.isXiaoYun ? currentLiuNian?.xiaoYun ?? null : currentDaYun,
@@ -1434,6 +1473,14 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                         </div>
                                     </div>
 
+                                    {pastTrust?.blocked && !showPlain && (
+                                        <div className="mx-3 mt-3 rounded-xl border border-[#a33b30]/50 bg-[#a33b30]/[0.07] px-3 py-2.5 text-sm font-bold leading-6 text-[#8f3027] sm:mx-6" role="status" data-testid="bazi-trust-warning">
+                                            <p>
+                                                {pastTrust.label}：{pastTrust.claim}。下面大运、流年的喜忌先不要信。
+                                                <button type="button" onClick={() => chooseResultMode('plain')} className="ml-1 inline-flex min-h-11 items-center font-bold text-[#2d6b62] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] print:hidden">回白话页对过去</button>
+                                            </p>
+                                        </div>
+                                    )}
                                     {(hourTrial || reading === 'alt') && (
                                         <div className="mx-3 mt-3 rounded-xl border border-[#b06a1f]/45 bg-[#b06a1f]/[0.08] px-3 py-2.5 text-sm leading-6 text-[#5c3a10] sm:mx-6" role="status" data-testid="bazi-reading-banner">
                                             {hourTrial && (
@@ -1455,18 +1502,17 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                             summary={plainSummary}
                                             birthLine={plainBirthLine}
                                             boundaryNotice={timeInfo?.boundary ? <BoundaryNotice boundary={timeInfo.boundary} currentDayGanZhi={baziResult.pillars[2].ganZhi} tone="paper" /> : null}
-                                            pastCheck={pastItems.length > 0 ? (
+                                            trust={pastTrust}
+                                            pastCheck={pastState ? (
                                                 <BaziPastCheck
                                                     items={pastItems}
                                                     chart={baziResult}
-                                                    strength={strength}
-                                                    special={patternJudge?.special ?? null}
                                                     readings={readings}
                                                     reading={reading}
                                                     answers={pastCheck.answers}
+                                                    suggestions={pastState.suggestions}
+                                                    trust={pastState.trust}
                                                     saved={Boolean(archivedChart)}
-                                                    trial={Boolean(hourTrial)}
-                                                    now={chartAsOf}
                                                     onAnswer={answerPast}
                                                     onReset={() => writePast({ answers: {}, reading: 'main' })}
                                                     onReading={choosePastReading}
@@ -1738,6 +1784,9 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                     <span className="mx-1 inline-block size-2 rounded-sm bg-[#b9ad98] align-middle" aria-hidden="true" />平；地支与原局凑齐三会方、三合局的，按局的五行论。流年右上角的圆点同理。大运地支逢未作火论（南方燥土），癸丑作水、甲辰作木（任注「癸丑北方湿土，亦作水论」「癸卯甲辰东方木地」），流年不论。运以地支为重：运干是喜、运支是忌又克运干的（截脚，任注「支不载干，则十年皆否」），右上角标<span className="mx-0.5 font-bold text-[#a33b30]">截</span>，整步运按忌论；运干喜而生运支之忌的（喜神泄气、忌神得生，任注「金不通根，木得长生」）标<span className="mx-0.5 font-bold text-[#a33b30]">泄</span>，也按忌论；运干喜而克住运支之忌的（任注「辛卯庚寅盖头，逢金不能生火坏印」）标<span className="mx-0.5 font-bold text-[#2d6b62]">盖</span>，按喜论。
                                                     {favorBasis?.source === 'special' && (
                                                         <span className="block text-[#7f4b12]" data-testid="bazi-favor-basis">此盘{favorBasis.specialName}，大运流年与择日的喜忌按此格论（顺其气势为吉）；若不成格，以「五行与旺衰」一节的扶抑喜忌为准。</span>
+                                                    )}
+                                                    {pastTrust && pastTrust.status !== 'unchecked' && (
+                                                        <span className={`block font-bold ${pastTrust.blocked ? 'text-[#8f3027]' : pastTrust.tone === 'mixed' ? 'text-[#7f4b12]' : 'text-[#245a52]'}`} data-testid="bazi-favor-trust">对过往事：{pastTrust.short}。</span>
                                                     )}
                                                     {favorBasis && (
                                                         <span className="block font-medium text-[#6b6156]" data-testid="bazi-favor-confidence">{favorConfidenceOf(favorBasis).text}</span>
