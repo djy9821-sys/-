@@ -348,11 +348,14 @@ export const determinePattern = (chart, summary = null) => {
  *   日主坐下本气是印的，印生身，也不作真化（「日元柔弱，以印为夫，清而得用」）。
  * - 从格（「衰极者似X」）：地支无比劫之根，印气至多一点中气、余气（不见本气，得令加得地不过 0.25 分）；天干帮身的只有无根比劫、
  *   至多两个（「天干三透甲乙，而地支不载……格成从杀」），或只有一个无根之印而财星占到三成、足以坏印。
- *   天干比劫三透、印比各一的，任注仍取印比，不作从论。旧的比例条件（同党不到两成、无根、无印透）也算。
+ *   印比各一、同浮在天干的，还要地支差不多都是财杀（三支以上）才从（「地支皆逢财杀。金太衰者，似土也」「月干乙木凋枯无根，官星坐财，
+ *   伤逢财化，以成金水之势」）；地支一半是食伤的，《子平真诠》「财太重而带印……运喜助印」，不从。天干比劫三透的，任注仍取印比，不作从论。
+ *   旧的比例条件（同党不到两成、无根、无印透）也算。
  *   另一条看地支：四支本气（三合、三会齐全的按局论，「支全火局」「支全寅卯辰，东方一气」「未土又会木局」）
  *   都是食伤财官，日主在局外没有得力之根（本气、禄、寅申巳亥中的长生），微根（辰戌丑未所藏的余气、墓库，
  *   寅申巳亥的余气）至多一处且不在日支（「天干木火，全赖未中一点微根」，日主坐库仍能盘根），四支一气的不拘微根；
- *   天干帮身至多两个（有印则只能是这一个，还要财星透出克印或财占三成），也作从论（「四柱皆财，其势必从」）；
+ *   天干帮身至多两个（有印则只能是这一个，还要财星透出克印或财占三成；四支一气的，一个无根之印也拦不住——「天干金水无根，反激火之烈，
+ *   只可顺火之气也」），也作从论（「四柱皆财，其势必从」）；
  *   四支一气都是官杀而天干比劫全无根的，三透也从（子平真诠李侍郎「乙酉、乙酉、乙酉、甲申」从杀；财、食伤一气的三透不从）。
  *   从哪一神：食伤、财、官杀里占得最多的一方到三成五为从儿、从财、从杀，否则为从势。
  *   官杀独旺而月令本气是食伤的不作从杀：当令的食伤制杀（任注「两杀并透，支会杀局，喜其辰土当令制杀，辰中木有余气而生身」，
@@ -444,10 +447,16 @@ export const detectSpecialPattern = (chart, strength, summary) => {
   const scored = Boolean(score) && !score.hourEstimate;
   const rooted = scored ? score.ling + score.di : null;
   const onlyFaintRoots = scored && !score.roots.some((root) => root.position === '本气');
+  // 四支本气里是财、是官杀的有几支。
+  const caiShaZhis = pillars.filter((pillar) => ['财', '官杀'].includes(strength.roles[GAN_WUXING[pillar.hiddenGanDetails?.[0]?.gan]])).length;
   const congByScore = onlyFaintRoots && !hasRoot && rooted <= 0.25 && (
     (!yinStems.length && supportStems.length <= 2)
     // 天干一个无根之印，要财星占到三成、足以坏印，才作从论（任注「金衰极者似木」一造，己土虚浮，四面财杀）。
     || (supportStems.length === 1 && yinStems.length === 1 && roleShare['财'] >= 30)
+    // 一印一比同浮在天干的，还要地支差不多都是财杀（三支以上）：「地支皆逢财杀。金太衰者，似土也」（己卯 庚午 辛卯 甲午，
+    // 丁卯运「木火并旺，如枯苗得雨」）、「月干乙木凋枯无根，官星坐财，伤逢财化，以成金水之势」（癸酉 乙丑 丙申 丙申，辛酉、庚申运「去印生官」）。
+    // 地支一半是食伤的不从：《子平真诠》「财太重而带印……两不相碍」（丁酉 己酉 戊子 壬子），「其财多而带印者，运喜助印」。
+    || (supportStems.length === 2 && yinStems.length === 1 && roleShare['财'] >= 30 && caiShaZhis >= 3)
   );
   const congByRatio = strength.ratio < 0.2 && !hasRoot && !yinThrough;
   // 看地支：会局后的四支本气都是异党，日主在局外没有得力之根（本气、禄，寅申巳亥中的长生），
@@ -520,9 +529,11 @@ export const detectSpecialPattern = (chart, strength, summary) => {
     && (supportStems.length <= 2 || (yiQi && strength.roles[yiQiElement] === '官杀' && supportStems.length === 3
       && !yinStems.length && supportStems.every((stem) => !rootedGan(stem.gan))))
     // 天干有印的，只能是这一个帮身之干，还要财星占到三成、足以坏印，或财星透出克这个无根之印
-    // （「时干丁火，被年上癸水克去」；印在局外地支有根的，如寅中戊土，透财也克不去）；印比各一的，任注仍取印比。
+    // （「时干丁火，被年上癸水克去」；印在局外地支有根的，如寅中戊土，透财也克不去）；四支一气的，一个无根之印拦不住，也从
+    // （「天干金水无根，反激火之烈，只可顺火之气也」癸未 丁巳 甲午 庚午）。印比各一而地支又会局的，仍取印比。
     && (!yinStems.length || (supportStems.length === 1 && (roleShare['财'] >= 30
-      || (summary.transparentRole('财').length > 0 && !yinRootedOutside(yinStems[0].gan)))));
+      || (summary.transparentRole('财').length > 0 && !yinRootedOutside(yinStems[0].gan))
+      || (yiQi && !rootedGan(yinStems[0].gan)))));
   if (congByRatio || congByScore || congByBranches) {
     const outer = ['财', '官杀', '食伤'].sort((a, b) => roleShare[b] - roleShare[a]);
     const dominant = outer[0];
@@ -778,12 +789,12 @@ export const judgeBaziPattern = (chart, strength) => {
   if (chengBai) points.push(`成败（${chengBai.source}）：${pattern.name}${chengBai.verdict}。${chengBai.summary}`);
   if (special) {
     points.push(`${special.name}：${special.basis}${special.note}`);
-    if (special.godsText) points.push(`若按${special.name.replace(/^疑似/, '')}论：${special.godsText}（${special.godsBasis}）。这与旺衰一节按扶抑取的喜忌不同，${special.caveat ?? '真从、真化才用这一套'}。`);
+    if (special.godsText) points.push(`若按${special.name.replace(/^疑似/, '')}论：${special.godsText}（${special.godsBasis}）。${strength.shunJu ? '这与旺衰一节顺局的取用大体相合' : '这与旺衰一节按扶抑取的喜忌不同'}，${special.caveat ?? '真从、真化才用这一套'}。`);
   }
   points.push(`十神力量：${ROLES.map((role) => `${role}${Math.round(roleShare[role])}%`).join(' ')}${absent.length ? `；${absent.map((item) => item.text).join('、')}` : ''}`);
   traits.forEach((item) => points.push(`${item.name}：${item.basis}${item.note}`));
   points.push(`${wuxingGap.text}。${wuxingGap.hint}`);
   if (timeUnknown) points.push('出生时辰不详，以上按年月日三柱判断，时柱相关的格局与十神未计。');
 
-  return { pattern, chengBai, special, traits, absent, wuxingGap, roleShare, timeUnknown, points };
+  return { pattern, chengBai, special, traits, absent, wuxingGap, roleShare, timeUnknown, points, ...(strength.shunJu ? { shunJu: true } : {}) };
 };

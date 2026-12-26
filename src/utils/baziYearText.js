@@ -118,10 +118,10 @@ const CONTROLS = { 木: '土', 火: '金', 土: '水', 金: '木', 水: '火' };
 const GAN_HE = Object.freeze({ 甲己: '土', 乙庚: '金', 丙辛: '水', 丁壬: '木', 戊癸: '火' });
 const heOf = (a, b) => GAN_HE[`${a}${b}`] ?? GAN_HE[`${b}${a}`] ?? null;
 
-/** 这张盘按身旺还是身弱取用；认出从、化、专旺的另论。中和的看喜用之首是帮身的还是泄身的（调候的不算）。 */
+/** 这张盘按身旺还是身弱取用；认出从、化、专旺的，和按顺局取用的（不扶身也不抑身）另论。中和的看喜用之首是帮身的还是泄身的（调候的不算）。 */
 export const sideOf = (strength) => {
   if (!strength) return null;
-  if (strength.source === 'special') return 'special';
+  if (strength.source === 'special' || strength.shunJu) return 'special';
   // 「另一种看法」写明了按哪一边取用（见 baziReading.js）。
   if (strength.side) return strength.side;
   if (/弱/.test(strength.band ?? '')) return 'weak';
