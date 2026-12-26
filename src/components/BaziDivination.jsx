@@ -3,11 +3,13 @@
  * 计算由 baziChart 统一提供；页面采用紧凑、专业的命盘信息架构。
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ArrowLeft, BookA, BookOpen, Bot, Calendar, CalendarCheck, CalendarDays, Clock, Compass, FolderOpen, ImageDown, Link2, MapPin, Printer, Save, Scale, Share2, Sparkles, TrendingUp, User, Users } from 'lucide-react';
 import BaziLanding from './bazi/BaziLanding';
 import BaziDatePicker from './bazi/BaziDatePicker';
 import BaziFlowPanel, { RelationList } from './bazi/BaziFlowPanel';
 import BaziPatternPanel from './bazi/BaziPatternPanel';
+import BaziPlainSummary from './bazi/BaziPlainSummary';
 import BaziLiuqinPanel from './bazi/BaziLiuqinPanel';
 import BaziClassicsPanel from './bazi/BaziClassicsPanel';
 import BaziPromptExport from './bazi/BaziPromptExport';
@@ -16,6 +18,7 @@ import { baziContextOf, baziGlossarySeeds, baziLiuqinHits, matchEntries } from '
 import GlossaryPanel from './common/GlossaryPanel.jsx';
 import BaziShareCardModal from './bazi/BaziShareCardModal';
 import BaziStrengthPanel from './bazi/BaziStrengthPanel';
+import SourceList from './bazi/SourceList';
 import { BoundaryNotice, SectionHeading } from './bazi/BaziBits';
 import { PillarTable, ProfessionalComparisonTable } from './bazi/BaziTables';
 import {
@@ -38,10 +41,10 @@ import {
     getYearBoundaryInfo,
 } from '../utils/baziChart';
 import { archiveManager } from '../utils/archiveManager';
-import { findBirthPlace, formatUtcOffset, historicalTimezoneOf, isBeforeZoneRecord, NON_MAINLAND_PROVINCES, TIMEZONE_OPTIONS } from '../utils/birthPlaces';
+import { findBirthPlace, formatUtcOffset, historicalTimezoneOf, isBeforeZoneRecord, TIMEZONE_OPTIONS } from '../utils/birthPlaces';
+import { historicalZoneNote, isDstInTimezone, suggestsChinaDst } from '../utils/birthZone';
 import { ARCHIVE_GROUP_OPTIONS, baziFormSignature, buildBaziRecord, clearLastBaziRecord, parseClockTime, readLastBaziRecord, recordToBaziForm, saveLastBaziRecord } from '../utils/baziRecord';
 import { autoArchiveChart, removeAutoRecordOf, saveChartToArchive, seedAutoArchiveOnce } from '../utils/autoArchive';
-import { isChinaDst } from '../utils/trueSolarTime';
 import { CURRENT_PLACE_EVENT, readCurrentPlace, toLocalSolarNow } from '../utils/currentPlace';
 import { track } from '../utils/analytics';
 import CityPicker from './common/CityPicker';
@@ -70,7 +73,9 @@ const CHENG_BAI_CHIP = {
     败中有成: 'border-[#315f7d]/40 bg-[#315f7d]/[0.08] text-[#2b4f68]',
     default: 'border-[#cbbfac] text-[#5f574f]',
 };
-import { describeYearMarks, describeYearSummary, ganFavorText, getDaYunMarks, getLiuNianMarks, zhiFavorText } from '../utils/baziYearMarks';
+import { describeYearMarks, ganFavorText, getDaYunMarks, getLiuNianMarks, zhiFavorText } from '../utils/baziYearMarks';
+import { describeYearSummary } from '../utils/baziYearText';
+import { buildPlainSummary } from '../utils/baziPlainSummary';
 import { buildBaziShareUrl } from '../utils/baziLink';
 import { buildShareCardModel, renderBaziShareCard } from '../utils/baziShareCard';
 
@@ -92,6 +97,18 @@ const YEAR_SUMMARY_CLASS = {
     bad: 'border-[#a33b30]/40 bg-[#a33b30]/[0.07] text-[#8f3027]',
     mixed: 'border-[#b06a1f]/40 bg-[#b06a1f]/[0.08] text-[#7f4b12]',
     neutral: 'border-[#cbbfac] bg-[#fffaf0]/70 text-[#514941]',
+};
+
+// 结果页的三种看法：白话（默认）、基本命盘、专业细盘。
+const RESULT_MODES = [{ value: 'plain', label: '白话' }, { value: 'basic', label: '基本命盘' }, { value: 'professional', label: '专业细盘' }];
+const RESULT_MODE_KEY = 'bazi-result-mode';
+const readResultMode = () => {
+    try {
+        const saved = window.localStorage.getItem(RESULT_MODE_KEY);
+        return RESULT_MODES.some((item) => item.value === saved) ? saved : 'plain';
+    } catch {
+        return 'plain';
+    }
 };
 
 const copyText = async (text) => {
@@ -151,6 +168,9 @@ const formatStartSolar = (value) => value?.split(' ')[0]?.replaceAll('-', '.') ?
 // 日历、时辰上的小圆点只看地支（及整柱伏吟、反吟）与本命四柱的关系；
 // 天干关系与“破”在选中后的关系列表里完整列出，不占用圆点，避免满屏都是标记。
 const readLastChartForm = () => recordToBaziForm(readLastBaziRecord());
+
+/** 表单里「时区」这一格的底数：自动的是城市现在的时区（再按出生那年换），自己选定的照选的。 */
+const baseTimezoneOf = (form) => (form?.timezoneAuto ? findBirthPlace(form.placeProvince, form.placeCity)?.timezone : form?.timezone) ?? 8;
 const describeSavedForm = (form) => {
     if (!form) return '';
     const hour = form.timeMode === 'unknown'
@@ -213,10 +233,10 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     const [placeProvince, setPlaceProvince] = useState(prefill?.placeProvince ?? '');
     const [placeCity, setPlaceCity] = useState(prefill?.placeCity ?? '');
     const [longitude, setLongitude] = useState(prefill?.longitude ?? '');
-    const [timezone, setTimezone] = useState(prefill?.timezone ?? 8);
+    const [timezone, setTimezone] = useState(() => baseTimezoneOf(prefill));
     // 时区跟着城市走：选了带时区资料的城市，就按出生那一刻当地实际用的时区换算（如吉隆坡 1975 年是 UTC+7:30）。
-    // 带回已有的表单、或用户自己改过时区之后，以选定的为准。
-    const [timezoneAuto, setTimezoneAuto] = useState(!prefill);
+    // 用户自己改过时区之后，以选定的为准；带回已有的表单时，按当时是自动填的还是自己选定的来（见 birthZone.js）。
+    const [timezoneAuto, setTimezoneAuto] = useState(prefill ? Boolean(prefill.timezoneAuto) : true);
     const [applyTrueSolar, setApplyTrueSolar] = useState(prefill?.applyTrueSolar ?? true);
     // null 表示按出生日期自动判断是否处于夏令时。
     const [dstChoice, setDstChoice] = useState(prefill?.timeMode === 'exact' ? prefill.applyDst : null);
@@ -225,7 +245,8 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     const [saveGroup, setSaveGroup] = useState('self');
     const [saveNote, setSaveNote] = useState('');
     const [saveNotice, setSaveNotice] = useState(null);
-    const [resultMode, setResultMode] = useState('basic');
+    // 结果页先看哪一种：白话、基本命盘、专业细盘。手动切过的记在本机，下一张盘照样打开。
+    const [resultMode, setResultMode] = useState(readResultMode);
     const [professionalDetail, setProfessionalDetail] = useState(() => {
         try {
             return window.localStorage.getItem('bazi-professional-detail') === 'full' ? 'full' : 'compact';
@@ -281,6 +302,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     const historicalTimezone = useMemo(() => historicalTimezoneOf(birthPlace, clockMoment), [birthPlace, clockMoment]);
     const zoneRecordMissing = isBeforeZoneRecord(birthPlace, clockMoment);
     const effectiveTimezone = timezoneAuto && historicalTimezone !== null ? historicalTimezone : timezone;
+    const zoneNote = historicalZoneNote({ city: placeCity, place: birthPlace, clock: clockMoment, timezone: effectiveTimezone });
     const timezoneOptions = TIMEZONE_OPTIONS.some((option) => option.value === effectiveTimezone)
         ? TIMEZONE_OPTIONS
         : [...TIMEZONE_OPTIONS, { value: effectiveTimezone, label: formatUtcOffset(effectiveTimezone) }].sort((a, b) => a.value - b.value);
@@ -314,12 +336,13 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     }), [calendarType, birthYear, activeMonth, activeDay, gender, daySect, yearBoundary, exactMode, unknownMode, clock, longitudeInvalid, longitudeValue, effectiveTimezone, placeName, applyTrueSolar, dstChoice, birthHour]);
 
     // 只对按北京时间记录的大陆出生时间自动判断 1986–1991 年夏令时。
-    const dstSuggested = useMemo(() => {
-        if (!exactMode || !clock || effectiveTimezone !== 8 || NON_MAINLAND_PROVINCES.has(placeProvince)) return false;
-        const date = getClockSolarDate(calendarType, birthYear, activeMonth, activeDay);
-        return date ? isChinaDst({ ...date, hour: clock.hour, minute: clock.minute }) : false;
-    }, [exactMode, clock, effectiveTimezone, placeProvince, calendarType, birthYear, activeMonth, activeDay]);
-    const applyDst = dstChoice ?? dstSuggested;
+    const dstSuggested = useMemo(
+        () => suggestsChinaDst({ province: placeProvince, timezone: effectiveTimezone, clock: clockMoment }),
+        [placeProvince, effectiveTimezone, clockMoment],
+    );
+    // 香港、台湾等地从前的夏令时已经算在当年的时区里，不再减一次。
+    const dstInTimezone = isDstInTimezone({ timezoneAuto }, birthPlace, clockMoment);
+    const applyDst = !dstInTimezone && (dstChoice ?? dstSuggested);
     const resolvedChartInput = useMemo(
         () => (exactMode ? { ...chartInput, applyDst } : chartInput),
         [exactMode, chartInput, applyDst],
@@ -423,6 +446,17 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     }, [baziResult, strength]);
     // 运限（大运、流年、择日）的喜忌依据：认出疑似从、化、专旺的按此格论，否则扶抑。
     const favorBasis = useMemo(() => (strength ? favorBasisOf(strength, patternJudge?.special ?? null) : null), [strength, patternJudge]);
+    // 白话一屏：看白话时才拼；拼不出来就照旧显示基本命盘。
+    const plainSummary = useMemo(() => {
+        if (!baziResult || resultMode !== 'plain') return null;
+        try {
+            return buildPlainSummary(baziResult, { strength, favorBasis });
+        } catch (error) {
+            console.error('白话提要生成失败:', error);
+            return null;
+        }
+    }, [baziResult, resultMode, strength, favorBasis]);
+    const showPlain = Boolean(plainSummary);
     const liuqin = useMemo(() => {
         if (!baziResult || !strength) return null;
         try {
@@ -504,7 +538,8 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     // 原局四柱之间的合冲刑害（不含运限）。
     const natalRelations = useMemo(() => findRelations(natalItems), [natalItems]);
     // 古籍库里与本命相关的条目：附进「导出给 AI」的提示词（古籍库按需加载，未加载完就先不附）。
-    const { data: classicsData } = useClassicsLibrary('bazi', { enabled: Boolean(baziResult) });
+    // 整座古籍库有好几百 KB：看白话时用不着，切到细盘再下。
+    const { data: classicsData } = useClassicsLibrary('bazi', { enabled: Boolean(baziResult) && !showPlain });
     const classicsContext = useMemo(
         () => (baziResult ? baziContextOf({ chart: baziResult, strength, judge: patternJudge, relations: natalRelations }) : null),
         [baziResult, strength, patternJudge, natalRelations],
@@ -535,16 +570,17 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         ]));
     }, [baziResult, visibleLiuNian, selectedDaYun, favorBasis]);
     const selectedYearMarks = selectedLiuNian ? liuNianMarks[selectedLiuNian.year] ?? null : null;
-    // 流年提要：天干十神主题、地支喜忌与太岁标注合成两三句话。
+    // 流年提要：天干地支是什么十神、是喜是忌，与大运、命局的冲合，几句白话，句句有古书原文（见 baziYearText.js）。
     const selectedYearSummary = useMemo(() => {
         if (!selectedLiuNian || !baziResult) return null;
         try {
-            return describeYearSummary(selectedLiuNian, { chart: baziResult, daYun: daYunPillar, strength: favorBasis, marks: selectedYearMarks });
+            // 起运前行小运：小运不当大运说。
+            return describeYearSummary(selectedLiuNian, { chart: baziResult, daYun: selectedDaYun?.isXiaoYun ? null : selectedDaYun, strength: favorBasis, marks: selectedYearMarks });
         } catch (error) {
             console.error('流年提要生成失败:', error);
             return null;
         }
-    }, [selectedLiuNian, baziResult, daYunPillar, strength, selectedYearMarks]);
+    }, [selectedLiuNian, baziResult, selectedDaYun, favorBasis, selectedYearMarks]);
     // 格局取运（《子平真诠》各格取运篇）：按成败判定记下的那一条给所选大运、流年的十神标喜忌，与扶抑喜忌并列。
     const quYun = patternJudge?.chengBai?.quYun ?? null;
     const quYunContext = useMemo(() => (baziResult ? {
@@ -585,11 +621,17 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     );
 
     useEffect(() => {
-        if (!selectedDaYun || !daYunScrollerRef.current) return;
-        const selectedButton = daYunScrollerRef.current.querySelector(`[data-dayun-index="${selectedDaYun.index}"]`);
+        const scroller = daYunScrollerRef.current;
+        const selectedButton = selectedDaYun ? scroller?.querySelector(`[data-dayun-index="${selectedDaYun.index}"]`) : null;
+        if (!selectedButton) return;
+        // 只在时间轴里左右滚。不用 scrollIntoView：它会把整页也拉到大运那一节，一打开命盘就跳到页面中间。
+        const { left, width } = selectedButton.getBoundingClientRect();
         const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        selectedButton?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
-    }, [selectedDaYun]);
+        scroller.scrollTo({
+            left: scroller.scrollLeft + left - scroller.getBoundingClientRect().left - (scroller.clientWidth - width) / 2,
+            behavior: reduceMotion ? 'auto' : 'smooth',
+        });
+    }, [selectedDaYun, showPlain]);
 
     useEffect(() => {
         try {
@@ -669,8 +711,8 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         setPlaceProvince(form.placeProvince);
         setPlaceCity(form.placeCity);
         setLongitude(form.longitude);
-        setTimezone(form.timezone);
-        setTimezoneAuto(false);
+        setTimezone(baseTimezoneOf(form));
+        setTimezoneAuto(Boolean(form.timezoneAuto));
         setApplyTrueSolar(form.applyTrueSolar);
         setDstChoice(form.timeMode === 'exact' ? form.applyDst : null);
     };
@@ -698,6 +740,8 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         placeCity,
         longitude,
         timezone: effectiveTimezone,
+        // 只有查得到历史时区的城市才分「自动」和「自己选定」。
+        ...(birthPlace?.zone ? { timezoneAuto } : {}),
         applyTrueSolar,
         applyDst,
     });
@@ -855,7 +899,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         setFlowSelection(null);
         setCompareDepth('year');
         setShowSelectionDock(false);
-        setResultMode('basic');
+        setResultMode(readResultMode());
     };
 
     const openSavedForm = (form) => {
@@ -916,6 +960,34 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
             targetRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
             targetRef.current?.focus({ preventScroll: true });
         });
+    };
+
+    // 手动切换看法：记住，下一张盘照样打开。点年份、跳到某一节这些顺带的切换不记。
+    const chooseResultMode = (value) => {
+        setResultMode(value);
+        try {
+            window.localStorage.setItem(RESULT_MODE_KEY, value);
+        } catch {
+            // 无痕模式或受限存储下只在本次有效
+        }
+        track('bazi_result_mode', { mode: value });
+    };
+
+    // 从白话跳到细盘里的某一节：细盘那几节这时还没画出来，先切过去再滚。
+    const openSection = (targetRef) => {
+        if (showPlain) flushSync(() => setResultMode('basic'));
+        scrollToSection(targetRef);
+    };
+
+    // 导出细盘：白话一屏里没有细盘，先换成专业细盘再打印，打完换回来。
+    const printDetailed = () => {
+        if (!showPlain) {
+            window.print();
+            return;
+        }
+        flushSync(() => setResultMode('professional'));
+        window.addEventListener('afterprint', () => setResultMode('plain'), { once: true });
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.print()));
     };
 
     const selectLiuNian = (liuNian) => {
@@ -987,6 +1059,29 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     );
 
     const genderLabel = gender === 'male' ? '乾造' : '坤造';
+    // 出生地当年用的时区和现在不同时，写明按哪个算的。
+    const zoneText = birthPlace && effectiveTimezone !== birthPlace.timezone
+        ? `，当地${dstInTimezone ? '当时是夏令时' : timezoneAuto ? '当年用' : '用'} ${formatUtcOffset(effectiveTimezone)}` : '';
+    const plainBirthLine = showPlain ? [
+        `公历 ${(timeInfo?.clockDate ?? `${baziResult.solarInfo.year}-${baziResult.solarInfo.month}-${baziResult.solarInfo.day}`).split('-').map(Number).join('.')}`,
+        `农历${baziResult.lunarInfo.yearChinese}年${baziResult.lunarInfo.monthChinese}月${baziResult.lunarInfo.dayChinese}`,
+        timeInfo?.mode === 'unknown' ? '时辰不详，只按年、月、日三柱看，准头差一些'
+            : timeInfo?.mode === 'exact' ? `钟表 ${timeInfo.clockTime}${timeInfo.trueSolarApplied ? `，${timeInfo.placeName || '出生地'}真太阳时 ${timeInfo.correctedTime}${zoneText}` : ''}，${selectedHour.name}`
+                : selectedHour.name,
+    ].join(' · ') : '';
+    /** 细盘的各节，白话页和基本命盘的「跳到」共用。 */
+    const sectionLinks = [
+        ['四柱', professionalSectionRef],
+        ['五行旺衰', wuxingSectionRef],
+        ['格局组合', patternSectionRef],
+        ['六亲', liuqinSectionRef],
+        ['古籍', classicsSectionRef],
+        ['大运流年', liuNianSectionRef],
+        ['流月流日', flowSectionRef],
+        ['择日', zeriSectionRef],
+        ['导出给 AI', aiSectionRef],
+        ['词典', glossarySectionRef],
+    ];
 
     const selectionSummary = (() => {
         const yearText = selectedLiuNian ? `${selectedLiuNian.year}${selectedLiuNian.ganZhi}流年` : '未选择流年';
@@ -1122,14 +1217,11 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                 </label>
                                             </div>
                                             {longitudeInvalid && <p className="text-[11px] text-[#ff9c8a]" role="alert">经度请填 -180 到 180 之间的数字，例如 115.65。</p>}
-                                            {historicalTimezone !== null && birthPlace && historicalTimezone !== birthPlace.timezone && (
+                                            {zoneNote && (
                                                 <p className="text-[11px] leading-5 text-[#7bd2c0]" role="status" data-testid="bazi-historical-timezone">
-                                                    {placeCity}在 {clockMoment.year} 年用 {formatUtcOffset(historicalTimezone)}，现在是 {formatUtcOffset(birthPlace.timezone)}。
-                                                    {effectiveTimezone === historicalTimezone ? '已按当年的时区换算。' : (
-                                                        <>
-                                                            {`现在选的是 ${formatUtcOffset(effectiveTimezone)}。`}
-                                                            <button type="button" onClick={() => setTimezoneAuto(true)} className="ml-1 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55bba8]">改用当年的时区</button>
-                                                        </>
+                                                    {zoneNote.text}
+                                                    {!zoneNote.matched && (
+                                                        <button type="button" onClick={() => setTimezoneAuto(true)} className="ml-1 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55bba8]">改用当年的时区</button>
                                                     )}
                                                 </p>
                                             )}
@@ -1142,10 +1234,12 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                 <input type="checkbox" checked={applyTrueSolar && longitudeValue !== null} disabled={longitudeValue === null} onChange={(event) => setApplyTrueSolar(event.target.checked)} className="size-4 accent-[#55bba8]" />
                                                 按真太阳时排盘
                                             </label>
-                                            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-[#fbf7ed]/85">
-                                                <input type="checkbox" checked={applyDst} onChange={(event) => setDstChoice(event.target.checked)} className="size-4 accent-[#55bba8]" />
-                                                <span>出生时正实行夏令时{dstSuggested && dstChoice === null ? <span className="ml-1 text-[11px] text-[#55bba8]">（已按 1986–1991 年夏令时自动勾选）</span> : null}</span>
-                                            </label>
+                                            {!dstInTimezone && (
+                                                <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-[#fbf7ed]/85">
+                                                    <input type="checkbox" checked={applyDst} onChange={(event) => setDstChoice(event.target.checked)} className="size-4 accent-[#55bba8]" />
+                                                    <span>出生时正实行夏令时{dstSuggested && dstChoice === null ? <span className="ml-1 text-[11px] text-[#55bba8]">（已按 1986–1991 年夏令时自动勾选）</span> : null}</span>
+                                                </label>
+                                            )}
                                         </div>
 
                                         {computedChart?.timeInfo?.mode === 'exact' && (
@@ -1237,15 +1331,27 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                 <span className="inline-flex size-9 items-center justify-center rounded-lg border border-[#a33b30]/45 bg-[#a33b30]/[0.06] font-serif text-base font-bold text-[#96372e]" aria-hidden="true">命</span>
                                                 <div><p className="font-serif text-lg font-bold tracking-[0.16em] text-[#28231f] sm:text-xl"><span className="print:hidden">四柱命盘</span><span className="hidden print:inline">八字专业细盘</span></p><p className="text-[11px] tracking-[0.2em] text-[#81776b]">古书派 · 本地排盘</p></div>
                                             </div>
-                                            <div className="text-right"><p className="text-sm font-bold text-[#96372e]">{personName.trim() ? `${personName.trim()} · ` : ''}{genderLabel}</p><p className="mt-0.5 text-[11px] text-[#81776b]">生肖 {baziResult.lunarInfo.zodiac}</p><p className="mt-0.5 hidden text-[11px] text-[#81776b] print:block">生成日期 {new Date().toLocaleDateString('zh-CN')}</p></div>
+                                            <div className="text-right"><p className="text-sm font-bold text-[#96372e]">{personName.trim() ? `${personName.trim()} · ` : ''}{showPlain ? (gender === 'male' ? '男' : '女') : genderLabel}</p><p className="mt-0.5 text-[11px] text-[#81776b]">生肖 {baziResult.lunarInfo.zodiac}</p><p className="mt-0.5 hidden text-[11px] text-[#81776b] print:block">生成日期 {new Date().toLocaleDateString('zh-CN')}</p></div>
                                         </div>
-                                        <div className="mt-4 grid grid-cols-2 rounded-t-xl border border-b-0 border-[#b9ad98]/80 bg-[#f7f0e5] p-1 print:hidden" role="group" aria-label="命盘详细程度">
-                                            {[{ value: 'basic', label: '基本命盘' }, { value: 'professional', label: '专业细盘' }].map((option) => (
-                                                <button key={option.value} type="button" aria-pressed={resultMode === option.value} onClick={() => setResultMode(option.value)} className={`min-h-11 rounded-lg px-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] ${resultMode === option.value ? 'bg-[#2d6b62] text-white shadow-sm' : 'text-[#6f665d] hover:bg-[#e9dfcd]'}`}>{option.label}</button>
-                                            ))}
+                                        <div className="mt-4 grid grid-cols-3 rounded-t-xl border border-b-0 border-[#b9ad98]/80 bg-[#f7f0e5] p-1 print:hidden" role="group" aria-label="命盘详细程度">
+                                            {RESULT_MODES.map((option) => {
+                                                const pressed = option.value === (showPlain ? 'plain' : resultMode === 'plain' ? 'basic' : resultMode);
+                                                return (
+                                                    <button key={option.value} type="button" aria-pressed={pressed} onClick={() => chooseResultMode(option.value)} className={`min-h-11 rounded-lg px-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] ${pressed ? 'bg-[#2d6b62] text-white shadow-sm' : 'text-[#6f665d] hover:bg-[#e9dfcd]'}`}>{option.label}</button>
+                                                );
+                                            })}
                                         </div>
                                     </div>
 
+                                    {showPlain ? (
+                                        <BaziPlainSummary
+                                            summary={plainSummary}
+                                            birthLine={plainBirthLine}
+                                            boundaryNotice={timeInfo?.boundary ? <BoundaryNotice boundary={timeInfo.boundary} currentDayGanZhi={baziResult.pillars[2].ganZhi} tone="paper" /> : null}
+                                            links={sectionLinks}
+                                            onOpen={openSection}
+                                        />
+                                    ) : (
                                     <div className="divide-y divide-[#c8bba7]/80">
                                         <section className="px-3 py-4 sm:px-6 sm:py-5" aria-label="命盘摘要">
                                             <div className="grid grid-cols-2 gap-x-3 gap-y-3 text-xs sm:grid-cols-4 sm:text-sm">
@@ -1300,7 +1406,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                 {timeInfo?.mode === 'unknown'
                                                     ? ' · 时辰不详，按年月日三柱排盘，时柱、命宫、身宫未排'
                                                     : timeInfo?.mode === 'exact'
-                                                        ? ` · 钟表 ${timeInfo.clockTime}${timeInfo.dstApplied ? '（已扣夏令时）' : ''}${timeInfo.trueSolarApplied ? ` · 已按${timeInfo.placeName || '出生地'}（东经 ${Number(timeInfo.longitude).toFixed(2)}°）校正真太阳时` : ' · 未校正真太阳时'}`
+                                                        ? ` · 钟表 ${timeInfo.clockTime}${timeInfo.dstApplied ? '（已扣夏令时）' : ''}${timeInfo.trueSolarApplied ? ` · 已按${timeInfo.placeName || '出生地'}（东经 ${Number(timeInfo.longitude).toFixed(2)}°${zoneText}）校正真太阳时` : ' · 未校正真太阳时'}`
                                                         : ' · 按时辰排盘，未校正真太阳时'}
                                                 {isLateZiHour ? ` · ${daySect === 1 ? '晚子换次日' : '晚子不换日'}` : ''}
                                                 {baziResult.yearBoundary?.differs ? ` · 年柱按${baziResult.yearBoundary.mode === 'chunjie' ? '正月初一' : '立春'}换年（按${baziResult.yearBoundary.mode === 'chunjie' ? '立春' : '正月初一'}则为${baziResult.yearBoundary.mode === 'chunjie' ? baziResult.yearBoundary.lichun : baziResult.yearBoundary.chunjie}）` : ''}
@@ -1311,18 +1417,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                 </div>
                                             )}
                                             <nav className="mt-3 flex flex-wrap gap-1.5 print:hidden" aria-label="跳转到命盘各部分">
-                                                {[
-                                                    ['四柱', professionalSectionRef],
-                                                    ['五行旺衰', wuxingSectionRef],
-                                                    ['格局组合', patternSectionRef],
-                                                    ['六亲', liuqinSectionRef],
-                                                    ['古籍', classicsSectionRef],
-                                                    ['大运流年', liuNianSectionRef],
-                                                    ['流月流日', flowSectionRef],
-                                                    ['择日', zeriSectionRef],
-                                                    ['导出给 AI', aiSectionRef],
-                                                    ['词典', glossarySectionRef],
-                                                ].map(([label, ref]) => (
+                                                {sectionLinks.map(([label, ref]) => (
                                                     <button key={label} type="button" onClick={() => scrollToSection(ref)} className="inline-flex min-h-9 items-center rounded-full border border-[#b9ad98] bg-[#fffaf0]/70 px-3 text-xs font-bold text-[#5f574f] hover:border-[#2d6b62] hover:text-[#2d6b62] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">{label}</button>
                                                 ))}
                                             </nav>
@@ -1605,7 +1700,8 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                             <div className={`mt-2 rounded-lg border px-3 py-2 ${YEAR_SUMMARY_CLASS[selectedYearSummary.tone] ?? YEAR_SUMMARY_CLASS.neutral}`} data-testid="bazi-year-summary">
                                                                 <p className="font-serif text-sm font-bold tracking-wide">流年提要 · {selectedYearSummary.headline}</p>
                                                                 <p className="mt-1 text-xs leading-5 text-[#514941]">{selectedYearSummary.text}</p>
-                                                                <p className="mt-1 text-[11px] leading-4 text-[#81776b]">按流年天干十神、地支喜忌与太岁标注自动合成，是提示方向，不是断语。</p>
+                                                                <SourceList sources={selectedYearSummary.sources} />
+                                                                <p className="text-[11px] leading-4 text-[#81776b]">程序按上面几条原文合成，是倾向，不是断语。按钮上的值、刑、害、破太岁只作标注，不拿来断吉凶：《滴天髓》「支神只以冲为重，刑与穿兮动不动」。</p>
                                                             </div>
                                                         )}
                                                         {visibleLiuNian.length > selectedDaYun.liuNian.length && (
@@ -1693,6 +1789,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                             <GlossaryPanel module="bazi" seedTerms={glossarySeeds} subject="这张盘" testId="bazi-glossary" />
                                         </section>
                                     </div>
+                                    )}
                                 </article>
 
                                 <div className="mt-4 grid grid-cols-2 gap-2 print:hidden sm:grid-cols-5 sm:gap-3">
@@ -1700,7 +1797,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                     <button type="button" onClick={() => { setSavePanelOpen((open) => !open); setSaveNotice(null); }} aria-expanded={savePanelOpen} aria-controls="bazi-save-panel" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#dcb471]/40 px-2 text-sm font-bold text-[#f0ce91] hover:bg-[#dcb471]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55bba8]"><Save className="size-4" aria-hidden="true" />存入档案</button>
                                     <button type="button" onClick={shareChartLink} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#dcb471]/40 px-2 text-sm font-bold text-[#f0ce91] hover:bg-[#dcb471]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55bba8]"><Share2 className="size-4" aria-hidden="true" />分享链接</button>
                                     <button type="button" onClick={openShareCard} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#dcb471]/40 px-2 text-sm font-bold text-[#f0ce91] hover:bg-[#dcb471]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55bba8]"><ImageDown className="size-4" aria-hidden="true" />分享图片</button>
-                                    <button type="button" onClick={() => window.print()} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#2d6b62] px-2 text-sm font-bold text-white hover:bg-[#245a52] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#75b4aa] sm:col-span-1"><Printer className="size-4" aria-hidden="true" />导出细盘</button>
+                                    <button type="button" onClick={printDetailed} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#2d6b62] px-2 text-sm font-bold text-white hover:bg-[#245a52] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#75b4aa] sm:col-span-1"><Printer className="size-4" aria-hidden="true" />导出细盘</button>
                                 </div>
                                 <BaziShareCardModal card={shareCard} personName={personName} onClose={closeShareCard} onTrack={(channel) => track('bazi_share_card', { channel, time_mode: timeMode })} />
                                 {savePanelOpen && (
