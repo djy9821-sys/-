@@ -356,3 +356,21 @@ test('两个标签页排同一个人：后排的那一页认得出另一页刚�
   tabOne.refresh();
   assert.deepEqual(tabOne.getRecords().map((record) => [record.name, record.group]), [['某丁', 'friend'], ['某丙', AUTO_GROUP]]);
 });
+
+test('「先对一对过去」点过的跟着那条记录：再排一次、归到分组都不会丢；没记进档案的，存的时候带上', () => {
+  const { manager } = createManager();
+  const pastCheck = { answers: { y2020: 'good', y2022: 'bad' }, reading: 'alt', counted: true, total: 2, hits: 2, mainHits: 0 };
+  const { record } = autoArchiveChart(manager, baziOf('甲某'), { enabled: true });
+  manager.updateRecord(record.id, { pastCheck });
+
+  const again = autoArchiveChart(manager, baziOf('甲某'), { enabled: true });
+  assert.equal(again.action, 'touched');
+  assert.deepEqual(again.record.pastCheck, pastCheck);
+  const { saved } = saveChartToArchive(manager, { ...baziOf('甲某'), group: 'friend', note: '老同学' });
+  assert.equal(saved.group, 'friend');
+  assert.deepEqual(saved.pastCheck, pastCheck);
+
+  const fresh = saveChartToArchive(manager, { ...baziOf('乙某', { year: 1985 }), pastCheck });
+  assert.equal(fresh.existing, null);
+  assert.deepEqual(manager.getRecords().find((item) => item.name === '乙某').pastCheck, pastCheck);
+});

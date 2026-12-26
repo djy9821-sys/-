@@ -9,6 +9,7 @@ import { buildBaziToday } from '../../utils/baziToday';
 import { buildBaziPrompt } from '../../utils/baziPrompt';
 import { getLiuNianMarks } from '../../utils/baziYearMarks';
 import { track } from '../../utils/analytics';
+import { pastRecordOf } from '../../utils/pastRecord';
 import PlaceSetting from '../common/PlaceSetting';
 
 const TONE_LABEL = { good: '喜', bad: '忌', neutral: '平' };
@@ -66,7 +67,7 @@ export default function HomeBaziToday({ record, source = null, candidates = [], 
         if (!form) return null;
         try {
             const chart = buildBaziChart(baziFormToChartInput(form), now);
-            return { form, chart, today: buildBaziToday(chart, now) };
+            return { form, chart, today: buildBaziToday(chart, now, { reading: pastRecordOf(record.pastCheck).reading }) };
         } catch (error) {
             console.warn('无法生成八字今日:', error);
             return null;
@@ -84,7 +85,7 @@ export default function HomeBaziToday({ record, source = null, candidates = [], 
 
     const copyForAi = async () => {
         track('ai_export', { kind: 'bazi_today', scope: 'day', channel: 'copy' });
-        const prompt = buildBaziPrompt({ chart, scope: 'day', personName: form.personName, selections: today, now });
+        const prompt = buildBaziPrompt({ chart, scope: 'day', personName: form.personName, selections: today, now, pastCheck: record.pastCheck });
         const ok = await copyText(prompt).catch(() => false);
         setNotice(ok
             ? { type: 'success', text: '已复制今天的八字提示词，可直接粘贴给 ChatGPT、Claude 等 AI。' }

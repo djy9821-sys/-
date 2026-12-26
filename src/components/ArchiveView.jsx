@@ -21,6 +21,7 @@ import { archiveManager } from '../utils/archiveManager';
 import { parseClockTime, recordToBaziForm } from '../utils/baziRecord';
 import { AUTO_GROUP, AUTO_GROUP_LABEL, AUTO_RECORD_LIMIT, clearAutoRecords, isAutoArchiveEnabled, isAutoRecord, setAutoArchiveEnabled } from '../utils/autoArchive';
 import { describeLiuYaoRecord, isLiuYaoRecord } from '../utils/liuyaoRecord';
+import { pastCountsOf } from '../utils/pastRecord';
 import { track } from '../utils/analytics';
 import { isNativeShell } from '../utils/nativeShell';
 
@@ -146,7 +147,11 @@ const getRecordSummaryParts = (record) => {
         const summary = describeLiuYaoRecord(record);
         return [getRecordType(record), summary.topicText, summary.hexagramText, summary.castText, summary.dayText, summary.methodText].filter(Boolean);
     }
-    return [getRecordType(record), getGenderLabel(record), `${getCalendarLabel(record)} ${getRecordDate(record)}`, getRecordTime(record), getAutoRecordedAt(record)].filter(Boolean);
+    const past = pastCountsOf(record);
+    return [
+        getRecordType(record), getGenderLabel(record), `${getCalendarLabel(record)} ${getRecordDate(record)}`, getRecordTime(record), getAutoRecordedAt(record),
+        past ? `往事对上 ${past.hits}/${past.total}` : '',
+    ].filter(Boolean);
 };
 
 // 自动记录：标出是哪天记下的，方便按「昨天排的那个人」来找。
@@ -216,6 +221,12 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
         : filedGroupCount > 0
             ? `已整理为 ${filedGroupCount} 个分组${autoCount > 0 ? `，另有 ${autoCount} 条自动记录` : ''}`
             : `${autoCount} 条都是起盘时自动记下的，还没有归到分组`;
+
+    // 「先对一对过去」合起来看：几张盘、说清几条、程序头一遍（没换看法以前）对上几条。
+    const pastTotals = useMemo(() => records.map(pastCountsOf).filter(Boolean).reduce(
+        (sum, item) => ({ charts: sum.charts + 1, total: sum.total + item.total, mainHits: sum.mainHits + item.mainHits }),
+        { charts: 0, total: 0, mainHits: 0 },
+    ), [records]);
 
     const resolvedActiveGroup = activeGroup === 'all' || groupCounts[activeGroup]
         ? activeGroup
@@ -423,6 +434,12 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
                         <p className="border-b border-[#cabda8]/70 px-4 py-2 text-[10px] leading-5 text-[#81776b] sm:px-6">
                             JSON 备份包含姓名与出生资料，文件未加密，请保存到可信设备。
                         </p>
+
+                        {pastTotals.total > 0 && (
+                            <p className="border-b border-[#cabda8]/70 px-4 py-2.5 text-xs leading-5 text-[#5c544a] sm:px-6" data-testid="archive-past-totals">
+                                <strong className="font-bold text-[#3b342e]">八字「先对一对过去」</strong>：{pastTotals.charts} 张盘一共说清 {pastTotals.total} 条，程序头一遍对上 {pastTotals.mainHits} 条（{Math.round((pastTotals.mainHits / pastTotals.total) * 100)}%）。
+                            </p>
+                        )}
 
                         <label className="flex min-h-11 cursor-pointer items-start gap-2.5 border-b border-[#cabda8]/70 px-4 py-2.5 sm:px-6">
                             <input type="checkbox" checked={autoEnabled} onChange={(event) => toggleAutoArchive(event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#2d6b62]" />

@@ -122,6 +122,8 @@ const heOf = (a, b) => GAN_HE[`${a}${b}`] ?? GAN_HE[`${b}${a}`] ?? null;
 export const sideOf = (strength) => {
   if (!strength) return null;
   if (strength.source === 'special') return 'special';
+  // 「另一种看法」写明了按哪一边取用（见 baziReading.js）。
+  if (strength.side) return strength.side;
   if (/弱/.test(strength.band ?? '')) return 'weak';
   if (/强/.test(strength.band ?? '')) return 'strong';
   const first = strength.favorable?.find((item) => !item.tiaoHou) ?? strength.favorable?.[0];

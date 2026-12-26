@@ -23,7 +23,6 @@ test('一句话结论：旺弱、最要紧的一行、大运、今年、往后',
   assert.equal(summary.self.body, '木弱，要靠水来生。最要紧的是水；金能生水，也是喜用；木也用得上。怕土（克水）、火（耗水）。');
   assert.deepEqual([summary.favorable, summary.unfavorable], [['水', '木', '金'], ['土', '火']]);
   assert.equal(summary.self.special, null);
-  assert.deepEqual(summary.checkYears, []);
 });
 
 test('结论与下面各块说的是同一回事：顺逆、年份都对得上', () => {
@@ -54,17 +53,12 @@ test('旺的、调候为急的、中和的，各有各的说法', () => {
   assert.match(peer.conclusion, /最要紧的是同类的金来帮。/);
 });
 
-test('疑似从格：两种看法都说，挑出过去看法相反的年份', () => {
+test('疑似从格：两种看法都说，先按此格', () => {
   const { summary, favorBasis } = summaryOf(1975, 2, 26, 6);
   assert.equal(favorBasis.source, 'special');
   assert.match(summary.conclusion, /^这张盘像从儿格，最要紧的是火。/);
   assert.match(summary.self.body, /程序认出这张盘像「从儿格」：水没有根、也没有帮手/);
   assert.match(summary.self.special.other, /^要是不算从儿格，就按平常的看法：水弱，要靠金来生。/);
-  assert.equal(summary.checkYears.length, 3);
-  for (const item of summary.checkYears) {
-    assert.ok(item.year < 2026 && item.year >= 2011);
-    assert.notEqual(item.special, item.plain);
-  }
   assert.match(summary.confidence, /十次里约九次/);
 });
 

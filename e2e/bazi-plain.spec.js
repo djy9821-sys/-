@@ -97,14 +97,13 @@ test('导出细盘：从白话页直接点，打印出来的是细盘，打完�
   await expect(page.getByTestId('bazi-plain')).toBeVisible();
 });
 
-test('疑似从格的盘：两种看法都说，并挑出过去看法相反的年份让人对一对', async ({ page }) => {
+test('疑似从格的盘：两种看法都说，先按此格', async ({ page }) => {
   const plain = await openPlain(page, '/#/bazi?cal=s&d=1975-2-26&g=m&h=6');
   await expect(plain.getByTestId('bazi-plain-conclusion')).toContainText('这张盘像从儿格，最要紧的是火。');
   const special = plain.getByTestId('bazi-plain-special');
-  await expect(special).toContainText('这张盘有两种看法，先对一对过去的事');
+  await expect(special).toContainText('这张盘有两种看法');
   await expect(special).toContainText('要是不算从儿格，就按平常的看法：水弱，要靠金来生。');
-  await expect(special.getByRole('listitem')).toHaveCount(3);
-  await expect(special).toContainText('2025 年（乙巳）：算从儿格是顺的，按平常看是紧的');
+  await expect(special).toContainText('大运、流年先按从儿格说。');
   await expect(plain.getByTestId('bazi-plain-confidence')).toContainText('十次里约九次');
 });
 

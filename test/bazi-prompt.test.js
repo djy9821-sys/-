@@ -186,3 +186,27 @@ test('认出疑似从格的盘：所选运限一节注明运限喜忌按此格�
   assert.match(prompt, /- 流年标注：[^\n]*天干丙火喜（财）[^\n]*地支午火喜（财）/);
   assert.ok(!buildBaziPrompt({ chart, scope: 'year', selections, now }).includes('运限喜忌按'), '没认出特殊格局的不加这一行');
 });
+
+test('对过往事的盘：附上本人怎么说、程序怎么说；换了看法的，大运流年喜忌照换过的', () => {
+  // 编出来的生辰：偏弱的金命，喜土金；当金强来看喜木。
+  const at = new Date(2026, 11, 26, 9, 0);
+  const past = buildBaziChart({ calendarType: 'solar', year: 1962, month: 6, day: 12, hourIndex: 3, gender: 'male' }, at);
+  const step = past.yun.dayun.find((item) => item.isCurrent);
+  const picked = { daYun: step, liuNian: past.yun.currentLiuNian };
+  const base = { chart: past, scope: 'year', selections: picked, now: at };
+  const plain = buildBaziPrompt(base);
+  assert.ok(!plain.includes('【对过的往事'), '没对过的不加这一节');
+
+  const answers = { y2024: 'good', y2020: 'bad', y2018: 'unsure' };
+  const kept = buildBaziPrompt({ ...base, pastCheck: { answers, reading: 'main' } });
+  assert.match(kept, /【对过的往事（本人自己说的）】\n- 2020 年（庚子年，虚岁 59）：本人说紧，程序说[^\n]+\n- 2024 年（甲辰年，虚岁 63）：本人说顺，程序说/);
+  assert.ok(!kept.includes('2018 年（戊戌年'), '说不清的不写');
+  assert.match(kept, /- 各步喜忌按「旺衰参考」一节的扶抑喜忌/);
+
+  const switched = buildBaziPrompt({ ...base, pastCheck: { answers, reading: 'alt' } });
+  assert.match(switched, /- 各步喜忌按对过往事后换的看法（喜[木火土金水、]+，忌[木火土金水、]+）/);
+  assert.match(switched, /运限喜忌已照对过往事后换的看法：当金强来看。/);
+  const stepLines = (text) => text.split('\n').filter((line) => /^- \d+–\d+ 虚岁（/.test(line)).join('\n');
+  assert.notEqual(stepLines(switched), stepLines(plain));
+  assert.equal(stepLines(kept), stepLines(plain));
+});

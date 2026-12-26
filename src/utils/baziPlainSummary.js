@@ -3,10 +3,11 @@
  *
  * 这里只把程序已经算好的结论（baziStrength.js、baziPattern.js、baziYearText.js）换成大白话，不另下判断；
  * 每一段写明凭藏经阁里的哪一条，引文由 test/bazi-plain-summary.test.js 逐条对回原文。
- * 认出从、化、专旺一类的盘有两种看法，两种都说，并挑出两种看法相反的往年，让人拿自己过去的事对一对——
- * 《滴天髓》「从得真者只论从」，真不真，盘上看不准的时候只有往事能定。
+ * 认出从、化、专旺一类的盘有两种看法，两种都说。《滴天髓》「从得真者只论从」，真不真，盘上看不准的时候只有往事能定：
+ * 对往事的一节见 baziPastCheck.js；对过以后换了另一种看法的（favorBasis.reading 为 alt），这里照换过的说，并写明是怎么换的。
  */
 import { cite } from '../data/classics.js';
+import { isShunShi } from './baziReading.js';
 import { favorConfidenceOf } from './baziStrength.js';
 import { describeYearSummary, describeYunSummary, sideOf } from './baziYearText.js';
 import { getLiuNianMarks } from './baziYearMarks.js';
@@ -18,6 +19,7 @@ const SOURCES = Object.freeze({
   zhiSha: source('yuanhai', '偏官论', 'yuanhai.shishen.008', '有制伏则为偏官，无制伏则为七杀'),
   poYin: source('ziping', '论印绶', 'ziping.bage.037', '印重身强，透财以抑太过'),
   muCi: source('ditian', '反局', 'ditian.liuqin.026', '母慈灭子关头异'),
+  renCai: source('yuanhai', '正财论', 'yuanhai.shishen.011', '必精神康强，然后可以享用之'),
   zhongHe: source('ditian', '中和', 'ditian.tongshen.051', '既识中和之正理，而于五行之妙，有全能焉'),
   cong: source('ditian', '从象', 'ditian.liuqin.019', '从得真者只论从，从神又有吉和凶'),
   congEr: source('ditian', '顺局', 'ditian.liuqin.023', '从儿不管身强弱，只要吾儿又得儿'),
@@ -89,6 +91,19 @@ const reasonOf = (strength, side, season) => {
   if (yong.role === '比劫') return { text: `生${day}的${GENERATED_BY[day]}太多，又没有东西压得住，只能顺着来，靠同类的${yong.element}接住`, source: SOURCES.muCi };
   return { text: `${lead}用${yong.element}`, source: SOURCES.wangShuai };
 };
+/** 对过往事换了看法的，为什么这样取用：旺到头、弱到底的反过来是顺势，其余是当强、当弱看。 */
+const altReasonOf = (basis, season) => {
+  const { dayWuxing: day, favorable: [yong] } = basis;
+  if (season) return { text: `${season}，${SEASON_AIR[season]}`, source: SOURCES.hanNuan };
+  if (isShunShi(basis)) {
+    return basis.side === 'strong'
+      ? { text: `${day}弱到底，索性不去扶它，顺着旺的几行走`, source: SOURCES.cong }
+      : { text: `${day}旺到头，索性不去压它，顺着这股旺势走`, source: SOURCES.congQiang };
+  }
+  if (basis.side === 'strong' && yong.role === '财') return { text: `${day}强，担得起${yong.element}，就用${yong.element}`, source: SOURCES.renCai };
+  return reasonOf({ ...basis, band: '' }, basis.side, '');
+};
+
 /** 喜忌一句：「最要紧的是水；金能生水，也是喜用；木也用得上。怕土（克水）、火（耗水）。」 */
 const favorText = ({ favorable, unfavorable }) => {
   const [yong, ...rest] = favorable.map((item) => item.element);
@@ -109,27 +124,57 @@ const SPECIAL_WHY = Object.freeze({
   liangqi: { text: () => '八个字只有两行，各占一半，要保住这两行的平衡', source: SOURCES.liangQi },
 });
 
+const plainNameOf = (name) => (name ?? '').replace(/^疑似/, '').replace(/（.*）$/, '');
+
 const selfOf = (chart, strength, favorBasis) => {
   const { gan, wuxing } = chart.dayMaster;
   const monthZhi = chart.pillars.find((pillar) => pillar.key === 'month').zhi;
   const tops = heaviestOf(strength.percents);
   const intro = `你是${gan}${wuxing}，生在${MONTHS[monthZhi].replace('，', `（${monthZhi}月），`)}。`
     + `八个字里${tops.join('、')}最重。${whyBandOf(strength, wuxing)}`;
+  const middle = strength.band === '中和' ? [SOURCES.zhongHe] : [];
+
+  // 对过往事，反过来看的。
+  if (favorBasis.reading === 'alt' && favorBasis.side) {
+    const season = urgentSeasonOf(favorBasis, monthZhi);
+    const reason = altReasonOf(favorBasis, season);
+    const short = isShunShi(favorBasis) ? '顺势看' : `当${wuxing}${favorBasis.side === 'strong' ? '强' : '弱'}看`;
+    return {
+      heading: `${gan}${wuxing} · ${short}`,
+      intro,
+      body: `对过往事，反过来看合得更多：${reason.text}。${favorText(favorBasis)}`,
+      sources: [reason.source, ...middle],
+      season,
+      lead: `对过往事，${short}`,
+      special: null,
+    };
+  }
+
   const side = sideOf({ ...strength, source: 'fuyi' });
   const season = urgentSeasonOf(strength, monthZhi);
   const reason = reasonOf(strength, side, season);
-  const plain = { text: `${reason.text}。${favorText(strength)}`, sources: [reason.source, ...(strength.band === '中和' ? [SOURCES.zhongHe] : [])] };
+  const plain = { text: `${reason.text}。${favorText(strength)}`, sources: [reason.source, ...middle] };
 
   if (favorBasis.source !== 'special') {
-    return { heading: `${gan}${wuxing} · ${BANDS[strength.band] ?? ''}`, intro, body: plain.text, sources: plain.sources, season, special: null };
+    const dropped = favorBasis.reading === 'alt' ? plainNameOf(favorBasis.dropped) : '';
+    return {
+      heading: `${gan}${wuxing} · ${BANDS[strength.band] ?? ''}`,
+      intro,
+      body: dropped ? `对过往事，不当${dropped}看，照平常的看法合得更多：${plain.text}` : plain.text,
+      sources: plain.sources,
+      season,
+      lead: dropped ? `对过往事，不当${dropped}看，${wuxing}${BANDS[strength.band] ?? ''}` : '',
+      special: null,
+    };
   }
-  const name = favorBasis.specialName.replace(/^疑似/, '').replace(/（.*）$/, '');
+  const name = plainNameOf(favorBasis.specialName);
   const why = SPECIAL_WHY[favorBasis.specialKind] ?? SPECIAL_WHY.cong;
   return {
     heading: `${gan}${wuxing} · 像${name}`,
     intro,
     body: `程序认出这张盘像「${name}」：${why.text(wuxing)}。这样看，${favorText(favorBasis)}`,
     sources: [/从儿/.test(name) ? SOURCES.congEr : why.source],
+    lead: `这张盘像${name}`,
     special: {
       name,
       /** 不成格时的看法 */
@@ -137,23 +182,6 @@ const selfOf = (chart, strength, favorBasis) => {
       sources: plain.sources,
     },
   };
-};
-
-/** 两种看法相反的往年：最近十五年里，按此格论和按强弱论一顺一紧的，最多挑三年（虚岁十六以前的不挑）。 */
-const LOOK_BACK = 15;
-const checkYearsOf = (chart, strength, favorBasis, years, currentYear) => {
-  if (favorBasis.source !== 'special') return [];
-  const plainBasis = { ...strength, source: 'fuyi' };
-  return years
-    .filter(({ item }) => item.year < currentYear && item.year >= currentYear - LOOK_BACK && item.age >= 16)
-    .map(({ item, daYun }) => ({
-      year: item.year,
-      ganZhi: item.ganZhi,
-      special: getLiuNianMarks(item, { chart, daYun, strength: favorBasis }).favor.overall,
-      plain: getLiuNianMarks(item, { chart, daYun, strength: plainBasis }).favor.overall,
-    }))
-    .filter(({ special, plain }) => (special === 'good' && plain === 'bad') || (special === 'bad' && plain === 'good'))
-    .slice(-3);
 };
 
 const NUMERALS = ['', '一', '两', '三', '四', '五', '六', '七', '八', '九', '十'];
@@ -185,7 +213,7 @@ const outlookOf = (years, tone) => {
 
 /** 一句话结论，放在最上面：旺弱与最要紧的一行、现在的大运、今年、往后。 */
 const conclusionOf = ({ self, wuxing, band, yong, yun, year, years }) => {
-  const lead = self.special ? `这张盘像${self.special.name}` : [`${wuxing}${BANDS[band] ?? ''}`, self.season].filter(Boolean).join('，');
+  const lead = self.lead || [`${wuxing}${BANDS[band] ?? ''}`, self.season].filter(Boolean).join('，');
   const now = [
     yun ? `现在走的${yun.ganZhi}运${YUN_WORD[yun.tone]}` : '还没有起运',
     year ? `今年${year.ganZhi}${yun?.tone === year.tone ? SAME_WORD[year.tone] : YEAR_WORD[year.tone]}` : '',
@@ -206,7 +234,7 @@ const confidenceTextOf = (favorBasis) => {
 
 /**
  * @param {object} chart buildBaziChart 的结果
- * @param {{ strength: object, favorBasis: object }} context analyzeStrength 与 favorBasisOf 的结果
+ * @param {{ strength: object, favorBasis: object }} context analyzeStrength 与 favorBasisFor 的结果（favorBasis 照选定的看法）
  * @returns {object|null} conclusion（一句话结论）、self（日主、旺弱、喜忌）、yun（现在的大运）、year（今年）、years（往后十年）、steps（一生的大运）、confidence
  */
 export const buildPlainSummary = (chart, { strength, favorBasis } = {}) => {
@@ -265,7 +293,6 @@ export const buildPlainSummary = (chart, { strength, favorBasis } = {}) => {
     self,
     favorable: favorBasis.favorable.map(({ element }) => element),
     unfavorable: favorBasis.unfavorable.map(({ element }) => element),
-    checkYears: currentYear === null ? [] : checkYearsOf(chart, strength, favorBasis, years, currentYear),
     yun: yunCard,
     /** 还没起运：说清几岁起 */
     beforeYun: !currentDaYun && current && first && currentYear < first.startYear

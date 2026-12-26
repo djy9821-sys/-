@@ -10,6 +10,8 @@ import { buildBaziChart } from '../../src/utils/baziChart.js';
 import { analyzeStrength } from '../../src/utils/baziStrength.js';
 import { judgeBaziPattern } from '../../src/utils/baziPattern.js';
 import { analyzeLiuqin, liuqinOfYun } from '../../src/utils/baziLiuqin.js';
+import { fitsBetter, neighborHoursOf, PAST_LEAD, PAST_MIN } from '../../src/utils/baziPastCheck.js';
+import { favorBasisFor } from '../../src/utils/baziReading.js';
 import { fangOfYunZhi, juOfZhi, tanHeOf } from '../../src/utils/baziYearMarks.js';
 import { patternNamesOf } from '../../src/data/classics/patternNames.js';
 
@@ -205,21 +207,24 @@ export const liuqinScopeOf = (entry, item) => {
   return YUN_WORDS.test(head) || foreign ? 'yun' : 'natal';
 };
 
+/** 命例换成排盘的输入：有生日的照生日，只有四柱的找一个四柱相同的日子；找不到时返回 null。 */
+const chartInputOf = (entry) => {
+  const birth = entry.birth ?? {};
+  if (birth.calendar === 'solar' || birth.calendar === 'lunar') {
+    return { calendarType: birth.calendar, year: birth.year, month: birth.month, day: birth.day, hourIndex: birth.hourIndex ?? 6, isLeapMonth: birth.isLeapMonth, gender: birth.gender ?? 'male' };
+  }
+  const date = findSolarDateByPillars(entry.pillars ?? []);
+  return date ? { calendarType: 'solar', year: date.year, month: date.month, day: date.day, hourIndex: date.hourIndex ?? 6, gender: birth.gender ?? 'male' } : null;
+};
+
 /**
  * 排盘并对照一条命例。
  * @returns {{ id, pillars, date, chartPillars, expected, program, checks }|{ id, error }}
  */
 export const evaluateBaziCase = (entry) => {
   const pillars = entry.pillars ?? [];
-  const birth = entry.birth ?? {};
-  let input;
-  if (birth.calendar === 'solar' || birth.calendar === 'lunar') {
-    input = { calendarType: birth.calendar, year: birth.year, month: birth.month, day: birth.day, hourIndex: birth.hourIndex ?? 6, isLeapMonth: birth.isLeapMonth, gender: birth.gender ?? 'male' };
-  } else {
-    const date = findSolarDateByPillars(pillars);
-    if (!date) return { id: entry.id, pillars, error: '1600–2100 年间找不到四柱相同的日子' };
-    input = { calendarType: 'solar', year: date.year, month: date.month, day: date.day, hourIndex: date.hourIndex ?? 6, gender: birth.gender ?? 'male' };
-  }
+  const input = chartInputOf(entry);
+  if (!input) return { id: entry.id, pillars, error: '1600–2100 年间找不到四柱相同的日子' };
   const chart = buildBaziChart(input);
   const chartPillars = chart.pillars.filter((pillar) => pillar.gan).map((pillar) => `${pillar.gan}${pillar.zhi}`);
   const strength = analyzeStrength(chart);
@@ -297,3 +302,70 @@ export const evaluateBaziCase = (entry) => {
     liuqin,
   };
 };
+
+const elementsOf = (items) => items.map((item) => item.element);
+/** 一张盘按一种看法，判原书的一条岁运（同一句话管着的几步合起来算）：对 1、反 -1、平 0。 */
+const readerOf = (chart, reading) => {
+  const strength = analyzeStrength(chart);
+  const basis = favorBasisFor(chart, strength, judgeBaziPattern(chart, strength).special, reading);
+  const [favorable, unfavorable] = [elementsOf(basis.favorable), elementsOf(basis.unfavorable)];
+  const zhis = chart.pillars.map((pillar) => pillar.zhi).filter(Boolean);
+  const stems = chart.pillars.filter((pillar) => pillar.key !== 'day' && pillar.gan).map((pillar) => ({ key: pillar.key, gan: pillar.gan }));
+  return (steps) => Math.sign(steps.reduce((sum, step) => {
+    const verdict = yunVerdictOf(step.ganZhi, favorable, unfavorable, zhis, step.kind, stems);
+    return sum + (verdict === '平' ? 0 : verdict === step.verdict ? 1 : -1);
+  }, 0));
+};
+
+/**
+ * 「先对一对过去」（src/utils/baziPastCheck.js）顶不顶用，拿命例试：一条命例里原书断过吉凶的几步运，轮流留一步作考题，
+ * 其余几步当作本人说过的往事；别的看法合得多到值得提（fitsBetter：比原来的多对上 lead 条以上，自己也过半）才换，再看留下的那一步说对没有。
+ * 同一句话管着的几步（「庚辛两运……」）只算一条，免得拿同一句话既当往事又当考题。
+ * - known：时辰是对的，候选是另一种看法和前后两个时辰；
+ * - wrongHour：故意错一个时辰，候选同上（真时辰在里面）；
+ * - unknownHour：只给三柱，候选只有另一种看法。
+ * @returns {Record<string, { tests: number, switched: number, before: object, after: object }>}
+ */
+export const evaluatePastCheck = (entries, { minPast = PAST_MIN, lead = PAST_LEAD } = {}) => {
+  const slot = () => ({ tests: 0, switched: 0, before: { same: 0, near: 0, reversed: 0 }, after: { same: 0, near: 0, reversed: 0 } });
+  const result = { cases: 0, known: slot(), wrongHour: slot(), unknownHour: slot() };
+  const mark = (counts, value) => { counts[value > 0 ? 'same' : value < 0 ? 'reversed' : 'near'] += 1; };
+  entries.forEach((entry) => {
+    const groups = new Map();
+    (entry.expected?.yun ?? []).filter((step) => step.verdict === '吉' || step.verdict === '凶').forEach((step) => {
+      const key = `${step.quote}|${step.verdict}`;
+      groups.set(key, [...(groups.get(key) ?? []), step]);
+    });
+    const units = [...groups.values()];
+    const input = units.length > minPast && entry.pillars?.length === 4 ? chartInputOf(entry) : null;
+    if (!input) return;
+    result.cases += 1;
+    const right = buildBaziChart(input);
+    const neighbors = neighborHoursOf(right).map((hour) => buildBaziChart(hour.input));
+    const three = buildBaziChart({ ...input, hourIndex: undefined, timeMode: 'unknown' });
+    const rightMain = readerOf(right, 'main');
+    const nearMains = neighbors.map((chart) => readerOf(chart, 'main'));
+    const runs = [
+      ['known', rightMain, [readerOf(right, 'alt'), ...nearMains]],
+      ...neighbors.map((chart, index) => ['wrongHour', nearMains[index], [readerOf(chart, 'alt'), rightMain]]),
+      ['unknownHour', readerOf(three, 'main'), [readerOf(three, 'alt')]],
+    ];
+    units.forEach((unit, index) => {
+      const past = units.filter((_, at) => at !== index);
+      runs.forEach(([key, current, others]) => {
+        const hitsOf = (reader) => past.filter((steps) => reader(steps) > 0).length;
+        const base = { hits: hitsOf(current), total: past.length };
+        const best = others.map((reader) => ({ reader, hits: hitsOf(reader), total: past.length })).filter((item) => fitsBetter(item, base, lead))
+          .sort((a, b) => b.hits - a.hits)[0];
+        result[key].tests += 1;
+        if (best) result[key].switched += 1;
+        mark(result[key].before, current(unit));
+        mark(result[key].after, (best?.reader ?? current)(unit));
+      });
+    });
+  });
+  return result;
+};
+
+/** 判了吉或凶的里头说对的占几成（百分数，取整）；判平的不计。 */
+export const agreementOf = ({ same, reversed }) => Math.round((100 * same) / (same + reversed));

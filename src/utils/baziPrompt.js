@@ -10,11 +10,14 @@ import { analyzeLiuqin, liuqinOfYun } from './baziLiuqin.js';
 import { findRelations } from './baziRelations.js';
 import { getShensha, SHENSHA_SOURCES } from './baziShensha.js';
 import { cite } from '../data/classics.js';
-import { analyzeStrength, favorBasisOf, favorConfidenceOf, yongShenConfidenceOf } from './baziStrength.js';
+import { describePastLines } from './baziPastCheck.js';
+import { favorBasisFor } from './baziReading.js';
+import { analyzeStrength, favorConfidenceOf, yongShenConfidenceOf } from './baziStrength.js';
 import { describeDaYunFavor, describeYearMarks, getDaYunMarks, getLiuNianMarks, juOfZhi } from './baziYearMarks.js';
 import { describeYearSummary } from './baziYearText.js';
 import { describeQuYun, quYunQuoteText } from './baziQuYun.js';
 import { PROMPT_CLASSICS_LIMIT, classicsPromptLines } from './classicsPrompt.js';
+import { pastRecordOf } from './pastRecord.js';
 
 export { PROMPT_CLASSICS_LIMIT };
 
@@ -144,7 +147,7 @@ const daYunLines = (chart, selectedDaYun, favorBasis = null, quYun = null) => {
   const lines = [
     `- ${yun.forward ? '顺排' : '逆排'}，出生后 ${yun.startYear} 年 ${yun.startMonth} 个月 ${yun.startDay} 天起运，交运日 ${yun.startSolar.split(' ')[0]}`,
   ];
-  if (favorBasis) lines.push(`- 各步喜忌按${favorBasis.source === 'special' ? `${favorBasis.specialName.replace(/^疑似/, '')}论` : '「旺衰参考」一节的扶抑喜忌'}；大运以地支为重，运干喜而运支忌又克运干的（截脚）整步运按忌，运干喜而生运支之忌的（喜泄于忌）也按忌，运干喜而克住运支之忌的（喜盖忌）按喜（《滴天髓·岁运》任注）`);
+  if (favorBasis) lines.push(`- 各步喜忌按${favorBasis.source === 'special' ? `${favorBasis.specialName.replace(/^疑似/, '')}论` : favorBasis.reading === 'alt' ? `对过往事后换的看法（喜${favorBasis.favorable.map((item) => item.element).join('、')}，忌${favorBasis.unfavorable.map((item) => item.element).join('、')}）` : '「旺衰参考」一节的扶抑喜忌'}；大运以地支为重，运干喜而运支忌又克运干的（截脚）整步运按忌，运干喜而生运支之忌的（喜泄于忌）也按忌，运干喜而克住运支之忌的（喜盖忌）按喜（《滴天髓·岁运》任注）`);
   if (favorBasis) lines.push(`- ${favorConfidenceOf(favorBasis).text}`);
   if (quYun) lines.push(`- 格局取运（${quYunQuoteText(quYun)}）：另按原书各格取运篇给每步运干、运支的十神标喜忌，与扶抑喜忌并列，说法不同时请一并权衡`);
   // 只列到百岁左右，足够分析使用。运支与原局凑齐三会方、三合局的注明（程序的大运喜忌按局的五行论）。
@@ -280,9 +283,10 @@ const liuqinClassicLines = (liuqin, liuqinClassics) => liuqin.items.flatMap((ite
  * @param {{daYun?, liuNian?, liuYue?, liuRi?, liuShi?}} [params.selections]
  * @param {Date} [params.now]
  * @param {object[]} [params.classics] 古籍库命中（matchEntries 的结果，按相关度排好序）；给了就附一节原文
+ * @param {object|null} [params.pastCheck] 「先对一对过去」存着的那一份（见 pastRecord.js）：附上本人说过的往事，运限喜忌照选定的看法
  * @param {Record<string, object[]>} [params.liuqinClassics] 六亲各自的古籍命中（键为 spouse / children / parents / siblings）；给了就在六亲一节每亲附一条
  */
-export const buildBaziPrompt = ({ chart, scope = 'natal', personName = '', selections = {}, now = new Date(), classics = null, liuqinClassics = null }) => {
+export const buildBaziPrompt = ({ chart, scope = 'natal', personName = '', selections = {}, now = new Date(), classics = null, liuqinClassics = null, pastCheck = null }) => {
   const rank = SCOPE_RANK[scope] ?? 0;
   const { daYun, liuNian, liuYue, liuRi, liuShi } = selections;
   const pad = (value) => String(value).padStart(2, '0');
@@ -297,14 +301,18 @@ export const buildBaziPrompt = ({ chart, scope = 'natal', personName = '', selec
 
   const strength = analyzeStrength(chart);
   const judge = judgeBaziPattern(chart, strength);
-  // 运限喜忌与结果页同一依据：认出疑似从、化、专旺的按此格论。
-  const favorBasis = favorBasisOf(strength, judge.special);
+  // 运限喜忌与结果页同一依据：认出疑似从、化、专旺的按此格论；对过往事换了看法的，照换过的。
+  const past = pastRecordOf(pastCheck);
+  const favorBasis = favorBasisFor(chart, strength, judge.special, past.reading);
+  const liuqinArgs = past.reading === 'alt' ? [favorBasis, null] : [strength, judge.special];
   sections.push(['【出生信息】', ...birthLines(chart, personName)].join('\n'));
   sections.push([chart.timeUnknown ? '【本命三柱（时辰不详）】' : '【本命四柱】', ...natalLines(chart)].join('\n'));
   sections.push(['【大运】', ...daYunLines(chart, daYun, favorBasis, judge.chengBai?.quYun ?? null)].join('\n'));
   sections.push(['【旺衰参考（程序估算）】', ...strengthLines(chart, strength, judge.special)].join('\n'));
   sections.push(['【格局与组合（程序初判）】', ...patternLines(judge)].join('\n'));
-  const liuqin = analyzeLiuqin(chart, strength, { special: judge.special });
+  const pastLines = describePastLines(chart, { main: favorBasisFor(chart, strength, judge.special, 'main'), alt: favorBasisFor(chart, strength, judge.special, 'alt') }, past);
+  if (pastLines.length) sections.push(['【对过的往事（本人自己说的）】', ...pastLines].join('\n'));
+  const liuqin = analyzeLiuqin(chart, liuqinArgs[0], { special: liuqinArgs[1] });
   if (liuqin) sections.push(['【六亲宫星（程序初判）】', liuqin.basis, ...liuqin.points.map((line) => `- ${line}`), ...liuqinClassicLines(liuqin, liuqinClassics)].join('\n'));
   sections.push(['【神煞查法出处】', ...shenshaSourceLines(chart)].join('\n'));
   const classicsSection = classicsPromptLines(classics);
@@ -333,7 +341,7 @@ export const buildBaziPrompt = ({ chart, scope = 'natal', personName = '', selec
     const quYun = judge.chengBai?.quYun ?? null;
     const daYunQuYun = daYun && !isXiaoYun && quYun ? describeQuYun(daYun, quYun, quYunContextOf(chart)) : null;
     const liuNianQuYun = liuNian && quYun ? describeQuYun(liuNian, quYun, quYunContextOf(chart)) : null;
-    const daYunLiuqin = daYun && !isXiaoYun && daYun.ganZhi ? liuqinOfYun(chart, strength, daYun.ganZhi, { special: judge.special, liuqin }) : null;
+    const daYunLiuqin = daYun && !isXiaoYun && daYun.ganZhi ? liuqinOfYun(chart, liuqinArgs[0], daYun.ganZhi, { special: liuqinArgs[1], liuqin }) : null;
     sections.push([
       '【所选运限】',
       ...(favorBasis.source === 'special' ? [`- 运限喜忌按${favorBasis.specialName.replace(/^疑似/, '')}论（程序认出${favorBasis.specialName}；若不成格，以扶抑喜忌为准）`] : []),
