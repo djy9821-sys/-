@@ -29,7 +29,7 @@ export default function CangjingGe({ onBack, initialQuery = '' }) {
                 </button>
                 <div>
                     <h2 className="font-serif text-xl font-bold tracking-[0.12em] text-[#fbf7ed]">藏经阁</h2>
-                    <p className="text-xs text-[#fbf7ed]/55">批命所据的古籍 · 原文与白话逐句对照</p>
+                    <p className="text-xs text-[#fbf7ed]/70">批命所据的古籍 · 原文与白话逐句对照</p>
                 </div>
             </header>
             <div ref={rootRef} className="cjg" />

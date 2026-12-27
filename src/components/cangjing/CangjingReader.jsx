@@ -73,7 +73,7 @@ export default function CangjingReader({ entryId, onClose }) {
                     </button>
                     <div>
                         <h2 id="cangjing-reader-title" className="font-serif text-xl font-bold tracking-[0.12em] text-[#fbf7ed]">藏经阁</h2>
-                        <p className="text-xs text-[#fbf7ed]/55">合上就回到刚才的页面</p>
+                        <p className="text-xs text-[#fbf7ed]/70">合上就回到刚才的页面</p>
                     </div>
                 </header>
                 <div ref={rootRef} className="cjg" />
