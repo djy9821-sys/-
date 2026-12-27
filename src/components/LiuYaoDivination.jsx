@@ -247,7 +247,7 @@ export default function LiuYaoDivination({ onBack, initialMethod = null, initial
                     <div className="flex size-9 items-center justify-center rounded-[9px_9px_9px_3px] border border-[#dcb471]/60 bg-gradient-to-br from-[#8a6a2a] to-[#4d3812] text-[#ffe9b8] shadow-inner"><span className="font-serif text-base font-extrabold" aria-hidden="true">卦</span></div>
                     <div>
                         <h1 className="font-serif text-lg font-bold tracking-[0.16em] text-[#fbf7ed]">六爻起卦</h1>
-                        <p className="text-[11px] tracking-[0.2em] text-[#fbf7ed]/55">一事一问 · 纳甲装卦</p>
+                        <p className="text-[12px] tracking-[0.2em] text-[#fbf7ed]/70">一事一问 · 纳甲装卦</p>
                     </div>
                 </div>
             </header>
@@ -266,7 +266,7 @@ export default function LiuYaoDivination({ onBack, initialMethod = null, initial
                 ) : (
                     <div className="mx-auto max-w-md space-y-5 animate-in fade-in duration-300" role="region" aria-label="六爻起卦设置">
                         <div className="space-y-2 py-2 text-center">
-                            <div className="inline-flex items-center gap-2 text-[11px] tracking-[0.28em] text-[#dcb471]/80"><span className="h-px w-8 bg-[#dcb471]/35" />问事<span className="h-px w-8 bg-[#dcb471]/35" /></div>
+                            <div className="inline-flex items-center gap-2 text-[12px] tracking-[0.28em] text-[#dcb471]/80"><span className="h-px w-8 bg-[#dcb471]/35" />问事<span className="h-px w-8 bg-[#dcb471]/35" /></div>
                             <h2 className="font-serif text-2xl font-bold tracking-[0.12em] text-[#fbf7ed]">静心默念所问之事</h2>
                             <p className="text-sm leading-6 text-[#fbf7ed]/60">一事一问，写下来便于日后对照；起卦后自动装卦、取用神，可存档或交给 AI 分析</p>
                         </div>
@@ -285,7 +285,7 @@ export default function LiuYaoDivination({ onBack, initialMethod = null, initial
                             <label className="block">
                                 <span className="flex items-center justify-between text-xs font-bold tracking-widest text-[#dcb471]">
                                     <span>所问之事（选填）</span>
-                                    <span className="font-normal tabular-nums text-[#fbf7ed]/40">{question.length}/60</span>
+                                    <span className="font-normal tabular-nums text-[#fbf7ed]/65">{question.length}/60</span>
                                 </span>
                                 <textarea
                                     value={question}
@@ -298,7 +298,7 @@ export default function LiuYaoDivination({ onBack, initialMethod = null, initial
                             </label>
 
                             <fieldset>
-                                <legend className="text-xs font-bold tracking-widest text-[#dcb471]">问事类别 <span className="font-normal tracking-normal text-[#fbf7ed]/45">决定用神怎么取</span></legend>
+                                <legend className="text-xs font-bold tracking-widest text-[#dcb471]">问事类别 <span className="font-normal tracking-normal text-[#fbf7ed]/65">决定用神怎么取</span></legend>
                                 <div className="mt-1.5 grid grid-cols-3 gap-1.5 sm:grid-cols-4">
                                     {LIUYAO_TOPICS.filter((option) => option.common || showMoreTopics || option.value === topic).map((option) => (
                                         <button key={option.value} type="button" aria-pressed={topic === option.value} title={option.hint} onClick={() => { if (option.value !== topic) { setTopic(option.value); setSubject(''); } setFormError(''); }} className={chipClass(topic === option.value)}>
@@ -311,7 +311,7 @@ export default function LiuYaoDivination({ onBack, initialMethod = null, initial
                                 </button>
                                 {subjectDefault !== null && (
                                     <div className="mt-2" role="group" aria-label="替谁问">
-                                        <p className="text-[11px] text-[#fbf7ed]/60">替谁问 <span className="text-[#fbf7ed]/40">代占以那人的六亲为用神</span></p>
+                                        <p className="text-[12px] text-[#fbf7ed]/60">替谁问 <span className="text-[#fbf7ed]/65">代占以那人的六亲为用神</span></p>
                                         <div className="mt-1 grid grid-cols-3 gap-1.5">
                                             {LIUYAO_SUBJECTS.map((option) => (
                                                 <button key={option.value} type="button" aria-pressed={activeSubject === option.value} title={option.hint} onClick={() => { setSubject(option.value); setFormError(''); }} className={chipClass(activeSubject === option.value)}>
@@ -327,7 +327,7 @@ export default function LiuYaoDivination({ onBack, initialMethod = null, initial
                                         {[['male', '男'], ['female', '女']].map(([value, label]) => (
                                             <button key={value} type="button" aria-pressed={gender === value} onClick={() => { setGender(value); setFormError(''); }} className={`${chipClass(gender === value)} min-w-12`}>{label}</button>
                                         ))}
-                                        <span className="text-[#fbf7ed]/45">{topic === 'love' ? '男测取妻财，女测取官鬼' : '男问妻取妻财，女问夫取官鬼'}</span>
+                                        <span className="text-[#fbf7ed]/65">{topic === 'love' ? '男测取妻财，女测取官鬼' : '男问妻取妻财，女问夫取官鬼'}</span>
                                     </div>
                                 )}
                                 {topic === 'health' && (
@@ -336,10 +336,10 @@ export default function LiuYaoDivination({ onBack, initialMethod = null, initial
                                         {Object.entries(LIUYAO_ILLNESS_LABELS).map(([value, label]) => (
                                             <button key={value} type="button" aria-pressed={illness === value} onClick={() => setIllness((current) => (current === value ? '' : value))} className={`${chipClass(illness === value)} min-w-12`}>{label}</button>
                                         ))}
-                                        <span className="text-[#fbf7ed]/45">新病逢冲即愈，久病逢冲难治</span>
+                                        <span className="text-[#fbf7ed]/65">新病逢冲即愈，久病逢冲难治</span>
                                     </div>
                                 )}
-                                <p className="mt-1.5 text-[11px] leading-5 text-[#fbf7ed]/45">{LIUYAO_TOPICS.find((option) => option.value === topic)?.hint}</p>
+                                <p className="mt-1.5 text-[12px] leading-5 text-[#fbf7ed]/65">{LIUYAO_TOPICS.find((option) => option.value === topic)?.hint}</p>
                             </fieldset>
 
                             <fieldset>
@@ -361,8 +361,8 @@ export default function LiuYaoDivination({ onBack, initialMethod = null, initial
                                                 </span>
                                                 <span className="min-w-0">
                                                     <span className={`block font-serif text-base font-bold tracking-wider ${active ? 'text-[#f0ce91]' : 'text-[#fbf7ed]'}`}>{option.title}</span>
-                                                    <span className="block text-[11px] text-[#fbf7ed]/55">{option.caption}</span>
-                                                    {active && <span className="mt-1 block text-[11px] leading-5 text-[#fbf7ed]/45">{option.description}</span>}
+                                                    <span className="block text-[12px] text-[#fbf7ed]/70">{option.caption}</span>
+                                                    {active && <span className="mt-1 block text-[12px] leading-5 text-[#fbf7ed]/65">{option.description}</span>}
                                                 </span>
                                             </button>
                                         );
@@ -372,7 +372,7 @@ export default function LiuYaoDivination({ onBack, initialMethod = null, initial
                                     <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="报数">
                                         {[['first', '第一个数（上卦）'], ['second', '第二个数（下卦）']].map(([key, label]) => (
                                             <label key={key} className="block">
-                                                <span className="text-[11px] text-[#fbf7ed]/55">{label}</span>
+                                                <span className="text-[12px] text-[#fbf7ed]/70">{label}</span>
                                                 <input
                                                     type="text"
                                                     inputMode="numeric"
@@ -394,13 +394,13 @@ export default function LiuYaoDivination({ onBack, initialMethod = null, initial
                                 {castTimeNow ? (
                                     <p className="mt-1 text-sm leading-6 text-[#fbf7ed]/85">
                                         {castTimeNow.year}年 {castTimeNow.month}月 <strong className="text-[#f0ce91]">{castTimeNow.day}日</strong> {castTimeNow.hour}时
-                                        <span className="block text-[11px] text-[#fbf7ed]/50">{castTimeNow.solarText} · {castTimeNow.lunarText} · 旬空 {castTimeNow.xunKong.join('')}</span>
+                                        <span className="block text-[12px] text-[#fbf7ed]/65">{castTimeNow.solarText} · {castTimeNow.lunarText} · 旬空 {castTimeNow.xunKong.join('')}</span>
                                     </p>
                                 ) : (
                                     <p className="mt-1 text-sm text-[#fbf7ed]/70">按起卦完成时的时间记录</p>
                                 )}
                                 <PlaceSetting tone="ink" now={now} className="mt-2" lead="" />
-                                <p className="mt-2 text-[11px] leading-5 text-[#fbf7ed]/45">{method === 'time' ? '时间起卦按此刻的农历年月日时取卦；' : '以六爻落定的那一刻为准；'}月建、日辰、旬空据此而定。</p>
+                                <p className="mt-2 text-[12px] leading-5 text-[#fbf7ed]/65">{method === 'time' ? '时间起卦按此刻的农历年月日时取卦；' : '以六爻落定的那一刻为准；'}月建、日辰、旬空据此而定。</p>
                             </div>
 
                             {formError && <p role="alert" className="rounded-xl border border-[#d85a45]/45 bg-[#d85a45]/10 px-3 py-2 text-xs leading-5 text-[#ffb4a6]">{formError}</p>}
@@ -411,7 +411,7 @@ export default function LiuYaoDivination({ onBack, initialMethod = null, initial
                             </button>
                         </section>
 
-                        <p className="text-center text-[11px] leading-5 text-[#fbf7ed]/40">起卦与装卦都在你的设备上完成；只有存入档案后才会保存在本机浏览器。</p>
+                        <p className="text-center text-[12px] leading-5 text-[#fbf7ed]/65">起卦与装卦都在你的设备上完成；只有存入档案后才会保存在本机浏览器。</p>
                     </div>
                 )}
             </main>

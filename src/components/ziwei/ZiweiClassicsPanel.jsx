@@ -104,7 +104,7 @@ export default function ZiweiClassicsPanel({ palaces = [], focusedIndex = null, 
                             className={`inline-flex min-h-9 items-center gap-1 rounded-full border px-3 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] ${active ? 'border-[#2d6b62] bg-[#2d6b62] text-white' : 'border-[#b9ad98] bg-[#fffaf0]/80 text-[#5f574f] hover:border-[#2d6b62] hover:text-[#2d6b62]'}`}
                         >
                             {palaceLabel(item.name)}
-                            <small className={`font-normal ${active ? 'text-white/80' : 'text-[#9b9185]'}`}>{item.earthlyBranch}{item.isBodyPalace ? '·身' : ''}</small>
+                            <small className={`font-normal ${active ? 'text-white/80' : 'text-[#6b6258]'}`}>{item.earthlyBranch}{item.isBodyPalace ? '·身' : ''}</small>
                         </button>
                     );
                 })}
@@ -123,7 +123,7 @@ export default function ZiweiClassicsPanel({ palaces = [], focusedIndex = null, 
                         : <span>宫内无星（空宫）</span>}
                     {borrowed.length > 0 && (
                         <span className="inline-flex items-center gap-1" data-testid="ziwei-classics-borrowed">
-                            <span className="text-[#81776b]">无主星，借对宫{palaceLabel(opposite?.name)}</span>
+                            <span className="text-[#6b6258]">无主星，借对宫{palaceLabel(opposite?.name)}</span>
                             {borrowed.map((name) => (
                                 <span key={name} className="inline-flex items-center rounded border border-dashed border-[#cbbfac] px-1.5 leading-5 text-[#655d54]">{name}</span>
                             ))}
@@ -131,7 +131,7 @@ export default function ZiweiClassicsPanel({ palaces = [], focusedIndex = null, 
                     )}
                     {(flowStarsHere.length > 0 || flowMutagensHere.length > 0) && (
                         <span className="inline-flex items-center gap-1" data-testid="ziwei-classics-flow">
-                            <span className="text-[#81776b]">{activeLayer}飞入</span>
+                            <span className="text-[#6b6258]">{activeLayer}飞入</span>
                             {flowStarsHere.map((name) => (
                                 <span key={name} className="inline-flex items-center rounded border border-dashed border-[#315f7d]/50 px-1.5 leading-5 text-[#2b4f68]">{name}</span>
                             ))}
@@ -142,7 +142,7 @@ export default function ZiweiClassicsPanel({ palaces = [], focusedIndex = null, 
                     )}
                     {isMing && patterns.length > 0 && (
                         <span className="inline-flex items-center gap-1" data-testid="ziwei-classics-patterns">
-                            <span className="text-[#81776b]">格局</span>
+                            <span className="text-[#6b6258]">格局</span>
                             {patterns.map((name) => (
                                 <span key={name} className="inline-flex items-center rounded border border-[#315f7d]/30 bg-[#315f7d]/[0.06] px-1.5 leading-5 text-[#2b4f68]">{name}</span>
                             ))}

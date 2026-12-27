@@ -24,6 +24,7 @@ import { analyzeStrength, favorBasisOf } from './baziStrength.js';
 import { getDaYunMarks, getLiuNianMarks } from './baziYearMarks.js';
 import { describeYearSummary, describeYunSummary, YEAR_TONE_LABEL } from './baziYearText.js';
 import { parsePastKey, PAST_ANSWERS, PAST_MIN, pastRecordOf, pastStandingOf, readingOf, stepKey, yearKey } from './pastRecord.js';
+import { TONE_AREAS } from './toneMeaning.js';
 import { shiftWallTime } from './trueSolarTime.js';
 
 /** 至少说清几条才下结论（PAST_MIN，定在 pastRecord.js）；别的看法多对上几条才提议换。 */
@@ -180,16 +181,22 @@ export const buildPastItems = (chart, { main, alt }, answers = {}, upTo = null) 
 };
 
 /**
- * 抄给本人去答的几句（替别人看盘时用）：只写哪几年、虚岁多少，不写干支，更不写盘上怎么说，免得先入为主。
+ * 抄给本人去答的几句（替别人看盘时用）：先说清顺、紧怎么算（toneMeaning.js 的三样），再问哪几年、虚岁多少。
+ * 不写干支，更不写盘上怎么说，免得先入为主。
  * @param {Array<{ no: number, title: string, ages: string }>} items 还没说过的几条；no 是页面上的第几条，回信照着点
  */
 export const pastQuestionText = (items) => [
-  '请你回想一下下面这几段日子，总的说是顺（省力、有收获），还是紧（费力、有损耗）？照实说就好，说不清也行。',
+  '请你回想一下下面这几段日子，是「顺」还是「紧」。看三样：',
+  ...TONE_AREAS.map(({ label, good, bad }) => `${label}：${good}是顺；${bad}是紧`),
+  '哪边多就算哪边；有一件特别重的，按那一件算；分不出，说「说不清」。照实说就好。',
   ...items.map(({ no, title, ages }) => `${no}. ${title}（${ages}）`),
   `回我「${items.slice(0, PAST_ANSWERS.length).map(({ no }, index) => `${no}${PAST_ANSWERS[index].label}`).join('，')}」这样就行。`,
 ].join('\n');
 
-/** 翻开一条：盘上说那时是顺是紧，为什么。提要的头一句说得明白就只用头一句；头一句和定论相反的（盖头、截脚），连下一句一起说。 */
+/**
+ * 翻开一条：盘上说那时是顺是紧，凭哪个字。只说喜忌，不带十神主什么——「容易得罪人」一类的话谁都像，摆在这里会让人把没对上的也当成对上了。
+ * 头一句说得明白就只用头一句；头一句和定论相反的（盖头、截脚），连下一句一起说。
+ */
 export const describePastItem = (chart, basis, key) => {
   const spot = spotOf(chart, key);
   if (!spot) return null;
@@ -197,7 +204,7 @@ export const describePastItem = (chart, basis, key) => {
     ? describeYunSummary(spot.daYun, { chart, strength: basis })
     : describeYearSummary(spot.liuNian, { chart, daYun: spot.daYun, strength: basis });
   const tone = summary?.tone ?? toneOfSpot(chart, spot, basis);
-  const [first = '', second = ''] = summary?.sentences ?? [];
+  const [first = '', second = ''] = summary?.briefs ?? [];
   const enough = (tone === 'good' && first.includes('喜用')) || (tone === 'bad' && first.includes('忌神'));
   return { tone, label: YEAR_TONE_LABEL[tone], text: enough ? first : first + second };
 };
@@ -302,6 +309,9 @@ export const describeRate = (rate) => {
 /** 不到七成的那几种，说成「十句里只对四句左右」。 */
 const describeLowRate = (rate) => `十句里只对${COUNT_WORDS[Math.round(rate / 10)]}句左右`;
 
+/** 几成都是拿古书的命例考的，对真人准几成还没有数。小牌子、长图、细盘上只摆半句，也带上这几个字，免得看成对真人的准头。 */
+const IN_BOOKS = '古书命例里';
+
 /**
  * 这张盘现在的看法有几成把握：看往事对得怎样。问不出三条往事的盘（年纪太小、近年都是有顺有紧）没有这一道，返回 null。
  * - unchecked 还没对过（说清的不到三条）：只有这一类盘笼统的数（base）；
@@ -325,20 +335,20 @@ export const pastTrustOf = ({ total = 0, hits = 0 } = {}, { asked = true, fitted
   const standing = pastStandingOf({ total, hits });
   const matchedRate = special ? PAST_TRUST.matched.special : PAST_TRUST.matched.fuyi;
   if (standing === 'few') {
-    return make('unchecked', 'neutral', '还没对过去', base ? `这一类盘程序的话${describeRate(base)}` : '对过才知道准不准', base,
+    return make('unchecked', 'neutral', '还没对过去', base ? `${IN_BOOKS}，这一类盘${describeRate(base)}` : '对过才知道准不准', base,
       base
-        ? `古书的命例里，这一类盘程序的话${describeRate(base)}；往事对得上的${describeRate(matchedRate).replace('十句里', '')}，对不上的${describeLowRate(PAST_TRUST.below).replace('十句里', '')}。`
+        ? `古书的命例里，这一类盘程序的话${describeRate(base)}。`
         : `古书的命例里，往事对得上的${describeRate(matchedRate)}，对不上的${describeLowRate(PAST_TRUST.below).replace('十句里', '')}。`,
-      { direction: '先对一对过去，才知道这一张准不准。', hint: total ? `再说清 ${PAST_MIN - total} 条，就看得出这张盘准不准。` : '' });
+      { direction: '对真人准几成还没有数，先对一对过去，才知道这一张准不准。', hint: total ? `再说清 ${PAST_MIN - total} 条，就看得出这张盘准不准。` : '' });
   }
   const count = `说清的 ${total} 条往事对上 ${hits} 条`;
   if (standing === 'matched') {
     if (fitted) {
       const how = trial ? '时辰' : '看法';
-      return make('fitted', 'good', `换过${how}，对上 ${hits}/${total}`, `后面的话${describeRate(PAST_TRUST.switched.after)}`, PAST_TRUST.switched.after,
+      return make('fitted', 'good', `换过${how}，对上 ${hits}/${total}`, `${IN_BOOKS}，这样换过的${describeRate(PAST_TRUST.switched.after)}`, PAST_TRUST.switched.after,
         `照往事换过${how}以后，${count}。古书的命例里，这样换过的，后面的话${describeRate(PAST_TRUST.switched.after)}；不换，${describeLowRate(PAST_TRUST.switched.before)}。这是照着往事挑的，往后遇到事再接着对。`);
     }
-    return make('matched', 'good', `往事对上 ${hits}/${total}`, `后面的话${describeRate(matchedRate)}`, matchedRate,
+    return make('matched', 'good', `往事对上 ${hits}/${total}`, `${IN_BOOKS}，这样的盘${describeRate(matchedRate)}`, matchedRate,
       `${count}。古书的命例里，往事对得上的这一类盘，后面的话${describeRate(matchedRate)}。`);
   }
   if (standing === 'tie') {

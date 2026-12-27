@@ -16,7 +16,7 @@ export const SectionHeading = ({ seal, title, note, icon: Icon }) => (
                 {title}
                 {Icon && <Icon className="size-4 text-[#2d6b62]" aria-hidden="true" />}
             </h3>
-            {note && <p className="mt-0.5 text-[11px] leading-5 text-[#756d63] sm:text-xs">{note}</p>}
+            {note && <p className="mt-0.5 text-[12px] leading-5 text-[#5f574f]">{note}</p>}
         </div>
     </div>
 );
@@ -40,11 +40,11 @@ export const BoundaryNotice = ({ boundary, currentDayGanZhi, tone }) => {
 
 /** 神煞标签：表格内竖排，其他地方横排。 */
 export const ShenshaTags = ({ names = [], layout = 'stack', empty = '—' }) => {
-    if (!names.length) return <span className="text-xs text-[#9b9185]">{empty}</span>;
+    if (!names.length) return <span className="text-xs text-[#6b6258]">{empty}</span>;
     return (
         <span className={layout === 'stack' ? 'flex flex-col items-center gap-0.5' : 'flex flex-wrap gap-1'}>
             {names.map((name) => (
-                <span key={name} className={`inline-block whitespace-nowrap rounded border px-1 text-[11px] leading-4 print:border-0 print:px-0 print:text-[7px] ${SHENSHA_TONE_CLASS[SHENSHA_TONE[name] ?? 'neutral']}`}>
+                <span key={name} className={`inline-block whitespace-nowrap rounded border px-1 text-[12px] leading-4 print:border-0 print:px-0 print:text-[7px] ${SHENSHA_TONE_CLASS[SHENSHA_TONE[name] ?? 'neutral']}`}>
                     {name}
                 </span>
             ))}

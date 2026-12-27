@@ -288,7 +288,7 @@
 
 .welcome-cover__door em {
   color: var(--cover-gold-dim);
-  font-size: 11.5px;
+  font-size: 12px;
   font-style: normal;
   font-variant-numeric: tabular-nums;
 }
@@ -296,7 +296,7 @@
 .welcome-cover__foot {
   margin: 0;
   color: var(--cover-mist-dim);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .welcome-cover--plain .welcome-cover__foot,
@@ -315,11 +315,17 @@
   .welcome-cover__disc { width: min(70vw, 340px); }
 }
 
+/* 窄屏上「10 部 · 746 篇 · 4,327 条」要在一行里放得下，不剩一个「条」字。 */
+@media (max-width: 380px) {
+  .welcome-cover__door { padding-right: 6px; padding-left: 6px; }
+  .welcome-cover__door em { letter-spacing: 0; }
+}
+
 @media (max-width: 350px) {
   .welcome-cover__title-row { gap: 10px; }
   .welcome-cover__doors { gap: 8px; }
   .welcome-cover__door { padding: 13px 6px 12px; }
-  .welcome-cover__door span { font-size: 11.5px; }
+  .welcome-cover__door span { font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

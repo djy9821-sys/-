@@ -24,23 +24,23 @@ const TermCard = ({ entry, module, onPick, open = false, testId = 'glossary-term
         <summary className="flex cursor-pointer list-none items-start justify-between gap-2 p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2d6b62] sm:p-4 [&::-webkit-details-marker]:hidden">
             <span className="min-w-0">
                 <span className="font-serif text-base font-bold tracking-wide text-[#28231f]">{entry.term}</span>
-                {entry.aliases.length > 0 && <span className="ml-1.5 text-[11px] text-[#81776b]">又称 {entry.aliases.join('、')}</span>}
+                {entry.aliases.length > 0 && <span className="ml-1.5 text-[12px] text-[#6b6258]">又称 {entry.aliases.join('、')}</span>}
                 <span className="mt-0.5 block text-sm leading-6 text-[#3b342e]">{entry.brief}</span>
             </span>
-            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-[#81776b]">
+            <span className="inline-flex shrink-0 items-center gap-1 text-[12px] text-[#6b6258]">
                 {entry.module !== module && <span className="rounded border border-[#cbbfac] px-1 leading-4">{MODULE_LABELS[entry.module] ?? entry.module}</span>}
                 <span aria-hidden="true" className="transition group-open:rotate-90">›</span>
             </span>
         </summary>
         <div className="border-t border-[#cbbfac]/60 px-3 pb-3 pt-2.5 sm:px-4">
             <p className="text-sm leading-6 text-[#3b342e]">{entry.explain}</p>
-            {entry.example && <p className="mt-2 text-xs leading-5 text-[#6f665d]"><span className="font-bold">例：</span>{entry.example}</p>}
-            {entry.sourceText && <p className="mt-1 text-[11px] leading-5 text-[#81776b]">出处：{entry.sourceText}</p>}
+            {entry.example && <p className="mt-2 text-xs leading-5 text-[#5f574f]"><span className="font-bold">例：</span>{entry.example}</p>}
+            {entry.sourceText && <p className="mt-1 text-[12px] leading-5 text-[#6b6258]">出处：{entry.sourceText}</p>}
             {entry.related.length > 0 && (
-                <p className="mt-2 flex flex-wrap items-center gap-1 text-[11px] text-[#81776b]">
+                <p className="mt-2 flex flex-wrap items-center gap-1 text-[12px] text-[#6b6258]">
                     相关：
                     {entry.related.map((term) => (
-                        <button key={term} type="button" onClick={() => onPick(term)} className="inline-flex min-h-6 items-center rounded border border-[#315f7d]/30 bg-[#315f7d]/[0.06] px-1.5 text-[11px] leading-5 text-[#2b4f68] hover:border-[#2d6b62] hover:text-[#2d6b62] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">
+                        <button key={term} type="button" onClick={() => onPick(term)} className="inline-flex min-h-6 items-center rounded border border-[#315f7d]/30 bg-[#315f7d]/[0.06] px-1.5 text-[12px] leading-5 text-[#2b4f68] hover:border-[#2d6b62] hover:text-[#2d6b62] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">
                             {term}
                         </button>
                     ))}
@@ -90,13 +90,13 @@ export default function GlossaryPanel({ module, seedTerms = [], subject = '这�
                 <p className="text-xs leading-5 text-[#655d54]" data-testid={`${testId}-summary`}>{status}</p>
                 <label className="relative block w-full sm:w-64">
                     <span className="sr-only">搜索术语</span>
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[#9b9185]" aria-hidden="true" />
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[#6b6258]" aria-hidden="true" />
                     <input
                         type="search"
                         value={query}
                         onChange={(event) => { setQuery(event.target.value); setPicked(null); }}
                         placeholder="搜术语，如：用神、化忌、世爻"
-                        className="min-h-9 w-full rounded-full border border-[#b9ad98] bg-[#fffaf0]/80 pl-8 pr-3 text-sm text-[#3b342e] placeholder:text-[#9b9185] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]"
+                        className="min-h-9 w-full rounded-full border border-[#b9ad98] bg-[#fffaf0]/80 pl-8 pr-3 text-sm text-[#3b342e] placeholder:text-[#6b6258] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]"
                     />
                 </label>
             </div>
@@ -142,7 +142,7 @@ export default function GlossaryPanel({ module, seedTerms = [], subject = '这�
                 </>
             )}
 
-            <div className="rounded-xl border border-[#cbbfac]/75 bg-[#e9dfcd]/45 px-3 py-2.5 text-[11px] leading-5 text-[#655d54]">
+            <div className="rounded-xl border border-[#cbbfac]/75 bg-[#e9dfcd]/45 px-3 py-2.5 text-[12px] leading-5 text-[#655d54]">
                 <p className="flex items-center gap-1.5 font-bold text-[#514941]"><BookOpen className="size-3.5" aria-hidden="true" />术语白话由我们自己写</p>
                 <p className="mt-0.5">解释只说这个词是什么、程序怎么用它，不替你下吉凶判断；标了出处的，以古籍原文为准。</p>
             </div>

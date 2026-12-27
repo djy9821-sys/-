@@ -28,7 +28,7 @@ export default function JiuxingQixue({ onBack }) {
                 </button>
                 <div>
                     <h2 className="font-serif text-xl font-bold tracking-[0.12em] text-[#fbf7ed]">九星气学</h2>
-                    <p className="text-xs text-[#fbf7ed]/55">十二神兽 · 十二年运势 · 吉方位 · 相性</p>
+                    <p className="text-xs text-[#fbf7ed]/70">十二神兽 · 十二年运势 · 吉方位 · 相性</p>
                 </div>
             </header>
             <div ref={rootRef} className="jx" />

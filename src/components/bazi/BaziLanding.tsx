@@ -90,7 +90,7 @@ export default function BaziLanding({ onBack, onStart, lastChart = null, forgott
             <span className="bazi-landing__orbit-label bazi-landing__orbit-label--outer">四柱</span>
             <span className="bazi-landing__orbit-label bazi-landing__orbit-label--middle">五行</span>
             <span className="bazi-landing__orbit-label bazi-landing__orbit-label--inner">十神</span>
-            <span className="bazi-landing__cosmogram-core"><small>关系中心</small><strong>日主</strong></span>
+            <span className="bazi-landing__cosmogram-core"><strong>日主</strong></span>
           </div>
 
           <div className="bazi-landing__structure-heading">

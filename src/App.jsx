@@ -12,6 +12,8 @@ import { useCurrentPlace } from './components/common/useCurrentPlace';
 import { findBirthPlace, formatUtcOffset, TIMEZONE_OPTIONS } from './utils/birthPlaces';
 import { needsTimeRefresh } from './utils/birthZone';
 import { CLASSICS_TOTAL_LINE } from './data/classicsTotal';
+import { WHATSAPP_DISPLAY, WHATSAPP_NUMBER, whatsappLink } from './data/contact';
+import { useBackupReminder } from './components/archive/useBackupReminder';
 
 // Lazy load the heavy components
 // 六爻起卦（含摇铜钱与手势两种起卦动画，动画再按需加载）。
@@ -415,6 +417,8 @@ export default function App() {
   const saveDialogRef = React.useRef(null);
   const saveOpenerRef = React.useRef(null);
   const moreDialogRef = React.useRef(null);
+  // 有命盘该备份了：手机底部「档案」上点一个小圆点。
+  const backupDue = useBackupReminder() !== null;
   const moreOpenerRef = React.useRef(null);
 
   // 精确到分钟：日期、钟表时间或出生地一变就重新换算，结果显示在表单下方并用于排盘。
@@ -1476,6 +1480,17 @@ export default function App() {
               >
                 关于与隐私
               </button>
+              {WHATSAPP_NUMBER && (
+                <a
+                  href={whatsappLink()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => track('contact_open', { place: 'home' })}
+                  className="force-update-button"
+                >
+                  WhatsApp 联系我们
+                </a>
+              )}
               <button
                 type="button"
                 onClick={() => setShowWelcomeCover(true)}
@@ -1931,6 +1946,7 @@ export default function App() {
         >
           <span className="mobile-nav-glyph" aria-hidden="true">册</span>
           <span>档案</span>
+          {backupDue && <span className="mobile-nav-dot"><span className="sr-only">有命盘该备份了</span></span>}
         </button>
         <button
           ref={moreOpenerRef}
@@ -2016,6 +2032,22 @@ export default function App() {
                 <span><b>查看品牌封面</b><small>重新进入古书派欢迎页</small></span>
                 <i aria-hidden="true">›</i>
               </button>
+              {WHATSAPP_NUMBER && (
+                <a
+                  className="mobile-more-card"
+                  href={whatsappLink()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    track('contact_open', { place: 'more' });
+                  }}
+                >
+                  <span className="mobile-more-seal" aria-hidden="true">问</span>
+                  <span><b>联系我们</b><small>WhatsApp {WHATSAPP_DISPLAY}</small></span>
+                  <i aria-hidden="true">›</i>
+                </a>
+              )}
               <button type="button" className="mobile-more-card" onClick={() => navigateFromMobile('about')}>
                 <span className="mobile-more-seal mobile-more-seal--jade" aria-hidden="true">私</span>
                 <span><b>关于与隐私</b><small>资料存放、免责声明</small></span>
@@ -2052,20 +2084,20 @@ export default function App() {
                   <Save className="size-5" />
                 </span>
                 <div>
-                  <p className="text-[10px] font-bold tracking-[0.2em] text-[#81776b]">命盘归档</p>
+                  <p className="text-[12px] font-bold tracking-[0.2em] text-[#6b6258]">命盘归档</p>
                   <h3 id="save-dialog-title" className="mt-0.5 font-serif text-xl font-bold tracking-[0.08em] text-[#28231f]">保存到档案</h3>
                 </div>
               </div>
-              <button type="button" aria-label="关闭保存档案弹窗" onClick={() => setIsSaveModalOpen(false)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-xl text-[#756d63] hover:bg-[#d8cdbb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">✕</button>
+              <button type="button" aria-label="关闭保存档案弹窗" onClick={() => setIsSaveModalOpen(false)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-xl text-[#5f574f] hover:bg-[#d8cdbb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">✕</button>
             </div>
 
             <div className="space-y-5 p-5">
-              <p id="save-dialog-description" className="rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/65 px-3 py-2 text-[11px] leading-5 text-[#6f665d]">
+              <p id="save-dialog-description" className="rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/65 px-3 py-2 text-[12px] leading-5 text-[#5f574f]">
                 出生资料和备注只保存在当前设备。建议定期前往档案页备份，清除浏览器数据可能导致档案丢失。
               </p>
 
               <div className="space-y-2">
-                <label htmlFor="archive-name" className="text-xs font-bold tracking-[0.12em] text-[#6f665d]">命主称呼</label>
+                <label htmlFor="archive-name" className="text-xs font-bold tracking-[0.12em] text-[#5f574f]">命主称呼</label>
                 <input
                   id="archive-name"
                   value={name}
@@ -2076,7 +2108,7 @@ export default function App() {
               </div>
 
               <fieldset className="space-y-2">
-                <legend className="text-xs font-bold tracking-[0.12em] text-[#6f665d]">归档分组</legend>
+                <legend className="text-xs font-bold tracking-[0.12em] text-[#5f574f]">归档分组</legend>
                 <div className="grid grid-cols-4 gap-2">
                   {[
                     { id: 'self', label: '自己' },
@@ -2095,7 +2127,7 @@ export default function App() {
                       aria-pressed={saveGroup === g.id}
                       className={`min-h-11 rounded-xl border px-2 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] ${saveGroup === g.id
                         ? 'border-[#2d6b62] bg-[#2d6b62] text-white shadow-sm'
-                        : 'border-[#cbbfac] bg-[#fffaf0]/70 text-[#6f665d] hover:border-[#9e8f7a]'
+                        : 'border-[#cbbfac] bg-[#fffaf0]/70 text-[#5f574f] hover:border-[#9e8f7a]'
                         }`}
                     >
                       {g.label}{saveGroup === g.id ? ' ✓' : ''}
@@ -2105,7 +2137,7 @@ export default function App() {
               </fieldset>
 
               <div className="space-y-2">
-                <label htmlFor="archive-note" className="text-xs font-bold tracking-[0.12em] text-[#6f665d]">备注</label>
+                <label htmlFor="archive-note" className="text-xs font-bold tracking-[0.12em] text-[#5f574f]">备注</label>
                 <textarea
                   id="archive-note"
                   value={saveNote}
@@ -2116,7 +2148,7 @@ export default function App() {
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-1">
-                <button type="button" onClick={() => setIsSaveModalOpen(false)} className="min-h-12 rounded-xl border border-[#b9ad98] bg-[#fffaf0]/60 px-4 text-sm font-bold text-[#6f665d] hover:bg-[#e9dfcd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">取消</button>
+                <button type="button" onClick={() => setIsSaveModalOpen(false)} className="min-h-12 rounded-xl border border-[#b9ad98] bg-[#fffaf0]/60 px-4 text-sm font-bold text-[#5f574f] hover:bg-[#e9dfcd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">取消</button>
                 <button type="button" onClick={handleSaveToArchive} className="min-h-12 rounded-xl bg-[#a33b30] px-4 text-sm font-bold text-white shadow-lg shadow-[#7f2c24]/20 hover:bg-[#8f3028] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d18275]">确认保存</button>
               </div>
             </div>

@@ -102,20 +102,20 @@
 /* 一生的线 */
 .jx .scroller { overflow-x: auto; }
 .jx svg { display: block; }
-.jx svg text { font-family: var(--body); fill: var(--muted); font-size: 11px; }
+.jx svg text { font-family: var(--body); fill: var(--muted); font-size: 12px; }
 .jx svg .curve { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .jx svg .guide { stroke: var(--muted); stroke-opacity: 0.35; stroke-width: 1; stroke-dasharray: 2 4; }
 .jx svg .sep { stroke: var(--muted); stroke-opacity: 0.3; stroke-width: 1; }
 .jx svg .dot { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
 .jx svg .dot.now { fill: var(--accent); stroke: var(--accent); }
-.jx svg .mark { font-size: 11px; font-weight: 700; fill: var(--ink); }
+.jx svg .mark { font-size: 12px; font-weight: 700; fill: var(--ink); }
 .jx svg .nowline { stroke: var(--accent); stroke-width: 2; }
 .jx svg .nowtext { fill: var(--accent); font-weight: 700; font-size: 12px; }
 .jx svg .pickcol { fill: var(--accent); fill-opacity: 0.12; }
 .jx svg .hit { fill: transparent; cursor: pointer; }
 .jx svg .lab-stage { font-family: var(--display); font-size: 13px; font-weight: 700; }
-.jx svg .lab-year { font-size: 11px; fill: var(--ink); font-variant-numeric: tabular-nums; }
-.jx svg .lab-gz, .jx svg .lab-age { font-size: 11px; font-variant-numeric: tabular-nums; }
+.jx svg .lab-year { font-size: 12px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.jx svg .lab-gz, .jx svg .lab-age { font-size: 12px; font-variant-numeric: tabular-nums; }
 .jx svg .axis { font-size: 12px; font-weight: 600; }
 .jx .b0 { fill: var(--spring-weak); } .jx .b1 { fill: var(--summer-weak); } .jx .b2 { fill: var(--autumn-weak); } .jx .b3 { fill: var(--winter-weak); }
 .jx .a0 { fill: var(--spring); fill-opacity: 0.28; } .jx .a1 { fill: var(--summer); fill-opacity: 0.28; } .jx .a2 { fill: var(--autumn); fill-opacity: 0.28; } .jx .a3 { fill: var(--winter); fill-opacity: 0.28; }
@@ -126,7 +126,7 @@
 .jx .overview .win { fill: none; stroke: var(--accent); stroke-width: 3; vector-effect: non-scaling-stroke; }
 .jx .overview .ov-line { fill: none; stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .jx .overview .ov-now { stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.jx .ages { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: -8px; }
+.jx .ages { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: -8px; }
 .jx .chart { display: flex; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); overflow: hidden; }
 .jx .chart .yaxis { flex: none; border-right: 1px solid var(--line); background: var(--surface); }
 .jx .chart .scroller { flex: 1 1 auto; min-width: 0; }
@@ -139,7 +139,7 @@
 .jx .rounds { display: flex; flex-direction: column; }
 .jx .rounds summary span { color: var(--muted); font-weight: 400; margin-left: 8px; font-variant-numeric: tabular-nums; }
 .jx .rounds .list { margin-top: 8px; }
-.jx .flag { font-size: 11px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--line); margin-left: 6px; color: var(--ink); white-space: nowrap; }
+.jx .flag { font-size: 12px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--line); margin-left: 6px; color: var(--ink); white-space: nowrap; }
 .jx .yr-row { display: grid; grid-template-columns: 6.4em 3.6em 3.2em minmax(0, 1fr); gap: 4px 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .jx .yr-row .yr { font-weight: 600; }
 .jx .yr-row .age, .jx .yr-row .lv { color: var(--muted); font-size: 13px; }
@@ -210,9 +210,9 @@
 .jx .board-title b { color: var(--ink); font-weight: 600; }
 .jx .grid9 { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); border: 1px solid var(--ink); background: var(--ink); gap: 1px; aspect-ratio: 1; max-width: 100%; }
 .jx .cell { background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; position: relative; min-width: 0; min-height: 0; overflow: hidden; padding: 2px; }
-.jx .cell .dir { font-size: 11px; color: var(--muted); line-height: 1.1; }
+.jx .cell .dir { font-size: 12px; color: var(--muted); line-height: 1.1; }
 .jx .cell .num { font-family: var(--display); font-size: clamp(17px, 4.6vw, 26px); font-weight: 700; line-height: 1.1; }
-.jx .cell .aff-mark { font-size: 10px; line-height: 1.1; }
+.jx .cell .aff-mark { font-size: 12px; line-height: 1.1; }
 .jx .cell.ok { background: var(--ok-weak); }
 .jx .cell.ok .num { color: var(--ok); }
 .jx .cell.aff { background: repeating-linear-gradient(135deg, var(--bad-weak) 0 5px, var(--surface) 5px 10px); }
@@ -260,7 +260,7 @@
   .jx .yr-row { grid-template-columns: 6.4em 3.4em minmax(0, 1fr); } .jx .yr-row .lv { grid-column: 1 / -1; }
   .jx .dirs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .jx .boards { gap: 8px; }
-  .jx .cell .dir { font-size: 10px; } .jx .cell .num { font-size: 17px; } .jx .cell .aff-mark { display: none; }
+  .jx .cell .dir { font-size: 12px; } .jx .cell .num { font-size: 17px; } .jx .cell .aff-mark { display: none; }
   .jx .board-title { flex-direction: column; gap: 0; }
   .jx .cz { padding: 6px 8px; } .jx .cz .name { font-size: 18px; }
   .jx .phase { grid-template-columns: minmax(0, 1fr); }

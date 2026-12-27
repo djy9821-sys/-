@@ -30,7 +30,7 @@ const RELATION_CLASS = {
     echo: 'bg-[#315f7d] text-white',
 };
 const RELATION_SHORT = { clash: '冲', punish: '刑', harm: '害', harmony: '合', echo: '伏吟' };
-const PAST_CLASS = { good: 'text-[#245a52]', mixed: 'text-[#7f4b12]', bad: 'font-bold text-[#8f3027]', neutral: 'text-[#6f665d]' };
+const PAST_CLASS = { good: 'text-[#245a52]', mixed: 'text-[#7f4b12]', bad: 'font-bold text-[#8f3027]', neutral: 'text-[#5f574f]' };
 /** 往事对得怎样，喜忌该怎么看；action 是跳去结果页的钮上的字（对上的不用再去）。 */
 const PAST_NOTE = {
     few: { tail: '。', action: '接着对' },
@@ -42,7 +42,7 @@ const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
 const ToneChip = ({ label, item }) => (
     <span className={`inline-flex items-baseline gap-1 rounded-md border px-2 py-1 text-xs ${TONE_CLASS[item.tone]}`}>
-        <span className="text-[11px] opacity-80">{label}</span>
+        <span className="text-[12px] opacity-80">{label}</span>
         <b className="font-serif text-sm">{item.element}</b>
         <span>{TONE_LABEL[item.tone]}（{item.role}）</span>
     </span>
@@ -98,11 +98,11 @@ export default function HomeBaziToday({ record, source = null, candidates = [], 
         <section className="relative overflow-hidden rounded-[23px_23px_23px_7px] border border-[#e5c783]/45 bg-[#f4ecdf] p-4 text-[#3b342e] shadow-[0_18px_40px_rgba(0,0,0,0.28)] sm:p-5" aria-labelledby="home-bazi-today-title">
             <header className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="text-[11px] font-bold tracking-[0.18em] text-[#a33b30]">八字 · 今日</p>
+                    <p className="text-[12px] font-bold tracking-[0.18em] text-[#a33b30]">八字 · 今日</p>
                     <h3 id="home-bazi-today-title" className="mt-1 font-serif text-lg font-bold leading-snug text-[#28231f] sm:text-xl">
                         {name}的今天
                     </h3>
-                    <p className="mt-0.5 text-xs text-[#81776b]">
+                    <p className="mt-0.5 text-xs text-[#6b6258]">
                         {liuRi.month}月{liuRi.day}日 周{WEEKDAYS[liuRi.weekday]} · 农历{liuRi.lunarMonthChinese}月{liuRi.lunarDayChinese}{liuRi.jieQi ? ` · ${liuRi.jieQi}` : ''}
                     </p>
                 </div>
@@ -150,12 +150,12 @@ export default function HomeBaziToday({ record, source = null, candidates = [], 
                 {liuNian && (
                     <span>
                         流年 <b className="font-serif text-[#3b342e]">{liuNian.ganZhi}</b>
-                        {yearLabels.length > 0 && <span className="ml-1 rounded bg-[#b06a1f]/[0.12] px-1 text-[11px] font-bold text-[#7f4b12]">{yearLabels.join('·')}</span>}
+                        {yearLabels.length > 0 && <span className="ml-1 rounded bg-[#b06a1f]/[0.12] px-1 text-[12px] font-bold text-[#7f4b12]">{yearLabels.join('·')}</span>}
                     </span>
                 )}
                 {daYun && <span>{daYun.name === '小运' ? '小运' : '大运'} <b className="font-serif text-[#3b342e]">{daYun.ganZhi}</b></span>}
             </p>
-            <PlaceSetting tone="paper" now={deviceNow} className="mt-1.5 text-[11px]" />
+            <PlaceSetting tone="paper" now={deviceNow} className="mt-1.5 text-[12px]" />
 
             <div className="mt-3">
                 <p className="text-xs font-bold text-[#514941]">今天与命局</p>
@@ -163,13 +163,13 @@ export default function HomeBaziToday({ record, source = null, candidates = [], 
                     <ul className="mt-1.5 flex flex-wrap gap-1.5">
                         {topRelations.map((relation) => (
                             <li key={relation.id ?? relation.title} className="inline-flex items-center gap-1.5 rounded-md border border-[#d5c9b8] bg-[#fffaf0]/80 py-1 pl-1 pr-2 text-xs">
-                                <span className={`rounded px-1.5 text-[11px] font-bold leading-5 ${RELATION_CLASS[relation.tone] ?? 'bg-[#8a8074] text-white'}`}>{RELATION_SHORT[relation.tone] ?? '关'}</span>
+                                <span className={`rounded px-1.5 text-[12px] font-bold leading-5 ${RELATION_CLASS[relation.tone] ?? 'bg-[#8a8074] text-white'}`}>{RELATION_SHORT[relation.tone] ?? '关'}</span>
                                 <b className="text-[#3b342e]">{relation.title}</b>
                             </li>
                         ))}
                     </ul>
                 ) : (
-                    <p className="mt-1 text-xs text-[#81776b]">今天的干支与命局、运限之间没有明显的合冲刑害。</p>
+                    <p className="mt-1 text-xs text-[#6b6258]">今天的干支与命局、运限之间没有明显的合冲刑害。</p>
                 )}
             </div>
 
@@ -193,7 +193,7 @@ export default function HomeBaziToday({ record, source = null, candidates = [], 
                     {notice.text}
                 </p>
             )}
-            <p className="mt-2.5 text-[11px] leading-5 text-[#9b9185]">
+            <p className="mt-2.5 text-[12px] leading-5 text-[#6b6258]">
                 {source && !source.isLast
                     ? (source.fromZiwei ? `按紫微档案「${source.record?.name || name}」的生辰计算` : `按档案「${source.label}」计算`)
                     : '按八字页上次排的盘计算'}，喜忌为程序估算，仅供参考。

@@ -139,13 +139,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.bazi-landing__brand-copy small { color: rgba(220, 180, 113, 0.56); font-size: 8px; letter-spacing: 0.17em; }
+.bazi-landing__brand-copy small { color: rgba(220, 180, 113, 0.68); font-size: 12px; letter-spacing: 0.17em; }
 
 .bazi-landing__volume {
   justify-self: end;
-  color: rgba(220, 180, 113, 0.52);
+  color: rgba(220, 180, 113, 0.68);
   font-family: "Songti SC", STSong, SimSun, serif;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   writing-mode: vertical-rl;
 }
@@ -162,7 +162,7 @@
 .bazi-landing__eyebrow {
   margin: 0;
   color: var(--bazi-gold);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.23em;
 }
@@ -181,7 +181,7 @@
 .bazi-landing__intro {
   max-width: 31rem;
   margin: 8px auto 0;
-  color: rgba(251, 247, 237, 0.6);
+  color: rgba(251, 247, 237, 0.68);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -195,7 +195,7 @@
   color: rgba(220, 180, 113, 0.66);
   background: rgba(2, 11, 12, 0.45);
   font-family: "Songti SC", STSong, SimSun, serif;
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.12em;
 }
 
@@ -236,13 +236,14 @@
   left: 50%;
   color: rgba(240, 206, 145, 0.75);
   font-family: "Songti SC", STSong, SimSun, serif;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.18em;
   transform: translateX(-50%);
 }
 .bazi-landing__orbit-label--outer { top: 18px; }
 .bazi-landing__orbit-label--middle { top: 48px; }
-.bazi-landing__orbit-label--inner { top: 76px; }
+/* 当中的圆把第三圈的上半截盖住了，「十神」写在下边。 */
+.bazi-landing__orbit-label--inner { bottom: 48px; }
 
 .bazi-landing__cosmogram-core {
   position: absolute;
@@ -259,11 +260,10 @@
   text-align: center;
   transform: translate(-50%, -50%);
 }
-.bazi-landing__cosmogram-core small { color: rgba(220, 180, 113, 0.52); font-size: 7px; letter-spacing: 0.12em; }
-.bazi-landing__cosmogram-core strong { margin-top: 1px; color: #f5d7a7; font-family: "Songti SC", STSong, SimSun, serif; font-size: 20px; letter-spacing: 0.08em; }
+.bazi-landing__cosmogram-core strong { color: #f5d7a7; font-family: "Songti SC", STSong, SimSun, serif; font-size: 20px; letter-spacing: 0.08em; }
 
 .bazi-landing__structure-heading { display: flex; margin-bottom: 8px; align-items: end; justify-content: space-between; gap: 12px; }
-.bazi-landing__structure-heading p { margin: 0; color: rgba(240, 206, 145, 0.72); font-size: 10px; font-weight: 800; letter-spacing: 0.18em; }
+.bazi-landing__structure-heading p { margin: 0; color: rgba(240, 206, 145, 0.72); font-size: 12px; font-weight: 800; letter-spacing: 0.18em; }
 .bazi-landing__structure-heading h2 { margin: 0; color: rgba(251, 247, 237, 0.74); font-family: "Songti SC", STSong, SimSun, serif; font-size: 13px; font-weight: 600; letter-spacing: 0.16em; }
 
 .bazi-landing__pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
@@ -280,9 +280,9 @@
   box-shadow: inset 0 1px rgba(240, 206, 145, 0.05);
 }
 .bazi-landing__pillar::before { position: absolute; top: 5px; right: 8px; left: 8px; height: 1px; background: rgba(220, 180, 113, 0.18); content: ''; }
-.bazi-landing__pillar span { color: rgba(240, 206, 145, 0.7); font-size: 10px; letter-spacing: 0.12em; }
+.bazi-landing__pillar span { color: rgba(240, 206, 145, 0.7); font-size: 12px; letter-spacing: 0.12em; }
 .bazi-landing__pillar strong { color: var(--bazi-gold-bright); font-family: "Songti SC", STSong, SimSun, serif; font-size: 24px; line-height: 1; }
-.bazi-landing__pillar small { display: grid; width: 21px; height: 21px; place-items: center; border: 1px solid rgba(169, 47, 38, 0.42); color: rgba(248, 164, 143, 0.9); font-family: "Songti SC", STSong, SimSun, serif; font-size: 10px; }
+.bazi-landing__pillar small { display: grid; width: 21px; height: 21px; place-items: center; border: 1px solid rgba(169, 47, 38, 0.42); color: rgba(248, 164, 143, 0.9); font-family: "Songti SC", STSong, SimSun, serif; font-size: 12px; }
 .bazi-landing__pillar--day { border-color: rgba(220, 180, 113, 0.56); background: linear-gradient(180deg, rgba(41, 43, 32, 0.96), rgba(7, 22, 20, 0.97)); }
 .bazi-landing__pillar--day::after { position: absolute; top: -1px; right: 18%; left: 18%; height: 2px; background: var(--bazi-cinnabar); content: ''; }
 
@@ -298,13 +298,13 @@
 .bazi-landing__section-title { display: flex; align-items: center; gap: 9px; }
 .bazi-landing__section-title > span { display: grid; width: 29px; height: 29px; flex: 0 0 auto; place-items: center; border: 1px solid rgba(216, 90, 69, 0.4); border-radius: 8px 8px 8px 2px; color: #e9937e; background: rgba(142, 35, 29, 0.11); font-family: "Songti SC", STSong, SimSun, serif; font-size: 13px; }
 .bazi-landing__section-title h2 { margin: 0; color: var(--bazi-paper); font-family: "Songti SC", STSong, SimSun, serif; font-size: 15px; letter-spacing: 0.08em; }
-.bazi-landing__section-title p { margin: 2px 0 0; color: rgba(251, 247, 237, 0.62); font-size: 10px; }
+.bazi-landing__section-title p { margin: 2px 0 0; color: rgba(251, 247, 237, 0.62); font-size: 12px; }
 
 .bazi-landing__chapter-grid { display: grid; margin-top: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .bazi-landing__chapter { display: grid; min-width: 0; min-height: 71px; padding: 8px 3px; place-items: center; border: 1px solid rgba(220, 180, 113, 0.13); border-radius: 10px 10px 10px 3px; background: rgba(255, 255, 255, 0.018); text-align: center; }
-.bazi-landing__chapter > span { display: grid; width: 22px; height: 22px; place-items: center; border: 1px solid rgba(220, 180, 113, 0.24); border-radius: 50%; color: var(--bazi-gold); font-family: "Songti SC", STSong, SimSun, serif; font-size: 10px; }
+.bazi-landing__chapter > span { display: grid; width: 22px; height: 22px; place-items: center; border: 1px solid rgba(220, 180, 113, 0.24); border-radius: 50%; color: var(--bazi-gold); font-family: "Songti SC", STSong, SimSun, serif; font-size: 12px; }
 .bazi-landing__chapter strong { color: #efd09a; font-family: "Songti SC", STSong, SimSun, serif; font-size: 13px; letter-spacing: 0.06em; }
-.bazi-landing__chapter small { color: rgba(251, 247, 237, 0.62); font-size: 10px; letter-spacing: 0.04em; }
+.bazi-landing__chapter small { color: rgba(251, 247, 237, 0.62); font-size: 12px; letter-spacing: 0.04em; }
 
 .bazi-landing__journey {
   display: flex;
@@ -315,11 +315,11 @@
   list-style: none;
   color: rgba(240, 206, 145, 0.72);
   font-family: "Songti SC", STSong, SimSun, serif;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.02em;
 }
 .bazi-landing__journey li { display: flex; align-items: center; white-space: nowrap; }
-.bazi-landing__journey li:not(:last-child)::after { margin: 0 5px; color: rgba(220, 180, 113, 0.34); content: '→'; }
+.bazi-landing__journey li:not(:last-child)::after { margin: 0 5px; color: rgba(220, 180, 113, 0.68); content: '→'; }
 
 .bazi-landing__action { margin-top: 12px; text-align: center; }
 .bazi-landing__action .bazi-landing__start {
@@ -363,7 +363,7 @@
 .bazi-landing__resume-open > svg { width: 18px; height: 18px; flex-shrink: 0; color: #55bba8; }
 .bazi-landing__resume-open span { display: flex; min-width: 0; flex: 1; flex-direction: column; }
 .bazi-landing__resume-open strong { color: #f0ce91; font-size: 14px; letter-spacing: 0.08em; }
-.bazi-landing__resume-open small { overflow: hidden; color: rgba(251, 247, 237, 0.68); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.bazi-landing__resume-open small { overflow: hidden; color: rgba(251, 247, 237, 0.68); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .bazi-landing__resume-forget {
   display: inline-flex;
   width: 44px;
@@ -372,7 +372,7 @@
   justify-content: center;
   border: 1px solid rgba(220, 180, 113, 0.2);
   border-radius: 14px;
-  color: rgba(251, 247, 237, 0.55);
+  color: rgba(251, 247, 237, 0.68);
   background: rgba(4, 25, 26, 0.6);
 }
 .bazi-landing__resume-forget:hover { color: #fbf7ed; }
@@ -390,7 +390,7 @@
   background: rgba(4, 25, 26, 0.6);
 }
 .bazi-landing__resume-note strong { color: rgba(251, 247, 237, 0.82); font-size: 13px; letter-spacing: 0.06em; }
-.bazi-landing__resume-note small { overflow: hidden; color: rgba(251, 247, 237, 0.55); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.bazi-landing__resume-note small { overflow: hidden; color: rgba(251, 247, 237, 0.68); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .bazi-landing__resume-undo {
   min-width: 72px;
   flex-shrink: 0;
@@ -460,9 +460,9 @@
   letter-spacing: 0.06em;
 }
 .bazi-landing__earlier-all:hover { border-color: rgba(85, 187, 168, 0.85); color: #fbf7ed; }
-.bazi-landing__earlier-list small { display: block; margin-top: 6px; padding: 0 6px; color: rgba(251, 247, 237, 0.55); font-size: 10px; letter-spacing: 0.04em; }
-.bazi-landing__action p { margin: 8px 0 0; color: rgba(251, 247, 237, 0.58); font-size: 10px; letter-spacing: 0.08em; }
-.bazi-landing__action p span { margin-right: 4px; color: rgba(85, 187, 168, 0.62); font-size: 7px; }
+.bazi-landing__earlier-list small { display: block; margin-top: 6px; padding: 0 6px; color: rgba(251, 247, 237, 0.68); font-size: 12px; letter-spacing: 0.04em; }
+.bazi-landing__action p { margin: 8px 0 0; color: rgba(251, 247, 237, 0.68); font-size: 12px; letter-spacing: 0.08em; }
+.bazi-landing__action p span { margin-right: 4px; color: rgba(85, 187, 168, 0.62); font-size: 12px; }
 
 @media (min-width: 640px) {
   .bazi-landing__content { padding-top: 24px; padding-right: 24px; padding-left: 24px; }
@@ -483,13 +483,13 @@
   .bazi-landing__cosmogram { width: 166px; height: 166px; }
   .bazi-landing__orbit-label--outer { top: 13px; }
   .bazi-landing__orbit-label--middle { top: 36px; }
-  .bazi-landing__orbit-label--inner { top: 59px; }
+  .bazi-landing__orbit-label--inner { bottom: 36px; }
   .bazi-landing__cosmogram-core { width: 55px; height: 55px; }
   .bazi-landing__cosmogram-core strong { font-size: 17px; }
   .bazi-landing__pillar { min-height: 82px; }
   .bazi-landing__pillar strong { font-size: 21px; }
   .bazi-landing__chapter { min-height: 66px; }
-  .bazi-landing__journey { font-size: 9px; }
+  .bazi-landing__journey { font-size: 12px; }
   .bazi-landing__journey li:not(:last-child)::after { margin: 0 3px; }
 }
 
@@ -501,7 +501,7 @@
   .bazi-landing__cosmogram { width: 166px; height: 166px; }
   .bazi-landing__orbit-label--outer { top: 13px; }
   .bazi-landing__orbit-label--middle { top: 36px; }
-  .bazi-landing__orbit-label--inner { top: 59px; }
+  .bazi-landing__orbit-label--inner { bottom: 36px; }
   .bazi-landing__cosmogram-core { width: 55px; height: 55px; }
   .bazi-landing__cosmogram-core strong { font-size: 17px; }
   .bazi-landing__pillars { gap: 5px; }

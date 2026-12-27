@@ -135,9 +135,8 @@ export default function PlaceSetting({ tone = 'paper', now = new Date(), classNa
     return (
         <div className={`text-xs leading-5 ${styles.text} ${className}`}>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <MapPin className="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
                 <span>
-                    {lead}{description.set ? description.detail : `按设备时间计算时辰。在国内以外的地方，或离东经 120° 较远时，设置所在地可按真太阳时定时辰`}
+                    <MapPin className="-mt-0.5 mr-1 inline size-3.5 opacity-70" aria-hidden="true" />{lead}{description.set ? description.detail : `按设备时间计算时辰。在国内以外的地方，或离东经 120° 较远时，设置所在地可按真太阳时定时辰`}
                 </span>
                 {canLocate && (
                     <button type="button" onClick={locate} disabled={locating} aria-busy={locating} className={`-my-1.5 inline-flex min-h-8 items-center gap-1 px-1 font-bold underline-offset-2 hover:underline disabled:opacity-60 ${styles.link}`}>
@@ -157,32 +156,32 @@ export default function PlaceSetting({ tone = 'paper', now = new Date(), classNa
                             <button type="button" onClick={locate} disabled={locating} aria-busy={locating} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 disabled:opacity-60 ${styles.secondary}`}>
                                 <LocateFixed className="size-4" aria-hidden="true" />{locating ? '定位中…' : '用当前定位'}
                             </button>
-                            <span className="ml-2 text-[11px]">人在国外时最方便：授权一次，经度与时区自动填好。</span>
+                            <span className="ml-2 text-[12px]">人在国外时最方便：授权一次，经度与时区自动填好。</span>
                         </p>
                     )}
                     <div className="block sm:col-span-2">
-                        <span className={`block text-[11px] ${styles.text}`}>城市（打城市名、拼音或首字母搜）</span>
+                        <span className={`block text-[12px] ${styles.text}`}>城市（打城市名、拼音或首字母搜）</span>
                         <Suspense fallback={<input type="text" disabled aria-label="所在城市" placeholder="正在载入城市列表…" className={`mt-1 min-h-10 w-full rounded-lg border px-2 text-sm focus-visible:outline-none focus-visible:ring-2 ${styles.field}`} />}>
                             <CityPicker province={province} city={city} onPick={pickCity} tone={tone === 'ink' ? 'ink' : 'paper'} inline label="所在城市" inputClass={`mt-1 min-h-10 w-full rounded-lg border px-2 text-sm focus-visible:outline-none focus-visible:ring-2 ${styles.field}`} />
                         </Suspense>
                     </div>
                     <label className="block">
-                        <span className={`block text-[11px] ${styles.text}`}>经度（°E，可微调；西经填负数）</span>
+                        <span className={`block text-[12px] ${styles.text}`}>经度（°E，可微调；西经填负数）</span>
                         <input type="text" inputMode="decimal" value={longitude} onChange={(event) => { setLongitude(event.target.value); setError(''); }} placeholder="例如 106.70" className={`mt-1 min-h-10 w-full rounded-lg border px-2 text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 ${styles.field}`} />
                     </label>
                     <label className="block">
-                        <span className={`block text-[11px] ${styles.text}`}>时区</span>
+                        <span className={`block text-[12px] ${styles.text}`}>时区</span>
                         <select value={timezone} onChange={(event) => setTimezone(Number(event.target.value))} className={`mt-1 min-h-10 w-full rounded-lg border px-2 text-sm focus-visible:outline-none focus-visible:ring-2 ${styles.field}`}>
                             {timezoneOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                         </select>
                     </label>
-                    {error && <p className="text-[11px] text-[#c0392b] sm:col-span-2" role="alert">{error}</p>}
+                    {error && <p className="text-[12px] text-[#c0392b] sm:col-span-2" role="alert">{error}</p>}
                     <div className="flex flex-wrap gap-2 sm:col-span-2">
                         <button type="submit" className={`inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 ${styles.primary}`}>保存</button>
                         {place && <button type="button" onClick={reset} className={`inline-flex min-h-10 items-center rounded-lg border px-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 ${styles.secondary}`}>改回设备时间</button>}
                         <button type="button" onClick={() => setOpen(false)} className={`inline-flex min-h-10 items-center rounded-lg border px-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 ${styles.secondary}`}>取消</button>
                     </div>
-                    <p className={`text-[11px] sm:col-span-2 ${styles.text}`}>只影响“此刻”“今天”的时辰判断，不改变已排的命盘。设置只保存在这台设备上；定位只用来换算经度，不上传、不保存坐标。</p>
+                    <p className={`text-[12px] sm:col-span-2 ${styles.text}`}>只影响“此刻”“今天”的时辰判断，不改变已排的命盘。设置只保存在这台设备上；定位只用来换算经度，不上传、不保存坐标。</p>
                 </form>
             )}
         </div>

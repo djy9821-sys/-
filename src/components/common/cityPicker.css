@@ -36,7 +36,7 @@
 }
 /* 放在 overflow: hidden 的卡片里时（首页的「所在地」）：列表不浮在上面，而是把下面的格子往下推，免得被卡片边缘截掉。 */
 .cp--inline .cp-pop { position: static; margin-top: 6px; max-height: 300px; box-shadow: none; }
-.cp-cap { margin: 4px 8px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--cp-muted); }
+.cp-cap { margin: 4px 8px 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--cp-muted); }
 .cp-list { list-style: none; margin: 0; padding: 0; }
 .cp-list--chips, .cp-regions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px 8px; }
 .cp-option { display: flex; align-items: baseline; gap: 10px; min-height: 44px; padding: 11px 12px; border-radius: 8px; cursor: pointer; }

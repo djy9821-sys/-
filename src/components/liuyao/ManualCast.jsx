@@ -26,7 +26,7 @@ export default function ManualCast({ onBack, onComplete }) {
                 </button>
                 <div>
                     <h1 className="font-serif text-lg font-bold tracking-[0.16em] text-[#fbf7ed]">手动录卦</h1>
-                    <p className="text-[11px] tracking-[0.2em] text-[#fbf7ed]/55">从初爻开始，录入每一爻的背面数</p>
+                    <p className="text-[12px] tracking-[0.2em] text-[#fbf7ed]/70">从初爻开始，录入每一爻的背面数</p>
                 </div>
             </header>
 
@@ -43,7 +43,7 @@ export default function ManualCast({ onBack, onComplete }) {
                                 <li key={index} className={`rounded-2xl border p-3 transition-colors ${isNext ? 'border-[#55bba8]/50 bg-[#55bba8]/[0.08]' : 'border-[#dcb471]/15 bg-[#071719]/85'}`}>
                                     <div className="flex items-center justify-between">
                                         <span className="font-serif text-sm font-bold tracking-wider text-[#f0ce91]">{POSITION_NAMES[index]}</span>
-                                        <span className="text-[11px] text-[#fbf7ed]/50">{value === null ? (isNext ? '请选择' : '待录入') : MANUAL_LINE_OPTIONS.find((option) => option.value === value)?.note}</span>
+                                        <span className="text-[12px] text-[#fbf7ed]/65">{value === null ? (isNext ? '请选择' : '待录入') : MANUAL_LINE_OPTIONS.find((option) => option.value === value)?.note}</span>
                                     </div>
                                     <div className="mt-2 grid grid-cols-4 gap-1.5" role="group" aria-label={`${POSITION_NAMES[index]}的爻值`}>
                                         {MANUAL_LINE_OPTIONS.map((option) => {
@@ -58,7 +58,7 @@ export default function ManualCast({ onBack, onComplete }) {
                                                 >
                                                     <span className="block font-mono text-sm leading-5" aria-hidden="true">{option.symbol}</span>
                                                     <span className="block text-xs font-bold">{option.label}</span>
-                                                    <span className="block text-[10px] opacity-70">{option.coins}</span>
+                                                    <span className="block text-[12px] opacity-70">{option.coins}</span>
                                                 </button>
                                             );
                                         })}

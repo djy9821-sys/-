@@ -16,14 +16,14 @@ const BAND_STYLES = {
 const ElementChip = ({ item, tone }) => (
     <span className={`inline-flex items-baseline gap-1 rounded-md border px-2 py-1 text-sm ${tone === 'good' ? 'border-[#2d6b62]/35 bg-[#2d6b62]/[0.07]' : 'border-[#a33b30]/30 bg-[#a33b30]/[0.06]'}`}>
         <b className={`font-serif ${WUXING_STYLES[item.element].text}`}>{item.element}</b>
-        <span className="text-[11px] text-[#6f665d]">{item.role}{item.tiaoHou ? '·调候' : ''}</span>
+        <span className="text-[12px] text-[#5f574f]">{item.role}{item.tiaoHou ? '·调候' : ''}</span>
     </span>
 );
 
 // mark 用于"需要什么"的提示（如调候宜见火），显示五行字而不是对勾，避免看成"已满足"。
 const Check = ({ ok, label, detail, mark = null }) => (
     <li className="flex items-start gap-2 text-xs leading-5 text-[#514941]">
-        <span className={`mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${mark ? 'bg-[#b06a1f]' : ok ? 'bg-[#2d6b62]' : 'bg-[#9b9185]'}`} aria-hidden="true">{mark ?? (ok ? '✓' : '–')}</span>
+        <span className={`mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white ${mark ? 'bg-[#b06a1f]' : ok ? 'bg-[#2d6b62]' : 'bg-[#9b9185]'}`} aria-hidden="true">{mark ?? (ok ? '✓' : '–')}</span>
         <span><b>{label}</b>：{detail}</span>
     </li>
 );
@@ -67,11 +67,11 @@ export default function BaziStrengthPanel({ strength, surfaceCounts, dayMaster, 
                         <div key={element} className={`rounded-lg border px-1 py-2 text-center sm:px-3 ${element === dayMaster.wuxing ? 'border-[#a33b30]/45 bg-[#a33b30]/[0.05]' : 'border-[#cbbfac]/80 bg-[#fffaf0]/70'}`}>
                             <span className={`block text-sm font-bold sm:text-base ${WUXING_STYLES[element].text}`}>{element}</span>
                             <span className="block text-base font-semibold tabular-nums text-[#38312b] sm:text-lg">{strength.percents[element]}%</span>
-                            <span className="block text-[11px] text-[#81776b]">{roleOf(element)}</span>
+                            <span className="block text-[12px] text-[#6b6258]">{roleOf(element)}</span>
                         </div>
                     ))}
                 </div>
-                <p className="mt-2 text-[11px] leading-5 text-[#81776b]">
+                <p className="mt-2 text-[12px] leading-5 text-[#6b6258]">
                     表层 8 字计数：{WUXING_ORDER.map((element) => `${element}${surfaceCounts[element] ?? 0}`).join(' ')}；帮身的比劫与印合占 {supportPercent}%
                 </p>
             </div>
@@ -84,7 +84,7 @@ export default function BaziStrengthPanel({ strength, surfaceCounts, dayMaster, 
                     <span className={`rounded-full px-3 py-1 text-sm font-bold ${BAND_STYLES[strength.band]}`}>{strength.band}</span>
                 </div>
                 <div className="mt-3" data-testid="bazi-strength-score">
-                    <div className="flex items-baseline justify-between gap-2 text-[11px] text-[#81776b]">
+                    <div className="flex items-baseline justify-between gap-2 text-[12px] text-[#6b6258]">
                         <span>旺衰打分（得令 + 得地 + 得势{score.ju ? ' + 会局' : ''}{score.hourEstimate > 0 ? ' + 时辰估分' : ''}）</span>
                         <b className="text-sm tabular-nums text-[#3b342e]">{points(score.total)}</b>
                     </div>
@@ -93,7 +93,7 @@ export default function BaziStrengthPanel({ strength, surfaceCounts, dayMaster, 
                         <span className="absolute inset-y-0 w-px bg-[#3b342e]/40" style={{ left: scalePercent(2) }} aria-hidden="true" />
                         <span className="absolute inset-y-0 w-px bg-[#3b342e]/40" style={{ left: scalePercent(2.5) }} aria-hidden="true" />
                     </div>
-                    <p className="mt-1 text-[11px] leading-5 text-[#9b9185]">刻度：2 分及以下偏弱，2.5 分及以上偏强，其间中和；0.5 分及以下极弱，4 分及以上极强</p>
+                    <p className="mt-1 text-[12px] leading-5 text-[#6b6258]">刻度：2 分及以下偏弱，2.5 分及以上偏强，其间中和；0.5 分及以下极弱，4 分及以上极强</p>
                 </div>
                 <ul className="mt-3 space-y-1.5">
                     <Check ok={score.ling + (score.xiuQiu?.points ?? 0) > 0} label="得令" detail={strength.monthMain ? `月令本气 ${strength.monthMain.gan}（${strength.monthMain.role}）${score.lingYuqi ? `不帮日主，但${score.lingYuqi.zhi}中藏${score.lingYuqi.gan}（比劫余气），${points(score.ling)}` : score.ling > 0 ? `帮扶日主，${points(score.ling)}` : '不帮日主，0 分'}${score.xiuQiu ? `；月令是${score.xiuQiu.role}，日主${score.xiuQiu.state}（旺相休囚死），${points(score.xiuQiu.points)}` : ''}` : '—'} />
@@ -113,7 +113,7 @@ export default function BaziStrengthPanel({ strength, surfaceCounts, dayMaster, 
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                         {strength.favorable.length
                             ? strength.favorable.map((item) => <ElementChip key={item.element} item={item} tone="good" />)
-                            : <span className="text-xs text-[#81776b]">日主中和，喜忌需结合调候与格局判断</span>}
+                            : <span className="text-xs text-[#6b6258]">日主中和，喜忌需结合调候与格局判断</span>}
                     </div>
                 </div>
                 <div>
@@ -121,7 +121,7 @@ export default function BaziStrengthPanel({ strength, surfaceCounts, dayMaster, 
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                         {strength.unfavorable.length
                             ? strength.unfavorable.map((item) => <ElementChip key={item.element} item={item} tone="bad" />)
-                            : <span className="text-xs text-[#81776b]">—</span>}
+                            : <span className="text-xs text-[#6b6258]">—</span>}
                     </div>
                 </div>
             </div>
@@ -138,7 +138,7 @@ export default function BaziStrengthPanel({ strength, surfaceCounts, dayMaster, 
                     data-testid="bazi-usegod-confidence"
                 >{yongShenConfidenceOf(strength).text}</p>
             )}
-            <p className="rounded-lg bg-[#e9dfcd]/55 px-3 py-2 text-[11px] leading-5 text-[#6f665d] sm:text-xs">
+            <p className="rounded-lg bg-[#e9dfcd]/55 px-3 py-2 text-[12px] leading-5 text-[#5f574f]">
                 以上为程序估算的参考：五行力量按天干每字 1 分（日干不计）、藏干本气 1 / 中气 0.5 / 余气 0.3、月令加倍计；旺衰按得令、得地、得势三项打分（月令是财、官杀的减分，根被紧贴的一支冲克的打折，四支会成帮身的三合、三会局的另加），权重按《滴天髓阐微》任铁樵命造校准；先按扶抑取定用神（有力的排前，中和按略偏的一边取），再论喜忌：用神与生用神者为喜，克用神者、用神所克者为忌；调候附在后面。从格、化格、专旺等特殊格局需要人工判断。
             </p>
         </div>

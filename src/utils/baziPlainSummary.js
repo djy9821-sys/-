@@ -243,6 +243,12 @@ const confidenceTextOf = (favorBasis) => {
 };
 
 /**
+ * 最末一句说明（白话页、长图同一句）：喜、忌是什么意思，说顺、说紧是倾向；几成是拿古书的命例考的，不是对真人的准头。
+ * 最上面已经写了这张盘信得过几成的（trust），这里不再报一遍数；问不出往事的盘上面没有那一块，数写在这里。
+ */
+export const plainFootnoteOf = (summary, trust = null) => `喜是对命局有利，忌是不利。${trust ? '说顺、说紧是倾向，不是定论；上面的几成是拿古书的命例考的，' : summary?.confidence ?? ''}对真人准几成，还没有数。`;
+
+/**
  * @param {object} chart buildBaziChart 的结果
  * @param {{ strength: object, favorBasis: object }} context analyzeStrength 与 favorBasisFor 的结果（favorBasis 照选定的看法）
  * @returns {object|null} conclusion（一句话结论）、self（日主、旺弱、喜忌）、yun（现在的大运）、year（今年）、years（往后十年）、steps（一生的大运）、confidence

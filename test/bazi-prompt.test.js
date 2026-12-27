@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { buildBaziChart } from '../src/utils/baziChart.js';
 import { buildLiuRi, buildLiuShi, buildLiuYue } from '../src/utils/baziFlow.js';
 import { buildBaziPrompt } from '../src/utils/baziPrompt.js';
+import { TONE_PROMPT } from '../src/utils/toneMeaning.js';
 
 const now = new Date(2026, 9, 26, 9, 0);
 const chart = buildBaziChart({
@@ -56,6 +57,10 @@ test('范围决定带入的运限层级与提问', () => {
   const day = buildBaziPrompt({ chart, scope: 'day', selections, now });
   assert.ok(day.includes('【当日各时辰】'));
   assert.ok(day.includes('- 巳时 09:00-11:00 己巳（比肩）'));
+  // 年以下的几层没有验过准头，跟 AI 说清；只看到年的不提。
+  const caution = '流月、流日、流时这几层，古书很少逐日逐时地断，程序也没有拿命例验过准头';
+  assert.ok(day.includes(caution) && !year.includes(caution));
+  assert.ok(year.includes(TONE_PROMPT) && day.includes(TONE_PROMPT));
 
   const month = buildBaziPrompt({ chart, scope: 'month', selections, now });
   assert.ok(month.includes('- 10-27 周二 甲戌（正官）：辰戌冲'));

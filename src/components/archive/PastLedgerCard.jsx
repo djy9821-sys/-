@@ -64,7 +64,7 @@ export default function PastLedgerCard({ records, onOpen }) {
             </div>
             {status === 'failed' && <p role="alert" className="px-4 pb-3 text-xs text-[#87342d] sm:px-6">对账本没打开，检查网络后再点一次。</p>}
             <div id="archive-ledger-body">
-                {status === 'loading' && <p role="status" className="px-4 pb-4 text-sm text-[#6f665d] sm:px-6">正在翻账…</p>}
+                {status === 'loading' && <p role="status" className="px-4 pb-4 text-sm text-[#5f574f] sm:px-6">正在翻账…</p>}
                 {status === 'open' && <Suspense fallback={null}><PastLedger records={records} onOpen={onOpen} /></Suspense>}
             </div>
         </div>

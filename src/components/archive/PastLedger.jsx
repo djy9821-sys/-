@@ -87,17 +87,17 @@ const useLedger = (records) => {
 
 const Share = ({ count: { same, reversed, rate } }) => (same + reversed > 0
     ? <>{same}/{same + reversed}<span className="ml-2 inline-block w-12 text-right font-bold">{rate}%</span></>
-    : <span className="text-xs text-[#6f665d]">还没有</span>);
+    : <span className="text-xs text-[#5f574f]">还没有</span>);
 
 const ClaimRow = ({ claim }) => {
     const warning = describeClaim(claim);
     return (
         <li className="py-2" data-testid="ledger-claim" data-claim={claim.key}>
             <div className="flex items-baseline justify-between gap-2">
-                <p className="min-w-0 text-sm text-[#3b342e]"><b>{claim.label}</b><span className="ml-1.5 text-xs text-[#6f665d]">{claim.charts} 张</span></p>
+                <p className="min-w-0 text-sm text-[#3b342e]"><b>{claim.label}</b><span className="ml-1.5 text-xs text-[#5f574f]">{claim.charts} 张</span></p>
                 <p className="shrink-0 text-sm tabular-nums text-[#3b342e]">
                     {claim.same}/{claim.same + claim.reversed}
-                    <span className={`ml-2 inline-block w-12 text-right ${claim.enough ? `font-bold ${warning ? 'text-[#8f3027]' : 'text-[#3b342e]'}` : 'text-xs text-[#6f665d]'}`}>{claim.enough ? `${claim.rate}%` : '条数少'}</span>
+                    <span className={`ml-2 inline-block w-12 text-right ${claim.enough ? `font-bold ${warning ? 'text-[#8f3027]' : 'text-[#3b342e]'}` : 'text-xs text-[#5f574f]'}`}>{claim.enough ? `${claim.rate}%` : '条数少'}</span>
                 </p>
             </div>
             {warning && <p className="text-xs leading-5 text-[#8f3027]">{warning}</p>}
@@ -112,7 +112,7 @@ export default function PastLedger({ records, onOpen }) {
     const [notice, setNotice] = useState('');
     const byId = useMemo(() => new Map(records.map((record) => [record.id, record])), [records]);
 
-    if (!ledger) return <p role="status" className="px-4 pb-4 text-sm text-[#6f665d] sm:px-6">正在照现在的规则重排{total > 0 ? `，${done}/${total}` : ''}…</p>;
+    if (!ledger) return <p role="status" className="px-4 pb-4 text-sm text-[#5f574f] sm:px-6">正在照现在的规则重排{total > 0 ? `，${done}/${total}` : ''}…</p>;
 
     const said = describeLedger(ledger);
     const troubled = ledger.troubled.filter((audit) => byId.has(audit.id));
@@ -135,7 +135,7 @@ export default function PastLedger({ records, onOpen }) {
                     <ul className="mt-1 divide-y divide-[#d5c9b8]">
                         {ledger.claims.map((claim) => <ClaimRow key={claim.key} claim={claim} />)}
                     </ul>
-                    <details className="text-xs leading-6 text-[#6f665d]">
+                    <details className="text-xs leading-6 text-[#5f574f]">
                         <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold text-[#5f574f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">再分细一点</summary>
                         <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm tabular-nums text-[#3b342e]" data-testid="ledger-splits">
                             <dt>说十年大运的</dt><dd className="text-right"><Share count={ledger.kinds.step} /></dd>
@@ -160,7 +160,7 @@ export default function PastLedger({ records, onOpen }) {
                                             <b className="truncate text-sm text-[#302a25]">{audit.name}</b>
                                             <span className={`shrink-0 text-xs font-bold ${audit.standing === 'below' ? 'text-[#8f3027]' : 'text-[#7f4b12]'}`}>{audit.standing === 'below' ? '只对上' : '一半，对上'} {audit.hits}/{audit.total}</span>
                                         </span>
-                                        <span className="block text-xs leading-5 text-[#6f665d]">{audit.advice.text}</span>
+                                        <span className="block text-xs leading-5 text-[#5f574f]">{audit.advice.text}</span>
                                     </span>
                                     <ArrowRight className="size-4 shrink-0 text-[#2d6b62]" aria-hidden="true" />
                                 </button>
@@ -176,13 +176,13 @@ export default function PastLedger({ records, onOpen }) {
             {ask.length > 0 && (
                 <section aria-labelledby="ledger-ask-title">
                     <h3 id="ledger-ask-title" className={HEADING}>接着对这几张</h3>
-                    <p className="mt-0.5 text-xs leading-5 text-[#6f665d]">人不在跟前的，点开盘，再点「替人看？发给他答」。</p>
+                    <p className="mt-0.5 text-xs leading-5 text-[#5f574f]">人不在跟前的，点开盘，再点「替人看？发给他答」。</p>
                     <ul className="mt-2 flex flex-wrap gap-2">
                         {ask.map(({ record, said: count, passed }) => (
                             <li key={record.id} className="min-w-0 max-w-full">
                                 <button type="button" onClick={() => onOpen(record, { focus: 'past' })} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-[#2d6b62]/45 bg-[#fffaf0]/75 px-3.5 text-sm font-bold text-[#245a52] hover:bg-[#fffaf0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]" data-testid="ledger-ask">
                                     <span className="truncate">{record.name?.trim() || '未命名'}</span>
-                                    {(passed > 0 || count > 0) && <span className="shrink-0 text-xs font-normal text-[#6f665d]">{passed > 0 ? '又过完一年' : `说了 ${count} 条`}</span>}
+                                    {(passed > 0 || count > 0) && <span className="shrink-0 text-xs font-normal text-[#5f574f]">{passed > 0 ? '又过完一年' : `说了 ${count} 条`}</span>}
                                 </button>
                             </li>
                         ))}
@@ -196,10 +196,10 @@ export default function PastLedger({ records, onOpen }) {
                         <button type="button" onClick={copyLedger} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#2d6b62] px-4 text-sm font-bold text-white hover:bg-[#245950] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#70b2a8]">
                             <Copy className="size-4" aria-hidden="true" />复制这份账
                         </button>
-                        <p className="mt-1.5 text-xs leading-5 text-[#6f665d]" role="status">{notice || '只有合计的数，没有姓名、生辰、哪一年。拿它调规则，准头才往上走。'}</p>
+                        <p className="mt-1.5 text-xs leading-5 text-[#5f574f]" role="status">{notice || '只有合计的数，没有姓名、生辰、哪一年。拿它调规则，准头才往上走。'}</p>
                     </>
                 )}
-                <details className="text-xs leading-6 text-[#6f665d]">
+                <details className="text-xs leading-6 text-[#5f574f]">
                     <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold text-[#5f574f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">这本账怎么算</summary>
                     <p>
                         只认头一回点的：点过一条，盘上的说法就翻开了，看过再改口的不算{ledger.left.revised > 0 ? `（${ledger.left.revised} 条）` : ''}。照往事换过看法的，仍按没换以前的数；照往事换过时辰的，整张不算{ledger.left.trial > 0 ? `（${ledger.left.trial} 张）` : ''}。

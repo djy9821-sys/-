@@ -377,7 +377,7 @@ export default function MoneyDivination({ onBack, onComplete = null, question = 
                 className={`absolute z-40 flex flex-col opacity-70 ${isMobile ? 'left-4 items-start' : 'top-20 right-12 items-end'}`}
                 style={isMobile ? { top: 'calc(env(safe-area-inset-top) + 4.25rem)' } : undefined}
             >
-                <div className="text-[10px] text-[#2b2b2b] bg-white/40 px-2 py-1 rounded-full backdrop-blur-sm border border-gray-400/30">
+                <div className="text-[12px] text-[#2b2b2b] bg-white/40 px-2 py-1 rounded-full backdrop-blur-sm border border-gray-400/30">
                     加密级随机 · {isQuantum ? '已启用' : '就绪'}
                 </div>
             </div>
@@ -455,11 +455,11 @@ export default function MoneyDivination({ onBack, onComplete = null, question = 
 
                             {/* Text Info */}
                             <div className="w-[50px] flex flex-col items-start">
-                                <span className={`font-bold text-[#1a1a1a] ${isMobile ? 'text-[10px]' : 'text-sm'}`}>
+                                <span className={`font-bold text-[#1a1a1a] ${isMobile ? 'text-[12px]' : 'text-sm'}`}>
                                     {yao.type}
                                 </span>
                                 {yao.isMoving && (
-                                    <span className="text-[10px] font-bold text-[#c0392b]">动爻</span>
+                                    <span className="text-[12px] font-bold text-[#c0392b]">动爻</span>
                                 )}
                             </div>
                         </div>
@@ -476,7 +476,7 @@ export default function MoneyDivination({ onBack, onComplete = null, question = 
                     aria-label={`卦象结果：${finalHexagram.name}`}
                 >
                     <div className="w-10 h-1 bg-[#8b4513]/30 rounded-full mb-4"></div>
-                    <div className="text-[11px] tracking-[0.35em] text-[#8b4513]/70 mb-2">卦象结果</div>
+                    <div className="text-[12px] tracking-[0.35em] text-[#8b4513]/70 mb-2">卦象结果</div>
                     <h2 className="text-4xl font-normal mb-3 text-[#1a1a1a] font-['STKaiti'] tracking-widest">{finalHexagram.name}</h2>
                     <div className="text-sm text-[#444] leading-7 text-left mb-5 px-1">{finalHexagram.desc}</div>
                     <button
@@ -524,7 +524,7 @@ export default function MoneyDivination({ onBack, onComplete = null, question = 
                 >
                     <div className="border-[2px] border-white/35 w-[85%] h-[85%] flex flex-col items-center justify-center rounded-lg" aria-hidden="true">
                         <span className="text-xl font-bold tracking-[0.18em]">{isProcessing ? '落定' : '起卦'}</span>
-                        <span className="mt-1 text-[10px] text-white/70">{isProcessing ? '请稍候' : `第${currentThrow}爻`}</span>
+                        <span className="mt-1 text-[12px] text-white/70">{isProcessing ? '请稍候' : `第${currentThrow}爻`}</span>
                     </div>
                 </button>
             )}
@@ -572,7 +572,7 @@ export default function MoneyDivination({ onBack, onComplete = null, question = 
                     to { opacity: 1; transform: translateY(0); }
                 }
             `}</style>
-            <div className="absolute bottom-2 right-2 hidden sm:block text-gray-500/30 text-[10px] pointer-events-none z-50">
+            <div className="absolute bottom-2 right-2 hidden sm:block text-gray-500/30 text-[12px] pointer-events-none z-50">
                 Song Dynasty Remastered vMobile
             </div>
         </div>

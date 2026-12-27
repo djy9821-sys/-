@@ -17,7 +17,7 @@ const GRADE_CLASS = {
 const REASON_CLASS = {
     good: 'border-[#2d6b62]/35 bg-[#2d6b62]/[0.07] text-[#245a52]',
     bad: 'border-[#a33b30]/35 bg-[#a33b30]/[0.07] text-[#8f3027]',
-    neutral: 'border-[#cbbfac] bg-[#fffaf0]/70 text-[#6f665d]',
+    neutral: 'border-[#cbbfac] bg-[#fffaf0]/70 text-[#5f574f]',
 };
 const BEST_LIMIT = 6;
 const AVOID_PREVIEW = 6;
@@ -30,19 +30,19 @@ const DayRow = ({ item, onJump, jumpLabel }) => {
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className={`inline-flex min-w-7 justify-center rounded px-1.5 py-0.5 font-serif text-xs font-bold ${GRADE_CLASS[item.grade]}`}>{ZERI_GRADES[item.grade].label}</span>
                 <b className="text-sm tabular-nums text-[#3b342e]">{item.month}/{item.day}</b>
-                <span className="text-xs text-[#81776b]">{item.weekdayLabel} · 农历{item.lunarText}{item.jieQi ? ` · ${item.jieQi}` : ''}</span>
+                <span className="text-xs text-[#6b6258]">{item.weekdayLabel} · 农历{item.lunarText}{item.jieQi ? ` · ${item.jieQi}` : ''}</span>
                 <span className="font-serif text-sm font-bold text-[#3b342e]">{item.ganZhi}日</span>
                 <span className="text-xs text-[#2d6b62]">{item.ganShiShen}</span>
-                {item.isToday && <span className="rounded-full bg-[#2d6b62] px-1.5 text-[10px] font-bold leading-4 text-white">今天</span>}
+                {item.isToday && <span className="rounded-full bg-[#2d6b62] px-1.5 text-[12px] font-bold leading-4 text-white">今天</span>}
                 {onJump && (
-                    <button type="button" onClick={() => onJump(item.date)} className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-[#2d6b62] hover:bg-[#2d6b62]/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">
+                    <button type="button" onClick={() => onJump(item.date)} className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-bold text-[#2d6b62] hover:bg-[#2d6b62]/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">
                         {jumpLabel}<ExternalLink className="size-3" aria-hidden="true" />
                     </button>
                 )}
             </div>
             <ul className="mt-1.5 flex flex-wrap gap-1" aria-label={`${item.month}月${item.day}日的依据`}>
                 {reasons.map((reason) => (
-                    <li key={reason.text} className={`rounded border px-1.5 py-0.5 text-[11px] leading-4 ${REASON_CLASS[reason.tone]}`}>{reason.text}</li>
+                    <li key={reason.text} className={`rounded border px-1.5 py-0.5 text-[12px] leading-4 ${REASON_CLASS[reason.tone]}`}>{reason.text}</li>
                 ))}
             </ul>
         </li>
@@ -104,11 +104,11 @@ export default function BaziDatePicker({ chart, strength, now, personName = '', 
                         </button>
                     ))}
                 </div>
-                <p className="mt-1.5 text-[11px] leading-5 text-[#81776b]">{purposeInfo.hint}。</p>
+                <p className="mt-1.5 text-[12px] leading-5 text-[#6b6258]">{purposeInfo.hint}。</p>
                 <div className="mt-3 flex flex-wrap items-end gap-2">
                     {/* 日期框至少放得下完整日期；手机上放不下就把「30 天 / 60 天 / 90 天」挤到下一行。 */}
                     <div className="min-w-[10.5rem] flex-1">
-                        <label htmlFor={startId} className="block text-[11px] font-medium text-[#81776b]">从哪天开始看</label>
+                        <label htmlFor={startId} className="block text-[12px] font-medium text-[#6b6258]">从哪天开始看</label>
                         <input
                             id={startId}
                             type="date"
@@ -139,7 +139,7 @@ export default function BaziDatePicker({ chart, strength, now, personName = '', 
                         {best.map((item) => <DayRow key={item.date} item={item} onJump={onJumpToDate ? jump : null} jumpLabel="看这天" />)}
                     </ul>
                 ) : (
-                    <p className="mt-2 rounded-lg bg-[#e9dfcd]/50 px-3 py-2 text-xs text-[#756d63]">这段时间没有特别合适的日子，可以放宽时段或换一类事务再看。</p>
+                    <p className="mt-2 rounded-lg bg-[#e9dfcd]/50 px-3 py-2 text-xs text-[#5f574f]">这段时间没有特别合适的日子，可以放宽时段或换一类事务再看。</p>
                 )}
             </div>
 
@@ -157,7 +157,7 @@ export default function BaziDatePicker({ chart, strength, now, personName = '', 
                         )}
                     </>
                 ) : (
-                    <p className="mt-2 rounded-lg bg-[#e9dfcd]/50 px-3 py-2 text-xs text-[#756d63]">这段时间没有硬忌的日子。</p>
+                    <p className="mt-2 rounded-lg bg-[#e9dfcd]/50 px-3 py-2 text-xs text-[#5f574f]">这段时间没有硬忌的日子。</p>
                 )}
             </div>
 
@@ -170,7 +170,7 @@ export default function BaziDatePicker({ chart, strength, now, personName = '', 
                 {copyState && <span role="status" className={`text-xs ${copyState === 'done' ? 'text-[#245a52]' : 'text-[#8f3027]'}`}>{copyState === 'done' ? '已复制，可以直接发给家人或师傅核对。' : '复制失败，请手动选择文字。'}</span>}
             </div>
 
-            <p className="rounded-lg bg-[#e9dfcd]/55 px-3 py-2 text-[11px] leading-5 text-[#6f665d] sm:text-xs">
+            <p className="rounded-lg bg-[#e9dfcd]/55 px-3 py-2 text-[12px] leading-5 text-[#5f574f]">
                 程序按黄历宜忌、建除十二神、值神黄黑道，加上流日干支对日主的喜忌、与本命四柱的合冲刑害、冲太岁初选；
                 破日、岁破、冲日支、天克地冲日柱与黄历忌此事的日子一律列为「忌」。只看用事者本人的命局，没有考虑对方生辰与方位，重要日子请再请人工复核。
             </p>

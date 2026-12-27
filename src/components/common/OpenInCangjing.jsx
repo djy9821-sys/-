@@ -29,7 +29,7 @@ export default function OpenInCangjing({
     return (
         <>
             <span className={wrapperClassName}>
-                {status === 'failed' && <span className="text-[11px] text-[#96372e]" role="status">藏经阁没打开，检查网络后再点一次。</span>}
+                {status === 'failed' && <span className="text-[12px] text-[#96372e]" role="status">藏经阁没打开，检查网络后再点一次。</span>}
                 <button type="button" onClick={open} aria-busy={status === 'loading'} className={`${className} ${status === 'loading' ? 'opacity-60' : ''}`} data-testid={testId}>
                     {status === 'loading' ? '正在取书…' : label} <span aria-hidden="true">›</span>
                 </button>
