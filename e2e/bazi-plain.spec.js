@@ -16,15 +16,27 @@ const openPlain = async (page, link = LINK) => {
   return plain;
 };
 
-test('打开先看白话：结论在最上面，大运、今年、往后十年都有，手机上不超过四屏', async ({ page, isMobile }) => {
+test('打开先看白话：结论在最上面，大运、今年、往后十年都有，手机上四屏上下', async ({ page, isMobile }) => {
   const plain = await openPlain(page);
   await expect(plain.getByTestId('bazi-plain-conclusion')).toHaveText('木很弱，最要紧的是水。现在走的乙酉运是顺的，今年丙午紧一些；2031 年起接连五年都顺，会松下来。');
   await expect(plain).toContainText('你是乙木，生在初夏（巳月），火气当令。');
   await expect(plain.getByTestId('bazi-plain-yun')).toContainText('现在走乙酉运');
   await expect(plain.getByTestId('bazi-plain-year')).toContainText('今年 2026 丙午');
-  await expect(plain.getByTestId('bazi-plain-year')).toContainText('天干丙火（伤官）是忌神：心气高、话说得直，容易得罪人，先想后说。');
+  // 先说怎么过、书上的提醒；凭什么这么说收着，点开才看得见。
+  const year = plain.getByTestId('bazi-plain-year');
+  await expect(year.getByText('大运是顺的，这一年紧一些，撑一撑就过去。')).toBeVisible();
+  await expect(year.getByText('书上的提醒：心气高、话说得直，容易得罪人，先想后说。')).toBeVisible();
+  const reason = year.getByText('天干丙火（伤官）是忌神：心气高');
+  await expect(reason).toBeHidden();
+  await year.getByText('凭什么这么说（书上 3 条）').click();
+  await expect(reason).toBeVisible();
+  await year.getByText('凭什么这么说（书上 3 条）').click();
+  // 顺、紧是什么意思，紧跟在结论下面；看不准的、别拿「顺」去借钱，写在往后十年下面。
+  await expect(plain.getByTestId('bazi-plain-legend')).toHaveText('顺、紧：看钱、事、人三样，顺当的多还是不顺当的多。');
+  await expect(plain.getByTestId('bazi-plain-limit')).toHaveText('只看得出哪年省力、哪年费力；落在钱、事、人哪一样上，拿古书的命例试过，看不准，不硬说。别因为「顺」就去借钱、加码，大笔的钱照手里的账定。');
   await expect(plain.getByTestId('bazi-plain-years').getByRole('button')).toHaveCount(10);
-  await expect(plain.getByTestId('bazi-plain-confidence')).toContainText('十次里约七次和书上一样。是倾向，不是定论。');
+  await expect(plain.getByTestId('bazi-plain-trust')).toContainText('这一类盘程序的话十句里约对七句');
+  await expect(plain.getByTestId('bazi-plain-confidence')).toHaveText('喜是对命局有利，忌是不利。说顺、说紧是倾向，不是定论。');
   // 细盘里的表格和术语这时都不在页面上。
   await expect(page.getByRole('heading', { name: '六亲宫星' })).toHaveCount(0);
   await expect(page.getByText('录入中')).toHaveCount(0);
@@ -32,7 +44,8 @@ test('打开先看白话：结论在最上面，大运、今年、往后十年�
     const { height, viewport, overflow } = await page.evaluate(() => ({
       height: document.documentElement.scrollHeight, viewport: window.innerHeight, overflow: document.documentElement.scrollWidth - window.innerWidth,
     }));
-    expect(height / viewport).toBeLessThan(4);
+    // 小字都放大到 12 像素以上，又添了顺紧的说法和联系方式：四屏出头，不许再长。
+    expect(height / viewport).toBeLessThan(4.2);
     expect(overflow).toBeLessThanOrEqual(0);
   }
 });
@@ -43,8 +56,9 @@ test('点一年看那一年；书上的原文能翻开，合上还在原处', as
   const row = years.getByRole('button', { name: /2031/ });
   await row.click();
   await expect(row).toHaveAttribute('aria-expanded', 'true');
-  await expect(years).toContainText('天干辛金（七杀）是喜用：压力能变成动力，难办的事这时办得下来。');
-  await expect(years).toContainText('流年亥冲月支巳：父母、长辈那一头的事会有变动，来得急');
+  await expect(years).toContainText('书上的提醒：压力能变成动力，难办的事这时办得下来。');
+  await expect(years).toContainText('流年亥冲月支巳：书上说月支管父母、长辈，冲了来得急');
+  await expect(plain).not.toContainText('有变动');
   // 一次只开一行。
   await years.getByRole('button', { name: /2027/ }).click();
   await expect(row).toHaveAttribute('aria-expanded', 'false');
@@ -140,7 +154,7 @@ test('疑似从格的盘：两种看法都说，先按此格', async ({ page }) 
   await expect(special).toContainText('这张盘有两种看法');
   await expect(special).toContainText('要是不算从儿格，就按平常的看法：水弱，要靠金来生。');
   await expect(special).toContainText('大运、流年先按从儿格说。');
-  await expect(plain.getByTestId('bazi-plain-confidence')).toContainText('十次里约九次');
+  await expect(plain.getByTestId('bazi-plain-trust')).toContainText('这一类盘程序的话十句里约对九句');
 });
 
 test('时辰不详、时辰交界的盘，白话页也照实说明', async ({ page }) => {
