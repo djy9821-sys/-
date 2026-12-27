@@ -1040,7 +1040,7 @@ function ProfessionalChartInner({ horoscope, basicInfo, onSave, onOpenArchive, o
                                 {palace.name}
                             </span>
                             {palace.isBodyPalace && (
-                                <span className="rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">
+                                <span className="rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[12px] font-bold text-amber-700">
                                     身宫
                                 </span>
                             )}
@@ -1054,7 +1054,7 @@ function ProfessionalChartInner({ horoscope, basicInfo, onSave, onOpenArchive, o
                             大限 {palace.decadal.range[0]}-{palace.decadal.range[1]}
                         </div>
                         {isSelectedDaxian && (
-                            <span className="mt-1 inline-block rounded-full bg-green-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                            <span className="mt-1 inline-block rounded-full bg-green-600 px-2 py-0.5 text-[12px] font-bold text-white">
                                 {currentFortuneContext ? '当前大限' : '已选大限'}
                             </span>
                         )}
@@ -1063,12 +1063,12 @@ function ProfessionalChartInner({ horoscope, basicInfo, onSave, onOpenArchive, o
 
                 <div className="mt-2 space-y-2">
                     <div>
-                        <div className="mb-1 text-[10px] font-bold tracking-wider text-stone-400">主星</div>
+                        <div className="mb-1 text-[12px] font-bold tracking-wider text-stone-400">主星</div>
                         <div className="flex flex-wrap gap-1.5">
                             {majorStars.length > 0 ? majorStars.map((star) => (
                                 <span key={star.name} className="rounded-lg bg-red-50 px-2 py-1 text-sm font-bold text-red-700">
                                     {star.name}
-                                    {star.brightness && <span className="ml-0.5 text-[10px] font-normal text-red-400">{star.brightness}</span>}
+                                    {star.brightness && <span className="ml-0.5 text-[12px] font-normal text-red-400">{star.brightness}</span>}
                                 </span>
                             )) : (
                                 <span className="text-sm text-stone-400">无主星</span>
@@ -1077,7 +1077,7 @@ function ProfessionalChartInner({ horoscope, basicInfo, onSave, onOpenArchive, o
                     </div>
 
                     <div>
-                        <div className="mb-1 text-[10px] font-bold tracking-wider text-stone-400">辅星</div>
+                        <div className="mb-1 text-[12px] font-bold tracking-wider text-stone-400">辅星</div>
                         <div className="flex flex-wrap gap-1 text-xs text-purple-700">
                             {visibleMinorStars.length > 0 ? visibleMinorStars.map((star) => (
                                 <span key={star.name} className="rounded-md bg-purple-50 px-1.5 py-1 font-semibold">
@@ -2426,7 +2426,7 @@ function ProfessionalChartInner({ horoscope, basicInfo, onSave, onOpenArchive, o
                 <section className="chart-simple-grid md:hidden" aria-label="简洁十二宫命盘">
                     <div className="mb-2 flex items-center justify-between px-1">
                         <h2 className="text-sm font-black text-slate-800">十二宫速览</h2>
-                        <span className="text-[11px] text-stone-500">点宫位可高亮查看</span>
+                        <span className="text-[12px] text-stone-500">点宫位可高亮查看</span>
                     </div>
                     <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2">
                         {BRANCH_ORDER
@@ -2833,7 +2833,7 @@ function ProfessionalChartInner({ horoscope, basicInfo, onSave, onOpenArchive, o
                         aria-label="查看档案"
                     >
                         <Archive className="w-5 h-5" />
-                        <span className="text-[11px] font-bold md:hidden">档案</span>
+                        <span className="text-[12px] font-bold md:hidden">档案</span>
                         <span className="absolute right-14 hidden bg-black/80 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none md:block">
                             查看档案
                         </span>
@@ -2848,7 +2848,7 @@ function ProfessionalChartInner({ horoscope, basicInfo, onSave, onOpenArchive, o
                         aria-label="保存档案"
                     >
                         <Save className="w-5 h-5" />
-                        <span className="text-[11px] font-bold md:hidden">保存</span>
+                        <span className="text-[12px] font-bold md:hidden">保存</span>
                         <span className="absolute right-14 hidden bg-black/80 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none md:block">
                             保存档案
                         </span>
@@ -2871,7 +2871,7 @@ function ProfessionalChartInner({ horoscope, basicInfo, onSave, onOpenArchive, o
                         aria-controls="ai-analysis-menu"
                     >
                         <Sparkles className="w-5 h-5" />
-                        <span className="text-[11px] font-bold md:hidden">AI 分析</span>
+                        <span className="text-[12px] font-bold md:hidden">AI 分析</span>
                         <span className="absolute right-14 hidden bg-black/80 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none md:block">
                             AI 分析
                         </span>
@@ -2886,7 +2886,7 @@ function ProfessionalChartInner({ horoscope, basicInfo, onSave, onOpenArchive, o
                         aria-label="打印命盘或存为 PDF"
                     >
                         <Printer className="w-5 h-5" />
-                        <span className="text-[11px] font-bold md:hidden">导出</span>
+                        <span className="text-[12px] font-bold md:hidden">导出</span>
                         <span className="absolute right-14 hidden bg-black/80 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none md:block">
                             打印 / 存为 PDF
                         </span>
@@ -2913,7 +2913,7 @@ function ProfessionalChartInner({ horoscope, basicInfo, onSave, onOpenArchive, o
                         <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-3 md:hidden">
                             <div>
                                 <div className="text-base font-black text-white">AI 分析</div>
-                                <div className="text-[11px] text-gray-400">选择要生成的话术</div>
+                                <div className="text-[12px] text-gray-400">选择要生成的话术</div>
                             </div>
                             <button
                                 type="button"
@@ -3387,7 +3387,7 @@ function ProfessionalChartInner({ horoscope, basicInfo, onSave, onOpenArchive, o
                                 </div>
                             </div>
 
-                            <div className="text-[10px] text-gray-400 text-center">
+                            <div className="text-[12px] text-gray-400 text-center">
                                 感谢您的每一份支持，都将化作代码的动力！❤️
                             </div>
                         </div>

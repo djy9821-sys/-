@@ -69,7 +69,7 @@ const PaperCard = ({ title, note, children, className = '' }) => (
         {title && (
             <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <h2 className="font-serif text-base font-bold tracking-[0.12em] text-[#3b342e]">{title}</h2>
-                {note && <p className="text-[11px] text-[#81776b]">{note}</p>}
+                {note && <p className="text-[12px] text-[#6b6258]">{note}</p>}
             </header>
         )}
         {children}
@@ -164,21 +164,21 @@ export default function LiuYaoResult({ reading, castDate, archiveRecord = null, 
     return (
         <div className="mx-auto max-w-2xl space-y-4 animate-in fade-in duration-300">
             <header className="space-y-2 py-1 text-center">
-                <div className="inline-flex items-center gap-2 text-[11px] tracking-[0.28em] text-[#dcb471]/80"><span className="h-px w-8 bg-[#dcb471]/35" />卦成<span className="h-px w-8 bg-[#dcb471]/35" /></div>
+                <div className="inline-flex items-center gap-2 text-[12px] tracking-[0.28em] text-[#dcb471]/80"><span className="h-px w-8 bg-[#dcb471]/35" />卦成<span className="h-px w-8 bg-[#dcb471]/35" /></div>
                 <h2 className="font-serif text-3xl font-bold tracking-[0.14em] text-[#fbf7ed]">
                     {hexagram.name}
-                    {hasChange && <span className="text-[#fbf7ed]/55"> → {changed.name}</span>}
+                    {hasChange && <span className="text-[#fbf7ed]/70"> → {changed.name}</span>}
                 </h2>
                 <p className="text-sm leading-6 text-[#fbf7ed]/65">
                     {reading.question ? `问：${reading.question}` : '未写明所问之事'}
-                    <span className="ml-2 rounded-full border border-[#dcb471]/35 px-2 py-0.5 text-[11px] text-[#f0ce91]">
+                    <span className="ml-2 rounded-full border border-[#dcb471]/35 px-2 py-0.5 text-[12px] text-[#f0ce91]">
                         {LIUYAO_TOPIC_LABELS[reading.topic] ?? LIUYAO_TOPIC_LABELS.general}
                         {judge?.subject && judge.subject.value !== 'self' ? `（替${judge.subject.label}问）` : ''}
                         {judge?.illness ? `（${LIUYAO_ILLNESS_LABELS[judge.illness]}）` : ''}
                         {liuyaoNeedsGender(reading.topic, reading.subject) && reading.gender ? `（${reading.gender === 'female' ? '女' : '男'}${reading.topic === 'love' ? '测' : '问'}）` : ''}
                     </span>
                 </p>
-                <p className="text-[11px] leading-5 text-[#fbf7ed]/45">
+                <p className="text-[12px] leading-5 text-[#fbf7ed]/65">
                     {time.solarText}（{time.lunarText}）· {LIUYAO_METHODS[reading.method] ?? LIUYAO_METHODS.coins}
                     {placeLabel ? ` · 按${placeLabel}真太阳时` : ''}
                     {archiveRecord ? ' · 来自档案' : ''}
@@ -190,29 +190,29 @@ export default function LiuYaoResult({ reading, castDate, archiveRecord = null, 
                     <div className="flex items-center gap-3 rounded-2xl border border-[#cbbfac]/80 bg-[#fffaf0]/65 p-3">
                         <span className="text-[#302a25]"><HexagramFigure bits={hexagram.bits} movingPositions={reading.movingPositions} /></span>
                         <div className="min-w-0">
-                            <p className="text-[11px] font-bold tracking-widest text-[#81776b]">本卦</p>
+                            <p className="text-[12px] font-bold tracking-widest text-[#6b6258]">本卦</p>
                             <p className="font-serif text-xl font-bold text-[#3b342e]">{hexagram.name}</p>
-                            <p className="text-[11px] leading-5 text-[#6f665d]">{hexagramCaption(hexagram)} · {hexagram.palace}宫{hexagram.palaceLabel}（属{hexagram.palaceElement}）{hexagram.relation ? ` · ${hexagram.relation}卦` : ''}</p>
-                            <p className="text-[11px] leading-5 text-[#6f665d]">世在{lines[hexagram.shi - 1].positionName} · 应在{lines[hexagram.ying - 1].positionName}{reading.movingPositions.length ? ` · ${reading.movingPositions.length} 个动爻` : ' · 六爻安静'}</p>
+                            <p className="text-[12px] leading-5 text-[#5f574f]">{hexagramCaption(hexagram)} · {hexagram.palace}宫{hexagram.palaceLabel}（属{hexagram.palaceElement}）{hexagram.relation ? ` · ${hexagram.relation}卦` : ''}</p>
+                            <p className="text-[12px] leading-5 text-[#5f574f]">世在{lines[hexagram.shi - 1].positionName} · 应在{lines[hexagram.ying - 1].positionName}{reading.movingPositions.length ? ` · ${reading.movingPositions.length} 个动爻` : ' · 六爻安静'}</p>
                         </div>
                     </div>
                     {hasChange && (
                         <div className="flex items-center gap-3 rounded-2xl border border-[#a33b30]/25 bg-[#a33b30]/[0.05] p-3">
                             <span className="text-[#8f3027]"><HexagramFigure bits={changed.bits} /></span>
                             <div className="min-w-0">
-                                <p className="text-[11px] font-bold tracking-widest text-[#8f3027]/80">变卦</p>
+                                <p className="text-[12px] font-bold tracking-widest text-[#8f3027]/80">变卦</p>
                                 <p className="font-serif text-xl font-bold text-[#3b342e]">{changed.name}</p>
-                                <p className="text-[11px] leading-5 text-[#6f665d]">{hexagramCaption(changed)}{changed.relation ? ` · ${changed.relation}卦` : ''}</p>
-                                <p className="text-[11px] leading-5 text-[#6f665d]">互卦 {mutual.name}</p>
+                                <p className="text-[12px] leading-5 text-[#5f574f]">{hexagramCaption(changed)}{changed.relation ? ` · ${changed.relation}卦` : ''}</p>
+                                <p className="text-[12px] leading-5 text-[#5f574f]">互卦 {mutual.name}</p>
                             </div>
                         </div>
                     )}
                 </div>
 
                 <div className="mt-4 overflow-x-auto">
-                    <table className="w-full min-w-[21rem] border-separate border-spacing-y-1 text-[11px] sm:text-xs" aria-label="装卦表">
+                    <table className="w-full min-w-[21rem] border-separate border-spacing-y-1 text-[12px]" aria-label="装卦表">
                         <thead>
-                            <tr className="text-left text-[10px] font-bold tracking-widest text-[#81776b]">
+                            <tr className="text-left text-[12px] font-bold tracking-widest text-[#6b6258]">
                                 <th scope="col" className="pb-1 pr-2 font-bold">六神</th>
                                 <th scope="col" className="pb-1 pr-2 font-bold" colSpan={2}>本卦 {hexagram.name}</th>
                                 <th scope="col" className="pb-1 pr-1 font-bold"><span className="sr-only">爻象</span></th>
@@ -223,13 +223,13 @@ export default function LiuYaoResult({ reading, castDate, archiveRecord = null, 
                         <tbody>
                             {descending.map((line) => (
                                 <tr key={line.position} className={line.isMoving ? 'bg-[#a33b30]/[0.05]' : ''}>
-                                    <td className="whitespace-nowrap rounded-l-lg py-1 pl-1 pr-2 text-[#6f665d]">{line.god}</td>
+                                    <td className="whitespace-nowrap rounded-l-lg py-1 pl-1 pr-2 text-[#5f574f]">{line.god}</td>
                                     <td className={`whitespace-nowrap py-1 pr-1 font-bold ${RELATIVE_TONE[line.relative]}`}>{line.relative}</td>
                                     <td className="whitespace-nowrap py-1 pr-2 tabular-nums">
                                         <span className="font-bold text-[#3b342e]">{line.ganZhi}</span>
                                         <span className={`ml-0.5 ${wuxingText(line.element)}`}>{line.element}</span>
                                         {line.marks.map((mark) => (
-                                            <sup key={mark} className="ml-0.5 text-[9px] font-bold text-[#a33b30]" title={mark}>{MARK_SHORT[mark] ?? mark}</sup>
+                                            <sup key={mark} className="ml-0.5 text-[12px] font-bold text-[#a33b30]" title={mark}>{MARK_SHORT[mark] ?? mark}</sup>
                                         ))}
                                     </td>
                                     <td className="w-[22%] min-w-[3.5rem] py-1 pr-1 align-middle">
@@ -260,7 +260,7 @@ export default function LiuYaoResult({ reading, castDate, archiveRecord = null, 
                         </tbody>
                     </table>
                 </div>
-                <p className="mt-2 text-[11px] leading-5 text-[#81776b]">
+                <p className="mt-2 text-[12px] leading-5 text-[#6b6258]">
                     ○ 老阳动、× 老阴动；世、应为世爻与应爻；上标 空＝旬空、破＝月破、冲＝日冲。变爻六亲按本卦卦宫论。
                 </p>
                 <p className="mt-1 text-xs leading-6 text-[#5f574f]">
@@ -284,10 +284,10 @@ export default function LiuYaoResult({ reading, castDate, archiveRecord = null, 
                         <span className={`font-bold ${RELATIVE_TONE[judge.yongShen.relative] ?? 'text-[#3b342e]'}`}>{judge.yongShen.relative}{judge.yongShen.ganZhi}</span>
                         <span className={wuxingText(judge.yongShen.element)}>{judge.yongShen.element}</span>
                         <span>{judge.yongShen.positionName}</span>
-                        <span className="rounded border border-[#cbbfac] px-1.5 text-[11px]">{judge.yongShen.state}</span>
-                        {judge.yongShen.isShi && <span className="rounded border border-[#2d6b62]/40 px-1.5 text-[11px] text-[#245a52]">持世</span>}
-                        <span className="rounded border border-[#cbbfac] px-1.5 text-[11px]">{judge.strength.level}</span>
-                        {judge.strength.marks.map((mark) => <span key={mark} className="rounded border border-[#a33b30]/35 px-1.5 text-[11px] text-[#8f3027]">{mark}</span>)}
+                        <span className="rounded border border-[#cbbfac] px-1.5 text-[12px]">{judge.yongShen.state}</span>
+                        {judge.yongShen.isShi && <span className="rounded border border-[#2d6b62]/40 px-1.5 text-[12px] text-[#245a52]">持世</span>}
+                        <span className="rounded border border-[#cbbfac] px-1.5 text-[12px]">{judge.strength.level}</span>
+                        {judge.strength.marks.map((mark) => <span key={mark} className="rounded border border-[#a33b30]/35 px-1.5 text-[12px] text-[#8f3027]">{mark}</span>)}
                     </p>
                     <ol className="mt-3 space-y-1.5 text-sm leading-6 text-[#3b342e]">
                         {judge.points.slice(0, -2).map((point, index) => (
@@ -301,7 +301,7 @@ export default function LiuYaoResult({ reading, castDate, archiveRecord = null, 
                         <span className="font-bold text-[#3b342e]">应期参考：</span>{judge.timing.join('；')}
                     </p>
                     {judge.auxiliary.length > 0 && (
-                        <p className="mt-2 text-xs leading-6 text-[#6f665d]">{judge.auxiliary.join('；')}</p>
+                        <p className="mt-2 text-xs leading-6 text-[#5f574f]">{judge.auxiliary.join('；')}</p>
                     )}
                     {judge.notices.map((notice) => (
                         <p key={notice} role="note" className="mt-2 rounded-lg border border-[#b06a1f]/35 bg-[#b06a1f]/[0.07] px-3 py-1.5 text-xs leading-5 text-[#7f4b12]">{notice}</p>
@@ -338,16 +338,16 @@ export default function LiuYaoResult({ reading, castDate, archiveRecord = null, 
                             )}
                         </div>
                     )}
-                    <p className="mt-2.5 text-[11px] leading-5 text-[#81776b]">按《增删卜易》等通行口诀的简化规则计分估算，只抓大势；复制给 AI 时会一并附上，便于核对与展开。</p>
+                    <p className="mt-2.5 text-[12px] leading-5 text-[#6b6258]">按《增删卜易》等通行口诀的简化规则计分估算，只抓大势；复制给 AI 时会一并附上，便于核对与展开。</p>
                     <details className="mt-2 rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/55">
                         <summary className="flex min-h-10 cursor-pointer items-center justify-between px-3 text-xs font-bold text-[#514941] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2d6b62]">
-                            口诀出处 <span className="text-[11px] font-normal text-[#81776b]">装卦与断法各依据哪本古籍</span>
+                            口诀出处 <span className="text-[12px] font-normal text-[#6b6258]">装卦与断法各依据哪本古籍</span>
                         </summary>
                         <dl className="grid gap-x-5 gap-y-2.5 border-t border-[#cbbfac]/70 px-3 py-3 sm:grid-cols-2">
                             {LIUYAO_RULE_SOURCES.map((item) => (
                                 <div key={item.topic}>
-                                    <dt className="text-xs font-bold text-[#2d6b62]">{item.topic} <span className="font-normal text-[#81776b]">{cite(item.classic, item.section)}</span></dt>
-                                    <dd className="mt-0.5 text-[11px] leading-5 text-[#6f665d]">{item.rule}</dd>
+                                    <dt className="text-xs font-bold text-[#2d6b62]">{item.topic} <span className="font-normal text-[#6b6258]">{cite(item.classic, item.section)}</span></dt>
+                                    <dd className="mt-0.5 text-[12px] leading-5 text-[#5f574f]">{item.rule}</dd>
                                 </div>
                             ))}
                         </dl>
@@ -359,34 +359,34 @@ export default function LiuYaoResult({ reading, castDate, archiveRecord = null, 
                 <div className="grid grid-cols-4 gap-1.5 text-center">
                     {[['年', time.year], ['月', time.month], ['日', time.day], ['时', time.hour]].map(([label, value]) => (
                         <div key={label} className="rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/65 py-2">
-                            <p className="text-[10px] text-[#81776b]">{label}</p>
+                            <p className="text-[12px] text-[#6b6258]">{label}</p>
                             <p className="font-serif text-base font-bold tracking-wider text-[#3b342e]">{value}</p>
                         </div>
                     ))}
                 </div>
                 <p className="mt-2.5 text-xs leading-6 text-[#5f574f]">
                     旬空 <strong className="text-[#3b342e]">{time.xunKong.join('')}</strong> · 月建 <strong className="text-[#3b342e]">{time.monthZhi}</strong> · 日辰 <strong className="text-[#3b342e]">{time.dayZhi}</strong>
-                    <span className="block text-[11px] text-[#81776b]">{time.solarText} · {time.lunarText}{placeLabel ? ` · 按${placeLabel}真太阳时记时` : ' · 按设备时间记时'}</span>
-                    {reading.castNote && <span className="block text-[11px] leading-5 text-[#81776b]">{LIUYAO_METHODS[reading.method] ?? ''}：{reading.castNote}</span>}
+                    <span className="block text-[12px] text-[#6b6258]">{time.solarText} · {time.lunarText}{placeLabel ? ` · 按${placeLabel}真太阳时记时` : ' · 按设备时间记时'}</span>
+                    {reading.castNote && <span className="block text-[12px] leading-5 text-[#6b6258]">{LIUYAO_METHODS[reading.method] ?? ''}：{reading.castNote}</span>}
                 </p>
             </PaperCard>
 
             <PaperCard title="卦辞与爻辞" note={reading.movingPositions.length ? '动爻爻辞为断卦重点' : '静卦以本卦卦辞为主'}>
                 <div className="space-y-3 text-sm leading-7 text-[#3b342e]">
-                    <p><span className="mr-1 rounded border border-[#2d6b62]/35 bg-[#2d6b62]/[0.07] px-1.5 py-0.5 text-[11px] font-bold text-[#245a52]">本卦 · {hexagram.name}</span>{hexagram.desc}</p>
+                    <p><span className="mr-1 rounded border border-[#2d6b62]/35 bg-[#2d6b62]/[0.07] px-1.5 py-0.5 text-[12px] font-bold text-[#245a52]">本卦 · {hexagram.name}</span>{hexagram.desc}</p>
                     {hasChange && (
-                        <p><span className="mr-1 rounded border border-[#a33b30]/35 bg-[#a33b30]/[0.07] px-1.5 py-0.5 text-[11px] font-bold text-[#8f3027]">变卦 · {changed.name}</span>{changed.desc}</p>
+                        <p><span className="mr-1 rounded border border-[#a33b30]/35 bg-[#a33b30]/[0.07] px-1.5 py-0.5 text-[12px] font-bold text-[#8f3027]">变卦 · {changed.name}</span>{changed.desc}</p>
                     )}
                     {lines.filter((line) => line.yaoCi).map((line) => (
                         <p key={line.position} className="rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/65 px-3 py-2">
                             <strong className="mr-2 text-[#8f3027]">{line.yaoCi.title}</strong>{line.yaoCi.text}
-                            <span className="block text-[11px] leading-5 text-[#81776b]">{line.positionName} · {line.god} {line.relative}{line.ganZhi} → 变{line.changed.relative}{line.changed.ganZhi}</span>
+                            <span className="block text-[12px] leading-5 text-[#6b6258]">{line.positionName} · {line.god} {line.relative}{line.ganZhi} → 变{line.changed.relative}{line.changed.ganZhi}</span>
                         </p>
                     ))}
                     {reading.useExtra && (
                         <p className="rounded-xl border border-[#9a7119]/35 bg-[#9a7119]/[0.07] px-3 py-2 text-[#6f5313]"><strong className="mr-2">六爻皆动</strong>{reading.useExtra}</p>
                     )}
-                    {!reading.movingPositions.length && <p className="text-xs leading-6 text-[#81776b]">没有动爻，一般以本卦卦辞与世爻、用神的旺衰断事。</p>}
+                    {!reading.movingPositions.length && <p className="text-xs leading-6 text-[#6b6258]">没有动爻，一般以本卦卦辞与世爻、用神的旺衰断事。</p>}
                 </div>
             </PaperCard>
 
@@ -457,14 +457,14 @@ export default function LiuYaoResult({ reading, castDate, archiveRecord = null, 
                 )}
                 <details ref={detailsRef} className="mt-3 overflow-hidden rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/55">
                     <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3 text-sm font-bold text-[#514941] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2d6b62]">
-                        查看提示词全文 <span className="text-xs font-normal text-[#81776b]">{prompt.length} 字</span>
+                        查看提示词全文 <span className="text-xs font-normal text-[#6b6258]">{prompt.length} 字</span>
                     </summary>
                     <textarea ref={textareaRef} readOnly value={prompt} rows={14} aria-label="提示词全文" className="block w-full resize-y border-t border-[#cbbfac]/70 bg-[#fffdf8] px-3 py-2 font-mono text-xs leading-5 text-[#3b342e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2d6b62]" />
                 </details>
-                <p className="mt-2 text-[11px] leading-5 text-[#81776b]">提示词里已有装卦结果与四柱，AI 不必重新装卦；末尾留有「我的问题」，可以接着补充细节。卦例只保存在你的设备上。</p>
+                <p className="mt-2 text-[12px] leading-5 text-[#6b6258]">提示词里已有装卦结果与四柱，AI 不必重新装卦；末尾留有「我的问题」，可以接着补充细节。卦例只保存在你的设备上。</p>
             </PaperCard>
 
-            <p className="pb-2 text-center text-[11px] leading-5 text-[#fbf7ed]/40">占卜结果仅供参考，重要决定请结合实际情况判断。</p>
+            <p className="pb-2 text-center text-[12px] leading-5 text-[#fbf7ed]/65">占卜结果仅供参考，重要决定请结合实际情况判断。</p>
         </div>
     );
 }

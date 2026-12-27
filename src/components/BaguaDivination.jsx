@@ -165,7 +165,7 @@ export default function BaguaDivination({ onBack, onComplete = null }) {
                                         {yao.type}
                                     </span>
                                     {yao.isMoving && (
-                                        <span className="text-[10px] md:text-xs font-bold text-red-400">动爻</span>
+                                        <span className="text-[12px] font-bold text-red-400">动爻</span>
                                     )}
                                 </div>
                                 <div className="flex-1 flex items-center justify-start" aria-hidden="true">
@@ -180,7 +180,7 @@ export default function BaguaDivination({ onBack, onComplete = null }) {
                 {finalHexagram && (
                     <div className="absolute bottom-12 md:bottom-20 w-full max-w-sm px-6 flex flex-col items-center text-center animate-in fade-in slide-in-from-bottom-8 duration-700 pointer-events-auto z-50">
                         <div className="w-12 h-0.5 bg-white/30 mb-3 rounded-full"></div>
-                        <div className="text-[11px] tracking-[0.35em] text-white/50 mb-1">卦象结果</div>
+                        <div className="text-[12px] tracking-[0.35em] text-white/50 mb-1">卦象结果</div>
                         <h2 className="text-3xl md:text-4xl font-normal mb-2 text-white font-['STKaiti'] tracking-widest drop-shadow-lg">{finalHexagram.name}</h2>
                         <div className="text-xs md:text-sm text-white/80 leading-6 text-left mb-4 p-4 bg-black/60 backdrop-blur-md rounded-2xl border border-white/10 max-h-[160px] overflow-y-auto">
                             {finalHexagram.desc}
@@ -207,7 +207,7 @@ export default function BaguaDivination({ onBack, onComplete = null }) {
                     >
                         <span>✊ 点击生一爻</span>
                     </button>
-                    <span className="text-[10px] text-white/45 mt-1.5 tracking-wider">开启摄像头后对着镜头握拳，也能生爻</span>
+                    <span className="text-[12px] text-white/45 mt-1.5 tracking-wider">开启摄像头后对着镜头握拳，也能生爻</span>
                 </div>
             )}
 

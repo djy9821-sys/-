@@ -24,7 +24,9 @@ import { describeLiuYaoRecord, isLiuYaoRecord } from '../utils/liuyaoRecord';
 import { describePastStanding } from '../utils/pastRecord';
 import { track } from '../utils/analytics';
 import { isNativeShell } from '../utils/nativeShell';
+import { askToKeepStorage, describeBackupReminder, isIosSafari, isWorthKeeping, markBackedUp, snoozeBackup } from '../utils/backupReminder';
 import PastLedgerCard from './archive/PastLedgerCard';
+import { useBackupReminder } from './archive/useBackupReminder';
 
 const GROUP_META = {
     self: { label: '自己', icon: User },
@@ -186,10 +188,12 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
     // 起盘后自动记到档案的开关，和「清空自动记录」的二次确认。
     const [autoEnabled, setAutoEnabled] = useState(() => isAutoArchiveEnabled());
     const [confirmingClearAuto, setConfirmingClearAuto] = useState(false);
+    const backupReminder = useBackupReminder();
 
     useEffect(() => {
         const refreshRecords = () => setRecords(archiveManager.getRecords());
         refreshRecords();
+        if (archiveManager.getRecords().some(isWorthKeeping)) askToKeepStorage();
         window.addEventListener('archive-updated', refreshRecords);
         return () => window.removeEventListener('archive-updated', refreshRecords);
     }, []);
@@ -310,7 +314,8 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
 
     const handleBackup = () => {
         archiveManager.exportData();
-        setNotice({ type: 'success', message: isNativeShell() ? `已打开系统分享面板保存 ${records.length} 条档案的 JSON 备份：可存到「文件」或发给自己。` : `已下载 ${records.length} 条档案的 JSON 备份。` });
+        markBackedUp();
+        setNotice({ type: 'success', message: isNativeShell() ? `已打开系统分享面板保存 ${records.length} 条档案的 JSON 备份：可存到「文件」或发给自己。` : `已下载 ${records.length} 条档案的 JSON 备份。再存一份到网盘，或者发给自己，手机丢了也找得回来。` });
         track('archive_export', { count: records.length });
     };
 
@@ -394,7 +399,7 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
                     <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#9f3c32]/50 bg-[#782a25]/30 font-serif text-sm font-bold text-[#e0aaa3]" aria-hidden="true">藏</span>
                     <div className="min-w-0">
                         <h1 className="truncate text-lg font-bold tracking-[0.14em]">命盘档案</h1>
-                        <p className="text-[10px] tracking-[0.18em] text-stone-500">本机保存 · 随时调阅</p>
+                        <p className="text-[12px] tracking-[0.18em] text-stone-400">本机保存 · 随时调阅</p>
                     </div>
                 </div>
             </header>
@@ -404,11 +409,11 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
                     <section className="overflow-hidden rounded-[24px] border border-[#d0c4b2] bg-[#f2eadc] text-[#302a25] shadow-2xl shadow-black/25" aria-labelledby="archive-summary-title">
                         <div className="flex flex-col gap-4 border-b border-[#cabda8]/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                             <div>
-                                <p className="text-[10px] font-semibold tracking-[0.2em] text-[#927f68]">本机档案库</p>
+                                <p className="text-[12px] font-semibold tracking-[0.2em] text-[#6b6258]">本机档案库</p>
                                 <h2 id="archive-summary-title" className="mt-1 font-serif text-2xl font-bold text-[#2e2924]">
                                     共 {records.length} 条命盘
                                 </h2>
-                                <p className="mt-1 text-xs leading-5 text-[#786e63]">{summaryLine}</p>
+                                <p className="mt-1 text-xs leading-5 text-[#5f574f]">{summaryLine}</p>
                             </div>
                             <div className="grid grid-cols-2 gap-2 sm:flex">
                                 <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#82745f] bg-[#fffaf0]/70 px-3 text-sm font-bold text-[#5c544a] transition-colors hover:bg-[#fffaf0] focus-within:ring-2 focus-within:ring-[#2d6b62]">
@@ -428,8 +433,18 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
                             </div>
                         </div>
 
-                        <p className="border-b border-[#cabda8]/70 px-4 py-2 text-[10px] leading-5 text-[#81776b] sm:px-6">
-                            JSON 备份包含姓名与出生资料，文件未加密，请保存到可信设备。
+                        {backupReminder && (
+                            <div className="border-b border-[#b06a1f]/35 bg-[#b06a1f]/[0.09] px-4 py-3 sm:px-6" role="note" data-testid="archive-backup-reminder">
+                                <p className="text-sm leading-6 text-[#6b3f0e]"><b className="font-bold">该备份了。</b>{describeBackupReminder(backupReminder, { safari: isIosSafari() })}</p>
+                                <div className="mt-1.5 flex flex-wrap items-center gap-x-4">
+                                    <button type="button" onClick={handleBackup} className="inline-flex min-h-11 items-center rounded-xl bg-[#7f4b12] px-4 text-sm font-bold text-white hover:bg-[#6b3f0e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b06a1f]">现在备份</button>
+                                    <button type="button" onClick={() => { snoozeBackup(); track('backup_snooze'); }} className="inline-flex min-h-11 items-center text-sm font-bold text-[#7f4b12] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b06a1f]">过几天再说</button>
+                                </div>
+                            </div>
+                        )}
+
+                        <p className="border-b border-[#cabda8]/70 px-4 py-2 text-[12px] leading-5 text-[#6b6258] sm:px-6">
+                            备份文件里有姓名和出生资料，没有加密，请存到信得过的地方。换了手机，在这一页点「导入档案」就能找回来。
                         </p>
 
                         <PastLedgerCard records={records} onOpen={onLoadRecord} />
@@ -438,7 +453,7 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
                             <input type="checkbox" checked={autoEnabled} onChange={(event) => toggleAutoArchive(event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#2d6b62]" />
                             <span className="text-xs leading-5 text-[#5c544a]">
                                 <strong className="font-bold text-[#3b342e]">起盘后自动记到档案</strong>
-                                <span className="block text-[11px] text-[#81776b]">排过的八字、紫微命盘自动记在「{AUTO_GROUP_LABEL}」里，只存在这台设备上，最多留 {AUTO_RECORD_LIMIT} 条。别人共用这台设备时可以关掉。</span>
+                                <span className="block text-[12px] text-[#6b6258]">排过的八字、紫微命盘自动记在「{AUTO_GROUP_LABEL}」里，只存在这台设备上，最多留 {AUTO_RECORD_LIMIT} 条。别人共用这台设备时可以关掉。</span>
                             </span>
                         </label>
 
@@ -466,14 +481,14 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
                         <div className="space-y-3 px-4 py-4 sm:px-6">
                             <div className="relative">
                                 <label htmlFor="archive-search" className="sr-only">搜索姓名、备注、日期或类型</label>
-                                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#81776b]" aria-hidden="true" />
+                                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#6b6258]" aria-hidden="true" />
                                 <input
                                     id="archive-search"
                                     type="search"
                                     value={searchQuery}
                                     onChange={(event) => setSearchQuery(event.target.value)}
                                     placeholder="搜索姓名、备注、日期或类型"
-                                    className="min-h-11 w-full rounded-xl border border-[#b9ad98] bg-[#fffaf0]/75 py-2 pl-10 pr-4 text-sm text-[#302a25] outline-none placeholder:text-[#9d9386] focus:border-[#2d6b62] focus:ring-2 focus:ring-[#2d6b62]/15"
+                                    className="min-h-11 w-full rounded-xl border border-[#b9ad98] bg-[#fffaf0]/75 py-2 pl-10 pr-4 text-sm text-[#302a25] outline-none placeholder:text-[#6b6258] focus:border-[#2d6b62] focus:ring-2 focus:ring-[#2d6b62]/15"
                                 />
                             </div>
 
@@ -490,19 +505,19 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
                                                 aria-pressed={isActive}
                                                 className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] ${isActive
                                                     ? 'border-[#2d6b62] bg-[#2d6b62] text-white'
-                                                    : 'border-[#b9ad98] bg-[#fffaf0]/65 text-[#6f665d] hover:border-[#81735f]'
+                                                    : 'border-[#b9ad98] bg-[#fffaf0]/65 text-[#5f574f] hover:border-[#81735f]'
                                                 }`}
                                             >
                                                 <Icon className="size-3.5" aria-hidden="true" />
                                                 {group.label}
-                                                <span className={`tabular-nums ${isActive ? 'text-white/75' : 'text-[#9a8f82]'}`}>{group.count}</span>
+                                                <span className={`tabular-nums ${isActive ? 'text-white/75' : 'text-[#6b6258]'}`}>{group.count}</span>
                                             </button>
                                         );
                                     })}
                                 </div>
                             </div>
 
-                            <p className="text-[11px] text-[#81776b]" aria-live="polite">
+                            <p className="text-[12px] text-[#6b6258]" aria-live="polite">
                                 当前显示 {filteredRecords.length} 条{records.length !== filteredRecords.length ? `，档案库共 ${records.length} 条` : ''}
                             </p>
                         </div>
@@ -516,7 +531,7 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
                             <h2 className="mt-4 font-serif text-xl font-bold">
                                 {records.length === 0 ? '档案里还没有命盘' : '没有找到符合条件的档案'}
                             </h2>
-                            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#756d63]">
+                            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#5f574f]">
                                 {records.length === 0
                                     ? (autoEnabled ? '排一次八字或紫微，命盘就会自动记在这里，只存在这台设备上。' : '自动记录已关闭。排盘后点「存入档案」，命盘才会留在这里。')
                                     : '可以更换分组或搜索词，再查看其他档案。'}
@@ -537,10 +552,10 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
                                                 <GroupIcon className="size-4 text-[#64a69d]" aria-hidden="true" />
                                                 {group.label}
                                             </h2>
-                                            <span className="text-xs tabular-nums text-stone-500">{group.records.length} 条</span>
+                                            <span className="text-xs tabular-nums text-stone-400">{group.records.length} 条</span>
                                         </div>
                                         {group.id === AUTO_GROUP && (
-                                            <div className="mb-2.5 rounded-xl border border-[#d8cbae]/15 bg-white/[0.03] px-3 py-2.5 text-[11px] leading-5 text-stone-400">
+                                            <div className="mb-2.5 rounded-xl border border-[#d8cbae]/15 bg-white/[0.03] px-3 py-2.5 text-[12px] leading-5 text-stone-400">
                                                 <p>起盘时自动记下的，新的在前，最多留 {AUTO_RECORD_LIMIT} 条，满了先删最旧的。要长期留着的，打开命盘点「存入档案」归到分组。</p>
                                                 {confirmingClearAuto ? (
                                                     <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="确认清空自动记录">
@@ -581,25 +596,24 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
                                                                             ? 'border-[#a33b30]/35 bg-[#a33b30]/[0.06] text-[#96372e]'
                                                                             : record.gender === 'male'
                                                                                 ? 'border-[#2d6b62]/35 bg-[#2d6b62]/[0.07] text-[#2d6b62]'
-                                                                                : 'border-[#b9ad98] bg-[#e9dfcd] text-[#756d63]'
+                                                                                : 'border-[#b9ad98] bg-[#e9dfcd] text-[#5f574f]'
                                                                     }`} aria-hidden="true">
                                                                         {isLiuYao ? '卦' : recordName.slice(0, 1)}
                                                                     </span>
                                                                     <span className="min-w-0 flex-1">
                                                                         <span className="flex items-center gap-2">
                                                                             <strong className="truncate text-base font-bold text-[#302a25] sm:text-lg">{recordName}</strong>
-                                                                            <span className="shrink-0 rounded-full border border-[#b9ad98] bg-[#fffaf0]/65 px-2 py-0.5 text-[9px] font-bold text-[#756d63]">{groupMeta.label}</span>
+                                                                            <span className="shrink-0 rounded-full border border-[#b9ad98] bg-[#fffaf0]/65 px-2 py-0.5 text-[12px] font-bold text-[#5f574f]">{groupMeta.label}</span>
                                                                         </span>
-                                                                        <span className="mt-1 block text-[11px] leading-5 text-[#756d63] sm:text-xs">
-                                                                            {getRecordSummaryParts(record).map((part, index) => (
-                                                                                <React.Fragment key={index}>{index > 0 && ' · '}{typeof part === 'string'
-                                                                                    ? <span className="whitespace-nowrap">{part}</span>
-                                                                                    : <span className={`whitespace-nowrap ${PAST_TONE_CLASS[part.tone] ?? ''}`} data-testid="archive-past-standing" data-standing={part.standing}>{part.text}</span>}</React.Fragment>
+                                                                        <span className="mt-1 block text-[12px] leading-5 text-[#5f574f]">
+                                                                            {getRecordSummaryParts(record).map((part, index) => (typeof part === 'string'
+                                                                                ? <React.Fragment key={index}>{index > 0 && ' · '}<span className="whitespace-nowrap">{part}</span></React.Fragment>
+                                                                                : <span key={index} className={`block ${PAST_TONE_CLASS[part.tone] ?? ''}`} data-testid="archive-past-standing" data-standing={part.standing}>{part.text}</span>
                                                                             ))}
                                                                         </span>
-                                                                        {recordNote && <span className="mt-1 block truncate text-[11px] text-[#8c8174]">备注：{recordNote}</span>}
+                                                                        {recordNote && <span className="mt-1 block truncate text-[12px] text-[#6b6258]">备注：{recordNote}</span>}
                                                                     </span>
-                                                                    <span className="mt-3 inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-[#2d6b62] sm:text-xs">
+                                                                    <span className="mt-3 inline-flex shrink-0 items-center gap-1 text-[12px] font-bold text-[#2d6b62]">
                                                                         {isOpenable ? (isLiuYao ? '查看' : '排盘') : '暂不可开'} {isOpenable && <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />}
                                                                     </span>
                                                                 </div>
@@ -612,7 +626,7 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
                                                                 aria-label={isConfirmingDelete ? `取消删除${recordName}` : `删除${recordName}`}
                                                                 className={`inline-flex min-h-11 w-12 shrink-0 items-center justify-center border-l border-[#d0c4b2] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#a33b30] ${isConfirmingDelete
                                                                     ? 'bg-[#a33b30]/10 text-[#96372e]'
-                                                                    : 'text-[#9a8f82] hover:bg-[#a33b30]/[0.06] hover:text-[#96372e]'
+                                                                    : 'text-[#6b6258] hover:bg-[#a33b30]/[0.06] hover:text-[#96372e]'
                                                                 }`}
                                                             >
                                                                 <Trash2 className="size-4" aria-hidden="true" />
@@ -623,7 +637,7 @@ export default function ArchiveView({ onBack, onLoadRecord }) {
                                                             <div id={`delete-confirm-${record.id}`} className="flex flex-col gap-3 border-t border-[#a33b30]/20 bg-[#a33b30]/[0.055] px-4 py-3 sm:flex-row sm:items-center sm:justify-between" role="group" aria-label={`确认删除${recordName}`}>
                                                                 <div>
                                                                     <p className="text-sm font-bold text-[#87342d]">确定删除“{recordName}”吗？</p>
-                                                                    <p className="mt-0.5 text-[11px] text-[#8a655f]">删除后无法恢复，建议先下载备份。</p>
+                                                                    <p className="mt-0.5 text-[12px] text-[#8a655f]">删除后无法恢复，建议先下载备份。</p>
                                                                 </div>
                                                                 <div className="grid grid-cols-2 gap-2 sm:flex">
                                                                     <button type="button" onClick={() => setPendingDeleteId(null)} className="min-h-11 rounded-lg border border-[#b9ad98] bg-[#fffaf0]/65 px-4 text-xs font-bold text-[#655d54] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">取消</button>

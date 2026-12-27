@@ -80,6 +80,7 @@ const CHENG_BAI_CHIP = {
 };
 import { describeYearMarks, ganFavorText, getDaYunMarks, getLiuNianMarks, zhiFavorText } from '../utils/baziYearMarks';
 import { describeYearSummary } from '../utils/baziYearText';
+import { scrollToSection as alignToSection } from '../utils/scrollToSection';
 import { buildPlainSummary } from '../utils/baziPlainSummary';
 import { buildBaziShareUrl } from '../utils/baziLink';
 import { buildShareCardModel, renderBaziShareCard } from '../utils/baziShareCard';
@@ -268,6 +269,8 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
     const [loading, setLoading] = useState(false);
     const [flowSelection, setFlowSelection] = useState(null);
     const [compareDepth, setCompareDepth] = useState('year');
+    /** 「导出给 AI」换新的一回：从「把这一天导出给 AI」过来的，不管之前点过哪个范围，都从选好的那一天开始。 */
+    const [exportRound, setExportRound] = useState(0);
     // 分享图：点「分享图片」时画好，弹层里长按保存。
     const [shareCard, setShareCard] = useState(null);
     const closeShareCard = useCallback(() => setShareCard(null), []);
@@ -1080,12 +1083,10 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         setShowSelectionDock(false);
     };
 
+    const stopScrollWatch = useRef(null);
     const scrollToSection = (targetRef) => {
-        window.requestAnimationFrame(() => {
-            const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-            targetRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-            targetRef.current?.focus({ preventScroll: true });
-        });
+        stopScrollWatch.current?.();
+        window.requestAnimationFrame(() => { stopScrollWatch.current = alignToSection(targetRef.current); });
     };
 
     // 手动切换看法：记住，下一张盘照样打开。点年份、跳到某一节这些顺带的切换不记。
@@ -1172,6 +1173,12 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         return null;
     };
 
+    const exportChosenDay = () => {
+        setCompareDepth((current) => deeperDepth(current, 'day'));
+        setExportRound((round) => round + 1);
+        scrollToSection(aiSectionRef);
+    };
+
     const returnFlowToNow = () => {
         setChartAsOf(nowAtPlace());
         setFortuneSelection({ mode: 'current', daYunIndex: null, liuNianYear: null });
@@ -1204,7 +1211,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
         ['六亲', liuqinSectionRef],
         ['古籍', classicsSectionRef],
         ['大运流年', liuNianSectionRef],
-        ['流月流日', flowSectionRef],
+        ['看某一天', flowSectionRef],
         ['择日', zeriSectionRef],
         ['导出给 AI', aiSectionRef],
         ['词典', glossarySectionRef],
@@ -1253,7 +1260,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                     <div className="flex size-9 items-center justify-center rounded-[9px_9px_9px_3px] border border-[#d85a45]/60 bg-gradient-to-br from-[#a92f26] to-[#6f1714] text-[#ffd7bd] shadow-inner"><span className="font-serif text-base font-extrabold" aria-hidden="true">命</span></div>
                     <div>
                         <h1 className="font-serif text-lg font-bold tracking-[0.16em] text-[#fbf7ed]">八字排盘</h1>
-                        <p className="text-[11px] tracking-[0.2em] text-[#fbf7ed]/55">四柱命理 · 本地排盘</p>
+                        <p className="text-[12px] tracking-[0.2em] text-[#fbf7ed]/70">四柱命理 · 本地排盘</p>
                     </div>
                 </div>
             </header>
@@ -1262,7 +1269,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                 {step === 'input' ? (
                     <div ref={stepRegionRef} tabIndex={-1} role="region" aria-label="八字出生信息输入" className="mx-auto max-w-md animate-in space-y-5 fade-in duration-300 focus:outline-none">
                         <div className="space-y-2 py-2 text-center">
-                            <div className="inline-flex items-center gap-2 text-[11px] tracking-[0.28em] text-[#dcb471]/80"><span className="h-px w-8 bg-[#dcb471]/35" />生辰入盘<span className="h-px w-8 bg-[#dcb471]/35" /></div>
+                            <div className="inline-flex items-center gap-2 text-[12px] tracking-[0.28em] text-[#dcb471]/80"><span className="h-px w-8 bg-[#dcb471]/35" />生辰入盘<span className="h-px w-8 bg-[#dcb471]/35" /></div>
                             <h2 className="font-serif text-2xl font-bold tracking-[0.12em] text-[#fbf7ed]">录入生辰</h2>
                             <p className="text-sm leading-6 text-[#fbf7ed]/60">填写出生时间与出生地，按真太阳时排出四柱</p>
                         </div>
@@ -1283,7 +1290,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                             )}
 
                             <div className="space-y-2">
-                                <label htmlFor="bazi-name" className={INPUT_LABEL_CLASS}><User className="size-3.5" aria-hidden="true" /> 命主称呼 <span className="font-normal tracking-normal text-[#fbf7ed]/50">（选填）</span></label>
+                                <label htmlFor="bazi-name" className={INPUT_LABEL_CLASS}><User className="size-3.5" aria-hidden="true" /> 命主称呼 <span className="font-normal tracking-normal text-[#fbf7ed]/65">（选填）</span></label>
                                 <input id="bazi-name" type="text" value={personName} maxLength={20} onChange={(event) => setPersonName(event.target.value)} placeholder="例如：杨先生" className={`${INPUT_FIELD_CLASS} w-full placeholder:text-[#fbf7ed]/30`} />
                             </div>
 
@@ -1328,24 +1335,24 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
 
                                         <div className="space-y-2 rounded-xl border border-[#dcb471]/12 bg-black/20 p-3">
                                             <span className="flex items-center gap-1 text-xs font-bold text-[#dcb471]"><MapPin className="size-3.5" aria-hidden="true" /> 出生地（用于真太阳时）</span>
-                                            <CityPicker province={placeProvince} city={placeCity} onPick={pickPlace} tone="ink" label="出生地" inputClass={`${INPUT_FIELD_CLASS} w-full placeholder:text-[#fbf7ed]/35`} />
+                                            <CityPicker province={placeProvince} city={placeCity} onPick={pickPlace} tone="ink" label="出生地" inputClass={`${INPUT_FIELD_CLASS} w-full placeholder:text-[#fbf7ed]/60`} />
                                             <p className={INPUT_HINT_CLASS}>打城市名、拼音或首字母都能搜，如「信阳」「xinyang」「xy」「Johor Bahru」。列表里没有的地方，选最近的城市，或者直接填经度。</p>
                                             {/* 手机上经度、时区各占一行：并排时「UTC+8 北京时间」放不下，时区框会伸到面板外面。 */}
                                             <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
                                                 <label className="block min-w-0">
-                                                    <span className="block text-[11px] text-[#fbf7ed]/60">经度（°E，县区可微调）</span>
+                                                    <span className="block text-[12px] text-[#fbf7ed]/60">经度（°E，县区可微调）</span>
                                                     <input type="text" inputMode="decimal" aria-label="出生地经度" value={longitude} onChange={(event) => setLongitude(event.target.value)} placeholder="例如 115.65" aria-invalid={longitudeInvalid} className={`${INPUT_FIELD_CLASS} mt-1 w-full tabular-nums placeholder:text-[#fbf7ed]/30 ${longitudeInvalid ? 'border-[#d85a45]' : ''}`} />
                                                 </label>
                                                 <label className="block min-w-0">
-                                                    <span className="block text-[11px] text-[#fbf7ed]/60">时区</span>
+                                                    <span className="block text-[12px] text-[#fbf7ed]/60">时区</span>
                                                     <select aria-label="出生地时区" value={effectiveTimezone} onChange={(event) => { setTimezone(Number(event.target.value)); setTimezoneAuto(false); }} className={`${SELECT_FIELD_CLASS} mt-1 w-full`}>
                                                         {timezoneOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                                                     </select>
                                                 </label>
                                             </div>
-                                            {longitudeInvalid && <p className="text-[11px] text-[#ff9c8a]" role="alert">经度请填 -180 到 180 之间的数字，例如 115.65。</p>}
+                                            {longitudeInvalid && <p className="text-[12px] text-[#ff9c8a]" role="alert">经度请填 -180 到 180 之间的数字，例如 115.65。</p>}
                                             {zoneNote && (
-                                                <p className="text-[11px] leading-5 text-[#7bd2c0]" role="status" data-testid="bazi-historical-timezone">
+                                                <p className="text-[12px] leading-5 text-[#7bd2c0]" role="status" data-testid="bazi-historical-timezone">
                                                     {zoneNote.text}
                                                     {!zoneNote.matched && (
                                                         <button type="button" onClick={() => setTimezoneAuto(true)} className="ml-1 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55bba8]">改用当年的时区</button>
@@ -1353,7 +1360,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                 </p>
                                             )}
                                             {zoneRecordMissing && (
-                                                <p className="text-[11px] leading-5 text-[#f0ce91]" role="status">
+                                                <p className="text-[12px] leading-5 text-[#f0ce91]" role="status">
                                                     {placeCity} {clockMoment.year} 年用的时区没有可靠资料，这里先按现在的 {formatUtcOffset(effectiveTimezone)} 算。当地改过时区，请核对后在「时区」里改。
                                                 </p>
                                             )}
@@ -1364,19 +1371,19 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                             {!dstInTimezone && (
                                                 <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-[#fbf7ed]/85">
                                                     <input type="checkbox" checked={applyDst} onChange={(event) => setDstChoice(event.target.checked)} className="size-4 accent-[#55bba8]" />
-                                                    <span>出生时正实行夏令时{dstSuggested && dstChoice === null ? <span className="ml-1 text-[11px] text-[#55bba8]">（已按 1986–1991 年夏令时自动勾选）</span> : null}</span>
+                                                    <span>出生时正实行夏令时{dstSuggested && dstChoice === null ? <span className="ml-1 text-[12px] text-[#55bba8]">（已按 1986–1991 年夏令时自动勾选）</span> : null}</span>
                                                 </label>
                                             )}
                                         </div>
 
                                         {computedChart?.timeInfo?.mode === 'exact' && (
                                             <div className="space-y-1.5 rounded-xl border border-[#55bba8]/25 bg-[#55bba8]/[0.07] p-3" aria-live="polite">
-                                                <p className="text-[11px] font-bold tracking-wider text-[#7bd2c0]">换算结果</p>
+                                                <p className="text-[12px] font-bold tracking-wider text-[#7bd2c0]">换算结果</p>
                                                 <p className="text-sm leading-6 text-[#fbf7ed]">
                                                     钟表 {timeInfo.clockTime} → {timeInfo.trueSolarApplied ? '真太阳时' : '按钟表时间'} <b className="tabular-nums">{timeInfo.correctedTime}</b>
                                                     {' · '}{selectedHour.name} · 时柱 <b className="font-serif text-base text-[#f0ce91]">{computedChart.pillars[3].ganZhi}</b>
                                                 </p>
-                                                <p className="text-[11px] leading-5 text-[#fbf7ed]/60">
+                                                <p className="text-[12px] leading-5 text-[#fbf7ed]/60">
                                                     {timeInfo.trueSolarApplied
                                                         ? `经度时差 ${formatSignedMinutes(timeInfo.longitudeMinutes)} · 均时差 ${formatSignedMinutes(timeInfo.equationMinutes)}`
                                                         : '未填出生地经度，不做真太阳时校正'}
@@ -1384,7 +1391,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                     {timeInfo.correctedDate !== timeInfo.clockDate ? ` · 日期调整为 ${timeInfo.correctedDate}` : ''}
                                                 </p>
                                                 {timeInfo.jieAdjustment && (
-                                                    <p className="text-[11px] leading-5 text-[#f0ce91]" role="status" data-testid="bazi-jie-adjustment">
+                                                    <p className="text-[12px] leading-5 text-[#f0ce91]" role="status" data-testid="bazi-jie-adjustment">
                                                         出生在交节前后。交节是同一个瞬间，按出生的绝对时刻（北京时间 {timeInfo.instantDate} {timeInfo.instantTime}）比：
                                                         年柱 {computedChart.pillars[0].ganZhi}、月柱 {computedChart.pillars[1].ganZhi}。只看当地真太阳时会排成 {timeInfo.jieAdjustment.year} 年 {timeInfo.jieAdjustment.month} 月。
                                                     </p>
@@ -1409,7 +1416,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                     <div className="grid grid-cols-2 gap-2">
                                         {[{ value: 2, label: '晚子不换日', note: '23时仍属当日' }, { value: 1, label: '晚子换次日', note: '23时计入次日' }].map((option) => (
                                             <button key={option.value} type="button" onClick={() => setDaySect(option.value)} aria-pressed={daySect === option.value} className={`min-h-12 rounded-lg border px-2 py-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55bba8] ${daySect === option.value ? 'border-[#dcb471]/55 bg-[#dcb471]/15 text-[#f0ce91]' : 'border-white/10 bg-black/25 text-[#fbf7ed]/60'}`}>
-                                                <span className="block text-xs font-bold">{option.label}</span><span className="mt-0.5 block text-[11px] opacity-75">{option.note}</span>
+                                                <span className="block text-xs font-bold">{option.label}</span><span className="mt-0.5 block text-[12px] opacity-75">{option.note}</span>
                                             </button>
                                         ))}
                                     </div>
@@ -1419,11 +1426,11 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                             {yearBoundaryInfo?.differs && (
                                 <fieldset className="space-y-2 rounded-xl border border-[#dcb471]/15 bg-[#dcb471]/[0.05] p-3">
                                     <legend className="px-1 text-xs font-bold tracking-wider text-[#dcb471]">年柱分界</legend>
-                                    <p className="text-[11px] leading-5 text-[#fbf7ed]/60">这个生日在立春与农历正月初一之间，两派年柱不同：按立春为 <b className="font-serif text-[#f0ce91]">{yearBoundaryInfo.lichun}</b>，按正月初一为 <b className="font-serif text-[#f0ce91]">{yearBoundaryInfo.chunjie}</b>。子平法通行以立春换年。</p>
+                                    <p className="text-[12px] leading-5 text-[#fbf7ed]/60">这个生日在立春与农历正月初一之间，两派年柱不同：按立春为 <b className="font-serif text-[#f0ce91]">{yearBoundaryInfo.lichun}</b>，按正月初一为 <b className="font-serif text-[#f0ce91]">{yearBoundaryInfo.chunjie}</b>。子平法通行以立春换年。</p>
                                     <div className="grid grid-cols-2 gap-2">
                                         {YEAR_BOUNDARY_OPTIONS.map((option) => (
                                             <button key={option.value} type="button" onClick={() => setYearBoundary(option.value)} aria-pressed={yearBoundary === option.value} className={`min-h-12 rounded-lg border px-2 py-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55bba8] ${yearBoundary === option.value ? 'border-[#dcb471]/55 bg-[#dcb471]/15 text-[#f0ce91]' : 'border-white/10 bg-black/25 text-[#fbf7ed]/60'}`}>
-                                                <span className="block text-xs font-bold">{option.label}</span><span className="mt-0.5 block text-[11px] opacity-75">{option.note}</span>
+                                                <span className="block text-xs font-bold">{option.label}</span><span className="mt-0.5 block text-[12px] opacity-75">{option.note}</span>
                                             </button>
                                         ))}
                                     </div>
@@ -1434,7 +1441,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                 <legend className={INPUT_LABEL_CLASS}><User className="size-3.5" aria-hidden="true" /> 性别</legend>
                                 <div className="grid grid-cols-2 gap-3">
                                     {[{ value: 'male', symbol: '♂', label: '男命' }, { value: 'female', symbol: '♀', label: '女命' }].map((option) => (
-                                        <button key={option.value} type="button" onClick={() => setGender(option.value)} aria-pressed={gender === option.value} className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55bba8] ${gender === option.value ? 'border-[#dcb471]/55 bg-[#dcb471]/15 text-[#f0ce91]' : 'border-[#dcb471]/15 bg-[#04191a] text-[#fbf7ed]/55'}`}><span aria-hidden="true">{option.symbol}</span><span className="font-bold">{option.label}</span></button>
+                                        <button key={option.value} type="button" onClick={() => setGender(option.value)} aria-pressed={gender === option.value} className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55bba8] ${gender === option.value ? 'border-[#dcb471]/55 bg-[#dcb471]/15 text-[#f0ce91]' : 'border-[#dcb471]/15 bg-[#04191a] text-[#fbf7ed]/70'}`}><span aria-hidden="true">{option.symbol}</span><span className="font-bold">{option.label}</span></button>
                                     ))}
                                 </div>
                             </fieldset>
@@ -1443,7 +1450,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                 <button type="button" onClick={handleCalculate} disabled={loading || !canCalculate} aria-busy={loading} aria-describedby={canCalculate ? undefined : 'bazi-calc-hint'} className="min-h-[54px] w-full rounded-[15px_15px_15px_5px] border border-[#f0ce91]/45 bg-gradient-to-br from-[#8e231d] to-[#651410] px-4 font-serif text-[17px] font-bold tracking-[0.13em] text-[#ffe0b0] shadow-[0_15px_34px_rgba(67,9,7,0.35)] hover:from-[#a92f26] hover:to-[#741713] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0ce91] disabled:cursor-not-allowed disabled:opacity-50">
                                     {loading ? '排盘中…' : '起命盘'}
                                 </button>
-                                {!canCalculate && <p id="bazi-calc-hint" className="text-center text-[11px] text-[#fbf7ed]/60">{longitudeInvalid ? '请先改正经度。' : '请填写出生时间，或改选「只知道时辰」。'}</p>}
+                                {!canCalculate && <p id="bazi-calc-hint" className="text-center text-[12px] text-[#fbf7ed]/60">{longitudeInvalid ? '请先改正经度。' : '请填写出生时间，或改选「只知道时辰」。'}</p>}
                             </div>
                         </section>
                     </div>
@@ -1456,15 +1463,15 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                         <div className="flex items-center justify-between gap-3">
                                             <div className="flex items-center gap-2.5">
                                                 <span className="inline-flex size-9 items-center justify-center rounded-lg border border-[#a33b30]/45 bg-[#a33b30]/[0.06] font-serif text-base font-bold text-[#96372e]" aria-hidden="true">命</span>
-                                                <div><p className="font-serif text-lg font-bold tracking-[0.16em] text-[#28231f] sm:text-xl"><span className="print:hidden">四柱命盘</span><span className="hidden print:inline">八字专业细盘</span></p><p className="text-[11px] tracking-[0.2em] text-[#81776b]">古书派 · 本地排盘</p></div>
+                                                <div><p className="font-serif text-lg font-bold tracking-[0.16em] text-[#28231f] sm:text-xl"><span className="print:hidden">四柱命盘</span><span className="hidden print:inline">八字专业细盘</span></p><p className="text-[12px] tracking-[0.2em] text-[#6b6258]">古书派 · 本地排盘</p></div>
                                             </div>
-                                            <div className="text-right"><p className="text-sm font-bold text-[#96372e]">{personName.trim() ? `${personName.trim()} · ` : ''}{showPlain ? (gender === 'male' ? '男' : '女') : genderLabel}</p><p className="mt-0.5 text-[11px] text-[#81776b]">生肖 {baziResult.lunarInfo.zodiac}</p><p className="mt-0.5 hidden text-[11px] text-[#81776b] print:block">生成日期 {new Date().toLocaleDateString('zh-CN')}</p></div>
+                                            <div className="text-right"><p className="text-sm font-bold text-[#96372e]">{personName.trim() ? `${personName.trim()} · ` : ''}{showPlain ? (gender === 'male' ? '男' : '女') : genderLabel}</p><p className="mt-0.5 text-[12px] text-[#6b6258]">生肖 {baziResult.lunarInfo.zodiac}</p><p className="mt-0.5 hidden text-[12px] text-[#6b6258] print:block">生成日期 {new Date().toLocaleDateString('zh-CN')}</p></div>
                                         </div>
                                         <div className="mt-4 grid grid-cols-3 rounded-t-xl border border-b-0 border-[#b9ad98]/80 bg-[#f7f0e5] p-1 print:hidden" role="group" aria-label="命盘详细程度">
                                             {RESULT_MODES.map((option) => {
                                                 const pressed = option.value === (showPlain ? 'plain' : resultMode === 'plain' ? 'basic' : resultMode);
                                                 return (
-                                                    <button key={option.value} type="button" aria-pressed={pressed} onClick={() => chooseResultMode(option.value)} className={`min-h-11 rounded-lg px-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] ${pressed ? 'bg-[#2d6b62] text-white shadow-sm' : 'text-[#6f665d] hover:bg-[#e9dfcd]'}`}>{option.label}</button>
+                                                    <button key={option.value} type="button" aria-pressed={pressed} onClick={() => chooseResultMode(option.value)} className={`min-h-11 rounded-lg px-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] ${pressed ? 'bg-[#2d6b62] text-white shadow-sm' : 'text-[#5f574f] hover:bg-[#e9dfcd]'}`}>{option.label}</button>
                                                 );
                                             })}
                                         </div>
@@ -1524,16 +1531,16 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                     <div className="divide-y divide-[#c8bba7]/80">
                                         <section className="px-3 py-4 sm:px-6 sm:py-5" aria-label="命盘摘要">
                                             <div className="grid grid-cols-2 gap-x-3 gap-y-3 text-xs sm:grid-cols-4 sm:text-sm">
-                                                <div><span className="block text-[11px] text-[#8a8074] sm:text-xs">公历</span><strong className="mt-1 block font-semibold tabular-nums text-[#3c352f]">{baziResult.solarInfo.year}.{baziResult.solarInfo.month}.{baziResult.solarInfo.day}</strong></div>
-                                                <div><span className="block text-[11px] text-[#8a8074] sm:text-xs">农历</span><strong className="mt-1 block font-semibold text-[#3c352f]">{baziResult.lunarInfo.yearChinese}年 {baziResult.lunarInfo.monthChinese}月{baziResult.lunarInfo.dayChinese}</strong></div>
+                                                <div><span className="block text-[12px] text-[#6b6258]">公历</span><strong className="mt-1 block font-semibold tabular-nums text-[#3c352f]">{baziResult.solarInfo.year}.{baziResult.solarInfo.month}.{baziResult.solarInfo.day}</strong></div>
+                                                <div><span className="block text-[12px] text-[#6b6258]">农历</span><strong className="mt-1 block font-semibold text-[#3c352f]">{baziResult.lunarInfo.yearChinese}年 {baziResult.lunarInfo.monthChinese}月{baziResult.lunarInfo.dayChinese}</strong></div>
                                                 {timeInfo?.mode === 'unknown' ? (
-                                                    <div><span className="block text-[11px] text-[#8a8074] sm:text-xs">出生时辰</span><strong className="mt-1 block font-semibold text-[#3c352f]">不详 · 按三柱排盘</strong></div>
+                                                    <div><span className="block text-[12px] text-[#6b6258]">出生时辰</span><strong className="mt-1 block font-semibold text-[#3c352f]">不详 · 按三柱排盘</strong></div>
                                                 ) : timeInfo?.mode === 'exact' ? (
-                                                    <div><span className="block text-[11px] text-[#8a8074] sm:text-xs">{timeInfo.trueSolarApplied ? '真太阳时' : '出生时间'}</span><strong className="mt-1 block font-semibold tabular-nums text-[#3c352f]">{timeInfo.correctedTime} · {selectedHour.name}</strong></div>
+                                                    <div><span className="block text-[12px] text-[#6b6258]">{timeInfo.trueSolarApplied ? '真太阳时' : '出生时间'}</span><strong className="mt-1 block font-semibold tabular-nums text-[#3c352f]">{timeInfo.correctedTime} · {selectedHour.name}</strong></div>
                                                 ) : (
-                                                    <div><span className="block text-[11px] text-[#8a8074] sm:text-xs">当地钟表时辰</span><strong className="mt-1 block font-semibold text-[#3c352f]">{selectedHour.name} · {selectedHour.range}</strong></div>
+                                                    <div><span className="block text-[12px] text-[#6b6258]">当地钟表时辰</span><strong className="mt-1 block font-semibold text-[#3c352f]">{selectedHour.name} · {selectedHour.range}</strong></div>
                                                 )}
-                                                <div><span className="block text-[11px] text-[#8a8074] sm:text-xs">日主</span><strong className={`mt-1 block font-semibold ${wuxingText(baziResult.dayMaster.wuxing)}`}>{baziResult.dayMaster.gan}{baziResult.dayMaster.wuxing}{strength ? <span className="text-[#5c544b]"> · {strength.band}</span> : null}</strong></div>
+                                                <div><span className="block text-[12px] text-[#6b6258]">日主</span><strong className={`mt-1 block font-semibold ${wuxingText(baziResult.dayMaster.wuxing)}`}>{baziResult.dayMaster.gan}{baziResult.dayMaster.wuxing}{strength ? <span className="text-[#5c544b]"> · {strength.band}</span> : null}</strong></div>
                                             </div>
                                             <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
                                                 {[
@@ -1542,27 +1549,27 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                     ['身宫', baziResult.extras.shenGong, baziResult.extras.shenGongNaYin],
                                                 ].map(([label, ganZhi, naYin]) => (
                                                     <div key={label} className="rounded-lg border border-[#d5c9b8] bg-[#f7f0e5] px-1 py-1.5">
-                                                        <dt className="text-[11px] text-[#8a8074]">{label}</dt>
+                                                        <dt className="text-[12px] text-[#6b6258]">{label}</dt>
                                                         <dd className="font-serif text-base font-bold text-[#3b342e]">{ganZhi || '—'}</dd>
-                                                        <dd className="text-[11px] text-[#81776b]">{naYin || (ganZhi ? '' : '需时辰')}</dd>
+                                                        <dd className="text-[12px] text-[#6b6258]">{naYin || (ganZhi ? '' : '需时辰')}</dd>
                                                     </div>
                                                 ))}
                                             </dl>
                                             {patternJudge?.pattern && (
                                                 <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#514941]">
                                                     <span className="inline-flex items-center rounded-full border border-[#a33b30]/40 bg-[#a33b30]/[0.06] px-2.5 py-0.5 font-serif text-sm font-bold text-[#96372e]">{patternJudge.pattern.name}</span>
-                                                    {patternJudge.chengBai && patternJudge.chengBai.verdict !== '待详辨' && <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold ${CHENG_BAI_CHIP[patternJudge.chengBai.verdict] ?? CHENG_BAI_CHIP.default}`} title={`《子平真诠》成败：${patternJudge.chengBai.summary}`}>格{patternJudge.chengBai.verdict}</span>}
-                                                    {patternJudge.special && <span className="inline-flex items-center rounded-full border border-[#b06a1f]/40 bg-[#b06a1f]/[0.08] px-2 py-0.5 text-[11px] font-bold text-[#7f4b12]">{patternJudge.special.name}</span>}
+                                                    {patternJudge.chengBai && patternJudge.chengBai.verdict !== '待详辨' && <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[12px] font-bold ${CHENG_BAI_CHIP[patternJudge.chengBai.verdict] ?? CHENG_BAI_CHIP.default}`} title={`《子平真诠》成败：${patternJudge.chengBai.summary}`}>格{patternJudge.chengBai.verdict}</span>}
+                                                    {patternJudge.special && <span className="inline-flex items-center rounded-full border border-[#b06a1f]/40 bg-[#b06a1f]/[0.08] px-2 py-0.5 text-[12px] font-bold text-[#7f4b12]">{patternJudge.special.name}</span>}
                                                     {patternJudge.traits.filter((item) => item.key !== 'rizuo').slice(0, 3).map((item) => (
-                                                        <span key={item.key} className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold ${item.tone === 'good' ? 'border-[#2d6b62]/35 bg-[#2d6b62]/[0.07] text-[#245a52]' : item.tone === 'caution' ? 'border-[#b06a1f]/40 bg-[#b06a1f]/[0.08] text-[#7f4b12]' : 'border-[#cbbfac] text-[#5f574f]'}`}>{item.name}</span>
+                                                        <span key={item.key} className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[12px] font-bold ${item.tone === 'good' ? 'border-[#2d6b62]/35 bg-[#2d6b62]/[0.07] text-[#245a52]' : item.tone === 'caution' ? 'border-[#b06a1f]/40 bg-[#b06a1f]/[0.08] text-[#7f4b12]' : 'border-[#cbbfac] text-[#5f574f]'}`}>{item.name}</span>
                                                     ))}
-                                                    <button type="button" onClick={() => scrollToSection(patternSectionRef)} className="inline-flex min-h-8 items-center text-[11px] font-bold text-[#2d6b62] underline-offset-2 hover:underline">看格局与组合 ↓</button>
+                                                    <button type="button" onClick={() => scrollToSection(patternSectionRef)} className="inline-flex min-h-8 items-center text-[12px] font-bold text-[#2d6b62] underline-offset-2 hover:underline">看格局与组合 ↓</button>
                                                 </p>
                                             )}
                                             {strength?.favorable.length > 0 && (
                                                 <p className="mt-2 text-xs text-[#514941]">
                                                     喜用参考：<b className="text-[#245a52]">{strength.favorable.map((item) => `${item.element}（${item.role}${item.tiaoHou ? '·调候' : ''}）`).join('、')}</b>
-                                                    <button type="button" onClick={() => scrollToSection(wuxingSectionRef)} className="ml-1.5 inline-flex min-h-8 items-center text-[11px] font-bold text-[#2d6b62] underline-offset-2 hover:underline">看依据 ↓</button>
+                                                    <button type="button" onClick={() => scrollToSection(wuxingSectionRef)} className="ml-1.5 inline-flex min-h-8 items-center text-[12px] font-bold text-[#2d6b62] underline-offset-2 hover:underline">看依据 ↓</button>
                                                 </p>
                                             )}
                                             {patternJudge?.wuxingGap && (
@@ -1570,7 +1577,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                     {patternJudge.wuxingGap.text}。<span className="text-[#7f4b12]">{patternJudge.wuxingGap.hint}</span>
                                                 </p>
                                             )}
-                                            <p className="mt-3 text-[11px] leading-5 text-[#8a8074]">
+                                            <p className="mt-3 text-[12px] leading-5 text-[#6b6258]">
                                                 日期按{calendarType === 'solar' ? '阳历' : '农历'}输入 · {genderLabel}
                                                 {timeInfo?.mode === 'unknown'
                                                     ? ' · 时辰不详，按年月日三柱排盘，时柱、命宫、身宫未排'
@@ -1610,7 +1617,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                         <div className="sticky top-2 z-40 mt-3 rounded-xl border border-[#cbbfac] bg-[#ece3d4]/95 p-2.5 shadow-md shadow-[#4c3e2e]/10 backdrop-blur sm:p-3">
                                                             <div className="flex items-center justify-between gap-2">
                                                                 <div className="min-w-0">
-                                                                    <span className="text-[11px] text-[#81776b]">正在对照</span>
+                                                                    <span className="text-[12px] text-[#6b6258]">正在对照</span>
                                                                     <p className="truncate text-sm font-bold text-[#3b342e]" title={selectionSummary}>{selectionSummary}</p>
                                                                 </div>
                                                                 <div className="flex shrink-0 gap-1.5">
@@ -1623,17 +1630,17 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                             <div className="mt-2 flex items-center gap-2 border-t border-[#c8bba7]/70 pt-2">
                                                                 <div className="grid flex-1 grid-cols-4 rounded-lg border border-[#b9ad98] bg-[#f7f0e5] p-0.5" role="group" aria-label="对照到哪一层运限">
                                                                     {COMPARE_DEPTHS.map((option) => (
-                                                                        <button key={option.value} type="button" aria-pressed={compareDepth === option.value} onClick={() => setCompareDepth(option.value)} className={`min-h-11 rounded-md px-1 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] ${compareDepth === option.value ? 'bg-[#2d6b62] text-white' : 'text-[#6f665d]'}`}>
+                                                                        <button key={option.value} type="button" aria-pressed={compareDepth === option.value} onClick={() => setCompareDepth(option.value)} className={`min-h-11 rounded-md px-1 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] ${compareDepth === option.value ? 'bg-[#2d6b62] text-white' : 'text-[#5f574f]'}`}>
                                                                             {option.label}
                                                                         </button>
                                                                     ))}
                                                                 </div>
-                                                                <button type="button" aria-pressed={professionalDetail === 'full'} onClick={() => setProfessionalDetail((value) => (value === 'full' ? 'compact' : 'full'))} className={`min-h-11 shrink-0 rounded-lg border px-2.5 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] ${professionalDetail === 'full' ? 'border-[#2d6b62] bg-[#2d6b62] text-white' : 'border-[#b9ad98] bg-[#f7f0e5] text-[#6f665d]'}`}>
+                                                                <button type="button" aria-pressed={professionalDetail === 'full'} onClick={() => setProfessionalDetail((value) => (value === 'full' ? 'compact' : 'full'))} className={`min-h-11 shrink-0 rounded-lg border px-2.5 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] ${professionalDetail === 'full' ? 'border-[#2d6b62] bg-[#2d6b62] text-white' : 'border-[#b9ad98] bg-[#f7f0e5] text-[#5f574f]'}`}>
                                                                     {professionalDetail === 'full' ? '完整 ✓' : '完整'}
                                                                 </button>
                                                             </div>
                                                         </div>
-                                                        <p id="bazi-professional-scroll-tip" className="mt-2 px-1 text-[11px] leading-5 text-[#81776b]">可左右滑动查看运限与四柱；打开「完整」显示纳音、星运、自坐、空亡与神煞。具体日期时辰在下方「流月 · 流日 · 流时」中点选。</p>
+                                                        <p id="bazi-professional-scroll-tip" className="mt-2 px-1 text-[12px] leading-5 text-[#6b6258]">可左右滑动查看运限与四柱；打开「完整」显示纳音、星运、自坐、空亡与神煞。具体日期时辰在下方「流月 · 流日 · 流时」中点选。</p>
                                                         <ProfessionalComparisonTable
                                                             pillars={baziResult.pillars}
                                                             daYun={daYunPillar}
@@ -1645,13 +1652,13 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                         <div className="mt-4 rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/55 p-3">
                                                             <p className="flex items-center gap-1.5 text-sm font-bold text-[#514941]">
                                                                 <Link2 className="size-4 text-[#2d6b62]" aria-hidden="true" />合冲刑害
-                                                                <span className="text-[11px] font-normal text-[#81776b]">运限各层与命局之间的干支关系</span>
+                                                                <span className="text-[12px] font-normal text-[#6b6258]">运限各层与命局之间的干支关系</span>
                                                             </p>
                                                             <RelationList relations={comparisonRelations} emptyText="所选运限与命局之间没有明显的合冲刑害。" />
                                                         </div>
                                                         <details className="mt-3 overflow-hidden rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/55">
                                                             <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3 text-sm font-bold text-[#514941] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2d6b62]">
-                                                                原局内部的合冲刑害 <span className="text-xs font-normal text-[#81776b]">{natalRelations.length ? `${natalRelations.length} 条` : '无'}</span>
+                                                                原局内部的合冲刑害 <span className="text-xs font-normal text-[#6b6258]">{natalRelations.length ? `${natalRelations.length} 条` : '无'}</span>
                                                             </summary>
                                                             <div className="border-t border-[#cbbfac]/70 px-3 pb-3">
                                                                 <RelationList relations={natalRelations} emptyText="原局四柱之间没有明显的合冲刑害。" />
@@ -1659,23 +1666,23 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                         </details>
                                                         <details className="mt-3 overflow-hidden rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/55">
                                                             <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3 text-sm font-bold text-[#514941] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2d6b62]">
-                                                                术语说明 <span className="text-xs font-normal text-[#81776b]">点击展开</span>
+                                                                术语说明 <span className="text-xs font-normal text-[#6b6258]">点击展开</span>
                                                             </summary>
                                                             <dl className="grid gap-x-5 gap-y-3 border-t border-[#cbbfac]/70 px-3 py-3 sm:grid-cols-2">
                                                                 {PROFESSIONAL_GLOSSARY.map(([term, explanation]) => (
                                                                     <div key={term}>
                                                                         <dt className="text-sm font-bold text-[#2d6b62]">{term}</dt>
-                                                                        <dd className="mt-1 text-xs leading-5 text-[#6f665d]">{explanation}</dd>
+                                                                        <dd className="mt-1 text-xs leading-5 text-[#5f574f]">{explanation}</dd>
                                                                     </div>
                                                                 ))}
                                                             </dl>
                                                         </details>
                                                         <details className="mt-3 overflow-hidden rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/55">
                                                             <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3 text-sm font-bold text-[#514941] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2d6b62]">
-                                                                神煞查法与出处 <span className="text-xs font-normal text-[#81776b]">{natalShenshaNames.length ? `本命见 ${natalShenshaNames.length} 种` : '本命未见'}</span>
+                                                                神煞查法与出处 <span className="text-xs font-normal text-[#6b6258]">{natalShenshaNames.length ? `本命见 ${natalShenshaNames.length} 种` : '本命未见'}</span>
                                                             </summary>
                                                             <div className="border-t border-[#cbbfac]/70 px-3 py-3">
-                                                                <p className="text-[11px] leading-5 text-[#81776b]">查法多据{cite('sanming')}，卷篇见各条；古籍未见专篇的标「通行查法」，流派差异与底本异文在条目里注明。先列本命所见，再列其余。</p>
+                                                                <p className="text-[12px] leading-5 text-[#6b6258]">查法多据{cite('sanming')}，卷篇见各条；古籍未见专篇的标「通行查法」，流派差异与底本异文在条目里注明。先列本命所见，再列其余。</p>
                                                                 <dl className="mt-2 grid gap-x-5 gap-y-2.5 sm:grid-cols-2">
                                                                     {[...natalShenshaNames, ...SHENSHA_ORDER.filter((name) => !natalShenshaNames.includes(name))].map((name) => {
                                                                         const source = SHENSHA_SOURCES[name];
@@ -1683,8 +1690,8 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                                         const present = natalShenshaNames.includes(name);
                                                                         return (
                                                                             <div key={name} className={present ? '' : 'opacity-70'}>
-                                                                                <dt className="text-xs font-bold text-[#2d6b62]">{name}{present ? <span className="ml-1 rounded border border-[#2d6b62]/40 px-1 text-[10px] font-normal text-[#245a52]">本命</span> : null} <span className="font-normal text-[#81776b]">{cite(source.classic, source.section)}</span></dt>
-                                                                                <dd className="mt-0.5 text-[11px] leading-5 text-[#6f665d]">{source.rule}{source.quote ? <span className="block text-[#514941]">原文：{source.quote}</span> : null}{source.variant ? <span className="block">{source.variant}</span> : null}</dd>
+                                                                                <dt className="text-xs font-bold text-[#2d6b62]">{name}{present ? <span className="ml-1 rounded border border-[#2d6b62]/40 px-1 text-[12px] font-normal text-[#245a52]">本命</span> : null} <span className="font-normal text-[#6b6258]">{cite(source.classic, source.section)}</span></dt>
+                                                                                <dd className="mt-0.5 text-[12px] leading-5 text-[#5f574f]">{source.rule}{source.quote ? <span className="block text-[#514941]">原文：{source.quote}</span> : null}{source.variant ? <span className="block">{source.variant}</span> : null}</dd>
                                                                             </div>
                                                                         );
                                                                     })}
@@ -1698,7 +1705,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                         <div className="mt-3 rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/55 p-3">
                                                             <p className="flex items-center gap-1.5 text-sm font-bold text-[#514941]">
                                                                 <Link2 className="size-4 text-[#2d6b62]" aria-hidden="true" />原局合冲刑害
-                                                                <span className="text-[11px] font-normal text-[#81776b]">四柱之间的干支关系，吉凶需结合喜忌</span>
+                                                                <span className="text-[12px] font-normal text-[#6b6258]">四柱之间的干支关系，吉凶需结合喜忌</span>
                                                             </p>
                                                             <RelationList relations={natalRelations} emptyText="原局四柱之间没有明显的合冲刑害。" initialCount={4} />
                                                         </div>
@@ -1744,7 +1751,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                         {baziResult.yun?.dayun?.length > 0 && (
                                             <section ref={liuNianSectionRef} tabIndex={-1} className="scroll-mt-4 px-3 py-5 focus:outline-none sm:px-6 sm:py-6" aria-labelledby="dayun-title">
                                                 <div id="dayun-title"><SectionHeading seal="陆" title="大运流年" note="点击大运与流年可联动上方专业细盘；交运年份可能跨两步大运" icon={TrendingUp} /></div>
-                                                <div className="mt-4 rounded-xl border border-[#cbbfac]/75 bg-[#e9dfcd]/45 px-3 py-2.5 text-[11px] leading-5 text-[#655d54] sm:text-xs">
+                                                <div className="mt-4 rounded-xl border border-[#cbbfac]/75 bg-[#e9dfcd]/45 px-3 py-2.5 text-[12px] leading-5 text-[#655d54]">
                                                     <span className="font-semibold text-[#2d6b62]">{baziResult.yun.forward ? '顺排' : '逆排'}</span><span className="mx-2 text-[#a79b8a]" aria-hidden="true">·</span>
                                                     出生后 {baziResult.yun.startYear}年{baziResult.yun.startMonth}月{baziResult.yun.startDay}天{baziResult.yun.startHour ? `${baziResult.yun.startHour}小时` : ''}起运
                                                     <span className="mx-2 text-[#a79b8a]" aria-hidden="true">·</span>交运 {formatStartSolar(baziResult.yun.startSolar)}
@@ -1757,11 +1764,11 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                             const favor = daYun.isXiaoYun ? null : getDaYunMarks(daYun, { strength: favorBasis, chart: baziResult }).favor;
                                                             return (
                                                                 <button key={daYun.index} data-dayun-index={daYun.index} type="button" aria-pressed={isSelected} aria-expanded={isSelected} onClick={() => selectDaYun(daYun)} className={`relative min-h-[5.75rem] w-[5.6rem] shrink-0 snap-start rounded-xl border px-2 py-2 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f3ecdf] ${isSelected ? 'border-[#a33b30] bg-[#fffaf0] shadow-sm' : daYun.isCurrent ? 'border-[#2d6b62]/70 bg-[#2d6b62]/[0.07]' : 'border-[#cbbfac] bg-[#f8f1e6] hover:border-[#9e8f7a]'}`}>
-                                                                    {daYun.isCurrent && <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#2d6b62] px-1.5 py-0.5 text-[10px] font-bold leading-4 text-white">当前</span>}
-                                                                    <span className="block text-[11px] tabular-nums text-[#81776b]">{daYun.startAge}-{daYun.endAge}虚岁</span><span className="mt-1 block font-serif text-xl font-bold tracking-[0.12em] text-[#3b342e]">{daYun.isXiaoYun ? '小运' : daYun.ganZhi}</span><span className="mt-1 block text-[11px] tabular-nums text-[#81776b]">{daYun.startYear}-{daYun.endYear}</span>
-                                                                    {favor?.cover?.kind === '截脚' && <span className="absolute right-1 top-1 text-[10px] font-bold leading-none text-[#a33b30]" aria-hidden="true" data-testid="bazi-dayun-jiejiao">截</span>}
-                                                                    {favor?.cover?.kind === '喜泄于忌' && <span className="absolute right-1 top-1 text-[10px] font-bold leading-none text-[#a33b30]" aria-hidden="true" data-testid="bazi-dayun-xie">泄</span>}
-                                                                    {favor?.cover?.kind === '喜盖忌' && <span className="absolute right-1 top-1 text-[10px] font-bold leading-none text-[#2d6b62]" aria-hidden="true" data-testid="bazi-dayun-gaitou">盖</span>}
+                                                                    {daYun.isCurrent && <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#2d6b62] px-1.5 py-0.5 text-[12px] font-bold leading-4 text-white">当前</span>}
+                                                                    <span className="block text-[12px] tabular-nums text-[#6b6258]">{daYun.startAge}-{daYun.endAge}虚岁</span><span className="mt-1 block font-serif text-xl font-bold tracking-[0.12em] text-[#3b342e]">{daYun.isXiaoYun ? '小运' : daYun.ganZhi}</span><span className="mt-1 block text-[12px] tabular-nums text-[#6b6258]">{daYun.startYear}-{daYun.endYear}</span>
+                                                                    {favor?.cover?.kind === '截脚' && <span className="absolute right-1 top-1 text-[12px] font-bold leading-none text-[#a33b30]" aria-hidden="true" data-testid="bazi-dayun-jiejiao">截</span>}
+                                                                    {favor?.cover?.kind === '喜泄于忌' && <span className="absolute right-1 top-1 text-[12px] font-bold leading-none text-[#a33b30]" aria-hidden="true" data-testid="bazi-dayun-xie">泄</span>}
+                                                                    {favor?.cover?.kind === '喜盖忌' && <span className="absolute right-1 top-1 text-[12px] font-bold leading-none text-[#2d6b62]" aria-hidden="true" data-testid="bazi-dayun-gaitou">盖</span>}
                                                                     {favor && (
                                                                         // 色条单独裁成卡片的圆角：卡片本身不裁，顶上的「当前」才不会被切掉一半。
                                                                         <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -1775,7 +1782,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                         })}
                                                     </div>
                                                 </div>
-                                                <p className="text-[11px] leading-5 text-[#81776b] print:hidden">
+                                                <p className="text-[12px] leading-5 text-[#6b6258] print:hidden">
                                                     卡片底边左半为天干、右半为地支对日主的
                                                     <span className="mx-1 inline-block size-2 rounded-sm bg-[#2d6b62] align-middle" aria-hidden="true" />喜
                                                     <span className="mx-1 inline-block size-2 rounded-sm bg-[#a33b30] align-middle" aria-hidden="true" />忌
@@ -1793,25 +1800,25 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                 <div className="hidden border-l border-t border-[#b9ad98] print:grid print:grid-cols-7">
                                                     {baziResult.yun.dayun.map((daYun) => (
                                                         <div key={`print-${daYun.index}`} className={`border-b border-r border-[#b9ad98] px-1 py-1.5 text-center ${selectedDaYun?.index === daYun.index ? 'bg-[#a33b30]/[0.07]' : ''}`}>
-                                                            <span className="block text-[7px] text-[#756d63]">{daYun.startAge}-{daYun.endAge}虚岁</span>
+                                                            <span className="block print:text-[7px] text-[#5f574f]">{daYun.startAge}-{daYun.endAge}虚岁</span>
                                                             <strong className="block font-serif text-sm text-[#3b342e]">{daYun.ganZhi}</strong>
-                                                            <span className="block text-[6px] text-[#81776b]">{daYun.startYear}-{daYun.endYear}{daYun.isCurrent ? ' · 当前' : ''}</span>
+                                                            <span className="block print:text-[6px] text-[#6b6258]">{daYun.startYear}-{daYun.endYear}{daYun.isCurrent ? ' · 当前' : ''}</span>
                                                         </div>
                                                     ))}
                                                 </div>
                                                 {selectedDaYun && (
                                                     <div className="mt-3 rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/65 p-3 print:hidden sm:p-4">
                                                         <div className="flex items-center justify-between gap-2">
-                                                            <div><p className="text-sm font-bold text-[#3b342e]">{selectedDaYun.isXiaoYun ? '起运前 · 小运与流年' : `${selectedDaYun.ganZhi}大运 · 流年`}</p><p className="mt-0.5 text-[11px] text-[#81776b]">{selectedDaYun.startAge}-{selectedDaYun.endAge}虚岁</p></div>
+                                                            <div><p className="text-sm font-bold text-[#3b342e]">{selectedDaYun.isXiaoYun ? '起运前 · 小运与流年' : `${selectedDaYun.ganZhi}大运 · 流年`}</p><p className="mt-0.5 text-[12px] text-[#6b6258]">{selectedDaYun.startAge}-{selectedDaYun.endAge}虚岁</p></div>
                                                             <div className="flex items-center gap-2">
-                                                                {selectedDaYun.isCurrent && <span className="rounded-full bg-[#2d6b62]/10 px-2 py-1 text-[11px] font-bold text-[#2d6b62]">{selectedDaYun.isXiaoYun ? '当前所行小运' : '当前所行大运'}</span>}
+                                                                {selectedDaYun.isCurrent && <span className="rounded-full bg-[#2d6b62]/10 px-2 py-1 text-[12px] font-bold text-[#2d6b62]">{selectedDaYun.isXiaoYun ? '当前所行小运' : '当前所行大运'}</span>}
                                                                 <button type="button" onClick={viewProfessionalSelection} className="hidden min-h-11 rounded-lg bg-[#2d6b62] px-3 text-xs font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#75b4aa] sm:inline-flex sm:items-center">查看专业盘 ↑</button>
                                                             </div>
                                                         </div>
                                                         {selectedDaYunQuYun && (
                                                             <p className="mt-2 rounded-lg border border-[#cbbfac]/70 bg-[#e9dfcd]/40 px-3 py-2 text-xs leading-5 text-[#514941]" data-testid="bazi-dayun-quyun">
                                                                 <b className="font-serif text-[#3b342e]">按格局取运</b>（{quYun.source}「{quYun.texts.join('；')}」）：{selectedDaYun.ganZhi}运，{selectedDaYunQuYun.text}。
-                                                                <span className="block text-[11px] leading-4 text-[#81776b]">这是《子平真诠》「即以所就之格，分而配之」的配运口径，与上面按旺衰取的喜忌并列参考；原书没写到的十神标「原书未言」。</span>
+                                                                <span className="block text-[12px] leading-4 text-[#6b6258]">这是《子平真诠》「即以所就之格，分而配之」的配运口径，与上面按旺衰取的喜忌并列参考；原书没写到的十神标「原书未言」。</span>
                                                             </p>
                                                         )}
                                                         {selectedDaYunLiuqin && (
@@ -1822,13 +1829,13 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                                         const badge = YUN_LIUQIN_BADGE[item.tone] ?? YUN_LIUQIN_BADGE.neutral;
                                                                         return (
                                                                             <li key={item.key} className="flex items-start gap-1.5">
-                                                                                <span className={`mt-0.5 inline-flex shrink-0 rounded px-1 text-[10px] font-bold leading-4 ${badge.className}`}>{badge.label}</span>
+                                                                                <span className={`mt-0.5 inline-flex shrink-0 rounded px-1 text-[12px] font-bold leading-4 ${badge.className}`}>{badge.label}</span>
                                                                                 <span>{item.text}</span>
                                                                             </li>
                                                                         );
                                                                     })}
                                                                 </ul>
-                                                                <span className="mt-1 block text-[11px] leading-4 text-[#81776b]">任注论运中六亲多就岁运喜忌说：「交己未，妻子皆伤」是忌运连及六亲，「壬运克丙坏印，丁外艰」是运克其星。这里按此运喜忌、运干支克其星、运支冲刑其宫推，只作参考。</span>
+                                                                <span className="mt-1 block text-[12px] leading-4 text-[#6b6258]">任注论运中六亲多就岁运喜忌说：「交己未，妻子皆伤」是忌运连及六亲，「壬运克丙坏印，丁外艰」是运克其星。这里按此运喜忌、运干支克其星、运支冲刑其宫推，只作参考。</span>
                                                             </div>
                                                         )}
                                                         <ul className="mt-3 grid grid-cols-2 gap-x-2 gap-y-3 sm:grid-cols-5">
@@ -1850,13 +1857,13 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                                                     : 'border-[#d5c9b8] bg-[#f7f0e5] hover:border-[#a99b87]'
                                                                             }`}
                                                                         >
-                                                                            {liuNian.isCurrent && <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#2d6b62] px-1.5 text-[10px] font-bold leading-4 text-white">今年</span>}
+                                                                            {liuNian.isCurrent && <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#2d6b62] px-1.5 text-[12px] font-bold leading-4 text-white">今年</span>}
                                                                             {favorTone && favorTone !== 'neutral' && <span className={`absolute right-1.5 top-1.5 size-2 rounded-full ${FAVOR_CLASS[favorTone]}`} aria-hidden="true" />}
-                                                                            <span className="block text-[11px] tabular-nums text-[#81776b]">{liuNian.year} · {liuNian.age}虚岁</span>
+                                                                            <span className="block text-[12px] tabular-nums text-[#6b6258]">{liuNian.year} · {liuNian.age}虚岁</span>
                                                                             <span className="mt-0.5 block font-serif text-base font-bold text-[#3b342e]">{liuNian.ganZhi}</span>
-                                                                            {resultMode === 'professional' && <span className="mt-0.5 block text-[11px] text-[#2d6b62]">{liuNian.ganShiShen}</span>}
-                                                                            {liuNian.xiaoYun && <span className="mt-0.5 block text-[11px] text-[#81776b]">小运 {liuNian.xiaoYun.ganZhi}</span>}
-                                                                            {marks?.badge && <span className={`mt-1 inline-block rounded px-1 text-[10px] font-bold leading-4 ${YEAR_BADGE_CLASS[marks.badgeTone] ?? 'bg-[#8a8074] text-white'}`}>{marks.badge}</span>}
+                                                                            {resultMode === 'professional' && <span className="mt-0.5 block text-[12px] text-[#2d6b62]">{liuNian.ganShiShen}</span>}
+                                                                            {liuNian.xiaoYun && <span className="mt-0.5 block text-[12px] text-[#6b6258]">小运 {liuNian.xiaoYun.ganZhi}</span>}
+                                                                            {marks?.badge && <span className={`mt-1 inline-block rounded px-1 text-[12px] font-bold leading-4 ${YEAR_BADGE_CLASS[marks.badgeTone] ?? 'bg-[#8a8074] text-white'}`}>{marks.badge}</span>}
                                                                         </button>
                                                                     </li>
                                                                 );
@@ -1873,23 +1880,23 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                                 <p className="font-serif text-sm font-bold tracking-wide">流年提要 · {selectedYearSummary.headline}</p>
                                                                 <p className="mt-1 text-xs leading-5 text-[#514941]">{selectedYearSummary.text}</p>
                                                                 <SourceList sources={selectedYearSummary.sources} />
-                                                                <p className="text-[11px] leading-4 text-[#81776b]">程序按上面几条原文合成，是倾向，不是断语。按钮上的值、刑、害、破太岁只作标注，不拿来断吉凶：《滴天髓》「支神只以冲为重，刑与穿兮动不动」。</p>
+                                                                <p className="text-[12px] leading-4 text-[#6b6258]">程序按上面几条原文合成，是倾向，不是断语。按钮上的值、刑、害、破太岁只作标注，不拿来断吉凶：《滴天髓》「支神只以冲为重，刑与穿兮动不动」。</p>
                                                             </div>
                                                         )}
                                                         {visibleLiuNian.length > selectedDaYun.liuNian.length && (
-                                                            <p className="mt-2 text-[11px] leading-5 text-[#81776b]">当前流年跨越交运节点，已与本步大运的十个标称年份一并显示。</p>
+                                                            <p className="mt-2 text-[12px] leading-5 text-[#6b6258]">当前流年跨越交运节点，已与本步大运的十个标称年份一并显示。</p>
                                                         )}
                                                     </div>
                                                 )}
                                                 {selectedDaYun && (
                                                     <div className="mt-2 hidden print:block">
-                                                        <p className="mb-1 text-[11px] font-bold text-[#3b342e]">{selectedDaYun.ganZhi}大运流年对照</p>
+                                                        <p className="mb-1 text-[12px] font-bold text-[#3b342e]">{selectedDaYun.ganZhi}大运流年对照</p>
                                                         <div className="grid grid-cols-10 border-l border-t border-[#b9ad98]">
                                                             {visibleLiuNian.map((liuNian) => (
                                                                 <div key={`print-year-${liuNian.year}`} className={`border-b border-r border-[#b9ad98] px-0.5 py-1 text-center ${selectedLiuNian?.year === liuNian.year ? 'bg-[#a33b30]/[0.07]' : ''}`}>
-                                                                    <span className="block text-[6px] text-[#81776b]">{liuNian.year}</span>
-                                                                    <strong className="block font-serif text-[11px] text-[#3b342e]">{liuNian.ganZhi}</strong>
-                                                                    <span className="block text-[6px] text-[#756d63]">{liuNian.age}虚岁</span>
+                                                                    <span className="block print:text-[6px] text-[#6b6258]">{liuNian.year}</span>
+                                                                    <strong className="block font-serif text-[12px] text-[#3b342e]">{liuNian.ganZhi}</strong>
+                                                                    <span className="block print:text-[6px] text-[#5f574f]">{liuNian.age}虚岁</span>
                                                                 </div>
                                                             ))}
                                                         </div>
@@ -1918,6 +1925,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                                     onSelectHour={selectFlowHour}
                                                     onJumpToDate={jumpToFlowDate}
                                                     onNow={returnFlowToNow}
+                                                    onExportDay={exportChosenDay}
                                                 />
                                             </section>
                                         )}
@@ -1944,6 +1952,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                         <section ref={aiSectionRef} tabIndex={-1} className="scroll-mt-4 px-3 py-5 focus:outline-none print:hidden sm:px-6 sm:py-6" aria-labelledby="ai-export-title">
                                             <div id="ai-export-title"><SectionHeading seal="玖" title="导出给 AI" note="把命盘和所选时段整理成提示词，复制后粘贴给 ChatGPT、Claude 等 AI 直接分析" icon={Bot} /></div>
                                             <BaziPromptExport
+                                                key={exportRound}
                                                 chart={baziResult}
                                                 personName={personName}
                                                 selections={promptSelections}
@@ -2008,7 +2017,7 @@ export default function BaziDivination({ onBack, onOpenArchive, initialRecord = 
                                     <div className="fixed inset-x-3 z-50 rounded-2xl border border-[#8f816d] bg-[#f3ecdf]/95 p-2.5 text-[#302a25] shadow-2xl shadow-black/40 backdrop-blur sm:hidden print:hidden" style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
                                         <div className="flex items-center justify-between gap-3">
                                             <div className="min-w-0 pl-1">
-                                                <span className="block text-[11px] font-medium text-[#81776b]">已选择</span>
+                                                <span className="block text-[12px] font-medium text-[#6b6258]">已选择</span>
                                                 <strong className="mt-0.5 block truncate text-sm text-[#3b342e]">{selectionSummary}</strong>
                                             </div>
                                             <button type="button" onClick={viewProfessionalSelection} className="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-[#2d6b62] px-4 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#75b4aa]">查看专业盘 ↑</button>
