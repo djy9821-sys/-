@@ -28,6 +28,10 @@ test('姻缘、财运话术：引原书篇目、存疑，不涉风水改运', ()
     const body = template.replace(/不[^，。；\n]*/g, '');
     assert.doesNotMatch(body, FORBIDDEN);
   });
+  // 「横发」容易被看成会中彩票：写明不是一回事，也不许 AI 推号码、劝人下注。
+  assert.doesNotMatch(WEALTH_PROMPT_TEMPLATE, /横财/);
+  assert.match(WEALTH_PROMPT_TEMPLATE, /不是中彩票/);
+  assert.match(WEALTH_PROMPT_TEMPLATE, /不推算彩票号码，不劝人下注、借钱加码/);
 });
 
 test('命盘十二宫数据：每宫一行，列主星、四化，没有渣男渣女字样', () => {

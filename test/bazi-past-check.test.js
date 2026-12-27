@@ -7,7 +7,7 @@ import { buildBaziChart } from '../src/utils/baziChart.js';
 import { judgeBaziPattern } from '../src/utils/baziPattern.js';
 import {
   buildPastItems, describePastItem, describePastLines, describeRate, describeSuggestion, fitsBetter, isPassedKey, neighborHoursOf, PAST_EVIDENCE, PAST_MIN, PAST_TRUST,
-  pastAdviceOf, pastQuestionText, pastRecordWith, pastToneOf, pastTrustOf, suggestPast, tallyPast,
+  oneSidedOf, pastAdviceOf, pastQuestionText, pastRecordWith, pastToneOf, pastTrustOf, suggestPast, tallyPast,
 } from '../src/utils/baziPastCheck.js';
 import { buildPlainSummary } from '../src/utils/baziPlainSummary.js';
 import { altFavorBasisOf, claimOf, describeReading, favorBasisFor } from '../src/utils/baziReading.js';
@@ -428,6 +428,8 @@ test('往事对得怎样、后面的话说对几成：页面上写的数和拿�
   assert.deepEqual({
     all: agreementOf(result.matched), special: agreementOf(result.bySource.special), fuyi: agreementOf(result.bySource.fuyi),
   }, { ...PAST_TRUST.matched });
+  assert.equal(agreementOf(result.oneSided), PAST_TRUST.oneSided);
+  assert.ok(PAST_TRUST.oneSided < PAST_TRUST.matched.fuyi, '往事全是一头的，把握低一截');
   assert.equal(agreementOf(result.tie), PAST_TRUST.tie);
   assert.equal(agreementOf(result.mismatched), PAST_TRUST.below);
   assert.deepEqual({ tests: result.switched.tests, before: agreementOf(result.switched.before), after: agreementOf(result.switched.after) }, { ...PAST_TRUST.switched });
@@ -460,4 +462,48 @@ test('按盘数：按扶抑论、书上断了两步以上的盘，八张里约�
   // 光看旺衰档认不出是哪一张：盘数够的七档里，六档都有看反的。
   const bands = Object.entries(byBand).filter(([, slot]) => slot.charts >= 14);
   assert.ok(bands.length >= 6 && bands.filter(([, slot]) => slot.upsideDown > 0).length >= bands.length - 1, JSON.stringify(byBand));
+});
+
+test('题目两头都问：挑得出另一头的，不会问来问去全是顺、或者全是紧', () => {
+  const now = new Date('2026-12-27T12:00:00+08:00');
+  let seed = 20261227;
+  const pick = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  let asked = 0;
+  let oneSided = 0;
+  for (let i = 0; i < 240; i += 1) {
+    const chart = buildBaziChart({ calendarType: 'solar', gender: pick(2) ? 'male' : 'female', year: 1955 + pick(51), month: 1 + pick(12), day: 1 + pick(28), timeMode: 'shichen', hourIndex: pick(13), daySect: 2, yearBoundary: 'lichun' }, now);
+    const strength = analyzeStrength(chart);
+    const { special } = judgeBaziPattern(chart, strength);
+    const readings = { main: favorBasisFor(chart, strength, special, 'main'), alt: favorBasisFor(chart, strength, special, 'alt') };
+    const items = buildPastItems(chart, readings);
+    if (!items.length) continue;
+    asked += 1;
+    const tones = new Set(items.map(({ key }) => pastToneOf(chart, readings.main, key)));
+    assert.ok([...tones].every((tone) => tone === 'good' || tone === 'bad'));
+    if (tones.size === 2) continue;
+    oneSided += 1;
+    // 真挑不出：走完的大运、近十二年里，说得清的全是同一头。
+    const missing = tones.has('good') ? 'bad' : 'good';
+    const past = [
+      ...chart.yun.dayun.filter((step) => step.endYear < 2026 && step.startAge >= 15).map((step) => `s${step.startYear}-${step.endYear}`),
+      ...[...(chart.yun.xiaoYun?.years ?? []), ...chart.yun.dayun.flatMap((step) => step.liuNian)].filter(({ year, age }) => year < 2026 && year >= 2014 && age >= 17).map(({ year }) => `y${year}`),
+    ];
+    assert.equal(past.some((key) => pastToneOf(chart, readings.main, key) === missing), false, items.map(({ key }) => key).join());
+  }
+  assert.ok(asked > 200 && oneSided < asked * 0.05, `${asked} 张里 ${oneSided} 张`);
+});
+
+test('答的全是一头：随口一答也对得上，把握打个折，请他再想想；按特殊格局的、换过看法的不受影响', () => {
+  assert.equal(oneSidedOf({ y2020: 'good', y2021: 'good', y2022: 'good', y2023: 'unsure' }), 'good');
+  assert.equal(oneSidedOf({ y2020: 'bad', y2021: 'bad', y2022: 'bad' }), 'bad');
+  assert.equal(oneSidedOf({ y2020: 'good', y2021: 'good', y2022: 'bad' }), null);
+  assert.equal(oneSidedOf({ y2020: 'good', y2021: 'good' }), null);
+  const trust = pastTrustOf({ total: 5, hits: 4 }, { oneSided: 'good' });
+  assert.deepEqual([trust.status, trust.tone, trust.blocked, trust.label, trust.rate], ['matched', 'good', false, '往事对上 4/5', PAST_TRUST.oneSided]);
+  assert.equal(trust.fact, '说清的 5 条往事对上 4 条。不过说的几条全是「顺」，随口一答也对得上，把握要打个折：古书的命例里，这样的盘，后面的话十句里约对七句。');
+  assert.equal(trust.text, `${trust.fact}再想想有没有「紧」的那一段，有就改过来。`);
+  assert.equal(trust.short, '往事对上 4/5，古书命例里，全是一头的十句里约对七句');
+  assert.equal(pastTrustOf({ total: 5, hits: 5 }, { oneSided: 'bad', special: true }).rate, PAST_TRUST.matched.special);
+  assert.equal(pastTrustOf({ total: 4, hits: 3 }, { oneSided: 'good', fitted: true }).rate, PAST_TRUST.switched.after);
+  assert.equal(pastTrustOf({ total: 5, hits: 1 }, { oneSided: 'good' }).status, 'unreadable');
 });
