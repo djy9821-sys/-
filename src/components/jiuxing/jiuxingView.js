@@ -7,6 +7,7 @@ import { JIUXING_TEMPLATE } from './jiuxingTemplate.js';
 import { GLOSS, ADVICE, DIR, GUARDIAN_GLOSS, BRANCH_TRAIT, STAR_TRAIT, CITY_GROUPS, CITIES } from './jiuxingTexts.js';
 import { areaOfCity, buildPlaceIndex, placeDisplay } from '../../utils/placeSearch.js';
 import { createCityCombobox } from '../common/cityCombobox.js';
+import { createTrialPanel } from './jiuxingTrial.js';
 
 // 选城市的搜索框用的索引：城市后面标省或国家（「信阳（河南）」「巴黎（法国）」），打省名、国名、大区名都能列出那里的城市。
 const CITY_INDEX = buildPlaceIndex(CITY_GROUPS.map(([group, list]) => ({
@@ -30,7 +31,7 @@ export function mountJiuxing(root, options = {}) {
   const NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
   const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
   const ORDER = ['西北', '北', '东北', '西', null, '东', '西南', '南', '东南']; // 上北下南
-  const TABS = ['zonglan', 'yunshi', 'fangwei', 'xiangxing', 'benming', 'yiju'];
+  const TABS = ['zonglan', 'yunshi', 'fangwei', 'shiyan', 'xiangxing', 'benming', 'yiju'];
   const PHASE_WORD = { day: '日柱', month: '月柱', year: '年柱' };
 
   // —— 小工具 ——
@@ -767,8 +768,12 @@ export function mountJiuxing(root, options = {}) {
     $('b-tempo').textContent = tempoText();
   };
 
+  // —— 试验 ——
+  // 资料还是示例的不算：拿别人的生日试，好坏方向全是错的
+  const trialPanel = createTrialPanel({ $, el, store, getStar: () => (ME && !state.sample ? ME.birthStar : null) });
+
   // —— 页签 ——
-  const RENDER = { zonglan: renderZonglan, yunshi: renderYunshi, fangwei: renderFangwei, xiangxing: renderXiangxing, benming: renderBenming, yiju: () => {} };
+  const RENDER = { zonglan: renderZonglan, yunshi: renderYunshi, fangwei: renderFangwei, xiangxing: renderXiangxing, benming: renderBenming, yiju: () => {}, shiyan: trialPanel.render };
   const dirty = new Set(TABS);
   const showTab = (tab, userAction) => {
     state.tab = TABS.includes(tab) ? tab : 'zonglan';
@@ -898,6 +903,6 @@ export function mountJiuxing(root, options = {}) {
   showTab(options.hashTabs && TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'zonglan', false);
   return {
     showTab: (tab) => showTab(tab, false),
-    destroy: () => { root.removeEventListener('click', onClick); window.removeEventListener('hashchange', onHash); cityBoxes.forEach((box) => box.destroy()); },
+    destroy: () => { root.removeEventListener('click', onClick); window.removeEventListener('hashchange', onHash); cityBoxes.forEach((box) => box.destroy()); trialPanel.destroy(); },
   };
 }

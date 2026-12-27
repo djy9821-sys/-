@@ -252,6 +252,32 @@
 .jx .phase .trait { font-size: 14px; }
 .jx .phase .trait span { color: var(--muted); }
 
+/* 试验 */
+.jx .trial .cz { min-height: 72px; align-items: center; justify-content: center; text-align: center; }
+.jx .trial .cz .count { margin-top: 0; color: var(--muted); font-weight: 400; }
+.jx .trial .cz.pass .count { color: var(--ok); font-weight: 600; }
+.jx .trial-go { align-self: stretch; min-height: 48px; font-size: 16px; font-weight: 700; }
+.jx .trial-go:disabled { background: var(--accent-weak); color: var(--muted); cursor: default; }
+.jx .draw button:disabled, .jx .trial-more button:disabled { opacity: 0.5; cursor: default; }
+.jx .trial-said { font-weight: 600; min-height: 1.6em; }
+.jx .bars { display: flex; flex-direction: column; gap: 16px; }
+.jx .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: end; }
+.jx .bar .rate { font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.jx .bar .line { grid-column: 1 / -1; position: relative; height: 12px; border-radius: 3px; background: var(--bg); border: 1px solid var(--line); }
+.jx .bar .line i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--muted); }
+.jx .bar.good .line i { background: var(--ok); }
+.jx .bar .line u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+.jx .bar .hint { grid-column: 1 / -1; }
+.jx .steps { list-style: decimal; }
+.jx .draw { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.jx .draw > span { flex: 1 1 9em; }
+.jx .draw .hint { display: block; }
+.jx .draw input { width: 6em; text-align: center; letter-spacing: 0.15em; }
+.jx .draw .jump, .jx .draw button { align-self: center; min-height: 38px; }
+.jx .trial-more summary span { color: var(--muted); font-weight: 400; margin-left: 8px; }
+.jx .trial-more details > :not(summary) { margin-top: 10px; }
+.jx #jx-trial-lottery { display: flex; flex-direction: column; gap: 8px; }
+
 @media (max-width: 640px) {
   .jx .sum-grid { grid-template-columns: minmax(0, 1fr); }
 }

@@ -35,6 +35,7 @@ export const JIUXING_TEMPLATE = `
   <button type="button" role="tab" data-tab="zonglan" id="jx-t-zonglan" aria-controls="jx-p-zonglan">总览</button>
   <button type="button" role="tab" data-tab="yunshi" id="jx-t-yunshi" aria-controls="jx-p-yunshi">运势</button>
   <button type="button" role="tab" data-tab="fangwei" id="jx-t-fangwei" aria-controls="jx-p-fangwei">吉方位</button>
+  <button type="button" role="tab" data-tab="shiyan" id="jx-t-shiyan" aria-controls="jx-p-shiyan">试验</button>
   <button type="button" role="tab" data-tab="xiangxing" id="jx-t-xiangxing" aria-controls="jx-p-xiangxing">相性</button>
   <button type="button" role="tab" data-tab="benming" id="jx-t-benming" aria-controls="jx-p-benming">本命</button>
   <button type="button" role="tab" data-tab="yiju" id="jx-t-yiju" aria-controls="jx-p-yiju">依据</button>
@@ -171,6 +172,7 @@ export const JIUXING_TEMPLATE = `
   <section aria-labelledby="jx-h-rules">
     <h2 id="jx-h-rules">怎么走</h2>
     <ul class="plain" id="jx-rules"></ul>
+    <button type="button" class="jump" data-tab="shiyan">好方向灵不灵，自己试一试</button>
   </section>
 </div>
 
@@ -309,10 +311,77 @@ export const JIUXING_TEMPLATE = `
       <summary>没有做进来的</summary>
       <ul>
         <li>姓名不参与任何计算，书里没有按姓名算的内容。</li>
-        <li>书里没有推算彩票号码或中奖概率的办法，这里也没有。书里讲彩票的两条是作者个人的购买习惯，没有放进来。</li>
+        <li>书里没有推算彩票号码或中奖概率的办法，这里也没有。书里讲彩票的两条是作者个人的购买习惯，没有放进来。拿九星去对历史开奖的结果，写在「试验」那一页的最下面。</li>
         <li>时辰的九星盘，以及岁破、月破、日破，书里作者自己不用，这里也不算。</li>
         <li>书里举的参拜寺院和古城都在日本，没有逐一列出。</li>
       </ul>
+    </details>
+  </section>
+</div>
+
+<!-- 试验 -->
+<div class="panel" id="jx-p-shiyan" role="tabpanel" aria-labelledby="jx-t-shiyan" hidden>
+  <section aria-labelledby="jx-h-trial">
+    <h2 id="jx-h-trial">好方向灵不灵，自己试</h2>
+    <p id="jx-trial-lead"></p>
+    <div class="compass trial" id="jx-trial-compass" role="group" aria-label="今天的八个方向，点你在家的哪一边"></div>
+    <p class="result" id="jx-trial-pick"></p>
+    <button type="button" class="go trial-go" id="jx-trial-go"></button>
+    <p class="trial-said" id="jx-trial-said" role="status"></p>
+    <p class="hint" id="jx-trial-next"></p>
+    <p class="hint" id="jx-trial-star" hidden></p>
+  </section>
+
+  <section aria-labelledby="jx-h-trial-wait" id="jx-trial-wait-box" hidden>
+    <h2 id="jx-h-trial-wait">等开奖</h2>
+    <div class="list" id="jx-trial-wait"></div>
+    <p class="hint"><a href="https://www.cwl.gov.cn/ygkj/wqkjgg/fc3d/" target="_blank" rel="noopener noreferrer">去中国福彩网看 3D 开奖号</a>，每天 21:15（北京时间）开。</p>
+  </section>
+
+  <section aria-labelledby="jx-h-trial-sum">
+    <h2 id="jx-h-trial-sum">两边比一比</h2>
+    <p class="verdict" id="jx-trial-verdict"></p>
+    <div class="bars" id="jx-trial-bars"></div>
+    <p class="hint" id="jx-trial-base"></p>
+  </section>
+
+  <section aria-labelledby="jx-h-trial-how">
+    <h2 id="jx-h-trial-how">怎么做</h2>
+    <ol class="plain steps">
+      <li>把最上面的生日改成你的。绿的是好方向，每天会变。</li>
+      <li>平时出门，到了离家一公里以上的地方，打开这一页，点你在家的哪一边，按一下。哪一边，看手机地图就知道。</li>
+      <li>好方向不是天天有。照「往后的好日子」，那天专门往那边走一趟。</li>
+      <li id="jx-trial-step-draw" hidden>第二天去看昨晚的开奖号，填进「等开奖」。</li>
+      <li>两边各满 30 次，再看「两边比一比」的那句话。快的两个月，慢的七个多月，看你是哪年生的。</li>
+    </ol>
+    <p class="hint">一天里同一边只算一次，按了就算数，规矩不中途改。只去好方向，没有东西可比；中途看着顺眼就停，最容易骗到自己。</p>
+  </section>
+
+  <section aria-labelledby="jx-h-trial-more" class="trial-more">
+    <h2 id="jx-h-trial-more">记录和说明</h2>
+    <details>
+      <summary>全部记录<span id="jx-trial-count"></span></summary>
+      <div class="list" id="jx-trial-log"></div>
+    </details>
+    <details>
+      <summary>记录存在哪，换手机怎么办</summary>
+      <p class="hint">记录只存在这台设备的浏览器里，不存你的生日，只存本命星是哪一颗。换手机、清浏览器数据以前，先把记录抄走，到新手机上贴回来。</p>
+      <div class="row">
+        <button type="button" class="more" id="jx-trial-copy">抄走记录</button>
+        <button type="button" class="more" id="jx-trial-clear">从头来过</button>
+      </div>
+      <label for="jx-trial-paste">贴回来<textarea id="jx-trial-paste" rows="3" placeholder="把抄走的那段字贴在这里"></textarea></label>
+      <button type="button" class="more" id="jx-trial-restore">放回这台设备</button>
+      <p class="hint" id="jx-trial-kept" role="status"></p>
+    </details>
+    <details>
+      <summary>拿真的开奖号来对</summary>
+      <p id="jx-trial-kind-text"></p>
+      <button type="button" class="more" id="jx-trial-kind"></button>
+    </details>
+    <details>
+      <summary>九星能推彩票号码吗</summary>
+      <div id="jx-trial-lottery"></div>
     </details>
   </section>
 </div>
