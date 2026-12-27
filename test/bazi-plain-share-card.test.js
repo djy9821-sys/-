@@ -70,7 +70,7 @@ test('长图的内容就是白话页说的那些：结论、四柱、喜忌、�
   assert.equal(model.steps[0].ages, '6–15岁');
   assert.ok(model.sources.includes('《滴天髓》·衰旺') && model.sources.includes('《滴天髓》·岁运'));
   assert.equal(new Set(model.sources).size, model.sources.length, '书名不重复');
-  assert.match(model.confidence, /十次里约七次和书上一样。是倾向，不是定论。$/);
+  assert.match(model.confidence, /十次里约七次和书上一样。是倾向，不是定论。对真人准几成，还没有数。$/);
   assert.equal(model.madeOn, '2026 年 12 月 26 日排');
   assert.throws(() => buildPlainShareModel(null), /缺少白话提要/);
 });
@@ -143,17 +143,17 @@ test('往事对得怎样印在结论下面：没对过的写没对过，对上�
   assert.ok(!textsOf(plain).some((line) => /对过去|往事/.test(line)));
 
   const unchecked = buildPlainShareModel(summary, { ...base, trust: pastTrustOf({ total: 0, hits: 0 }, { base: 70 }) });
-  assert.deepEqual(unchecked.trust, { status: 'unchecked', tone: 'neutral', label: '还没对过去', claim: '这一类盘程序的话十句里约对七句', blocked: false, text: unchecked.trust.text });
+  assert.deepEqual(unchecked.trust, { status: 'unchecked', tone: 'neutral', label: '还没对过去', claim: '古书命例里，这一类盘十句里约对七句', blocked: false, text: unchecked.trust.text });
   const uncheckedLayout = layoutPlainShareCard(fakeContext(), unchecked);
-  assert.ok(textsOf(uncheckedLayout).includes('还没对过去') && textsOf(uncheckedLayout).includes('这一类盘程序的话十句里约对七句'));
+  assert.ok(textsOf(uncheckedLayout).includes('还没对过去') && textsOf(uncheckedLayout).includes('古书命例里，这一类盘十句里约对七句'));
   const pillarTop = (layout) => layout.ops.find((op) => op.type === 'text' && op.text === '年柱').y;
   assert.ok(pillarTop(uncheckedLayout) > pillarTop(plain), '多出这一行，四柱往下挪');
-  assert.equal(unchecked.confidence, '喜是对命局有利，忌是不利。说顺、说紧是倾向，不是定论。', '几成把握上面说过了，页脚不再报一遍');
+  assert.equal(unchecked.confidence, '喜是对命局有利，忌是不利。说顺、说紧是倾向，不是定论；上面的几成是拿古书的命例考的，对真人准几成，还没有数。', '几成上面说过了，页脚不再报一遍，只说清是怎么来的');
 
   const matched = buildPlainShareModel(summary, { ...base, trust: pastTrustOf({ total: 5, hits: 4 }) });
   const matchedLayout = layoutPlainShareCard(fakeContext(), matched);
   const matchedTexts = textsOf(matchedLayout);
-  assert.ok(matchedTexts.includes('往事对上 4/5') && matchedTexts.includes('后面的话十句里约对八句'));
+  assert.ok(matchedTexts.includes('往事对上 4/5') && matchedTexts.includes('古书命例里，这样的盘十句里约对八句'));
   assert.equal(matched.confidence, unchecked.confidence);
   // 这一行紧跟在结论的框下面、四柱上面。
   const yOf = (value) => matchedLayout.ops.find((op) => op.type === 'text' && op.text === value).y;

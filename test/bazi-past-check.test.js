@@ -154,14 +154,14 @@ test('往事对得怎样就是这张盘的把握：没对过、对上、一半�
   // 说清的不到三条：还没对过，只说这一类盘笼统的数，提醒再说清几条。
   const fresh = pastTrustOf({ total: 0, hits: 0 }, { base: 70 });
   assert.deepEqual([fresh.status, fresh.tone, fresh.blocked, fresh.label, fresh.rate, fresh.hint], ['unchecked', 'neutral', false, '还没对过去', 70, '']);
-  assert.equal(fresh.text, '古书的命例里，这一类盘程序的话十句里约对七句。先对一对过去，才知道这一张准不准。');
+  assert.equal(fresh.text, '古书的命例里，这一类盘程序的话十句里约对七句。对真人准几成还没有数，先对一对过去，才知道这一张准不准。');
   assert.equal(fresh.fact, '古书的命例里，这一类盘程序的话十句里约对七句。');
-  assert.equal(fresh.short, '还没对过去，这一类盘程序的话十句里约对七句');
+  assert.equal(fresh.short, '还没对过去，古书命例里，这一类盘十句里约对七句');
   assert.equal(pastTrustOf({ total: 1, hits: 1 }, { base: 90, special: true }).hint, '再说清 2 条，就看得出这张盘准不准。');
-  assert.match(pastTrustOf({ total: 2, hits: 0 }, { base: 90, special: true }).text, /这一类盘程序的话十句里约对九句。先对一对过去/);
+  assert.match(pastTrustOf({ total: 2, hits: 0 }, { base: 90, special: true }).text, /这一类盘程序的话十句里约对九句。对真人准几成还没有数/);
   // 换过看法的盘没有笼统的数，不编。
   assert.equal(pastTrustOf({ total: 2, hits: 2 }).short, '还没对过去，对过才知道准不准');
-  assert.equal(pastTrustOf({ total: 2, hits: 2 }).text, '古书的命例里，往事对得上的十句里约对八句，对不上的只对四句左右。先对一对过去，才知道这一张准不准。');
+  assert.equal(pastTrustOf({ total: 2, hits: 2 }).text, '古书的命例里，往事对得上的十句里约对八句，对不上的只对四句左右。对真人准几成还没有数，先对一对过去，才知道这一张准不准。');
 
   // 对上过半就算对上；一半是一半；不到一半是对不上。
   assert.deepEqual([[5, 5], [5, 4], [4, 3], [5, 3], [3, 2], [4, 2], [6, 3], [5, 2], [3, 1], [4, 0]].map(([total, hits]) => pastTrustOf({ total, hits }).status),
@@ -170,7 +170,7 @@ test('往事对得怎样就是这张盘的把握：没对过、对上、一半�
   assert.deepEqual([matched.tone, matched.blocked, matched.label, matched.rate], ['good', false, '往事对上 4/5', PAST_TRUST.matched.fuyi]);
   assert.equal(matched.text, '说清的 5 条往事对上 4 条。古书的命例里，往事对得上的这一类盘，后面的话十句里约对八句。');
   assert.equal(matched.fact, matched.text, '对上的没有要往哪儿点的话');
-  assert.equal(matched.short, '往事对上 4/5，后面的话十句里约对八句');
+  assert.equal(matched.short, '往事对上 4/5，古书命例里，这样的盘十句里约对八句');
   const special = pastTrustOf({ total: 5, hits: 5 }, { special: true });
   assert.equal(special.rate, PAST_TRUST.matched.special);
   assert.match(special.text, /后面的话十句里对九句以上。$/);
