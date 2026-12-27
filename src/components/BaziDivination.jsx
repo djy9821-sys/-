@@ -63,7 +63,7 @@ import { getShensha, SHENSHA_ORDER, SHENSHA_SOURCES } from '../utils/baziShensha
 import { cite } from '../data/classics';
 import { analyzeStrength, favorConfidenceOf } from '../utils/baziStrength';
 import { claimOf, describeReading, favorBasisFor } from '../utils/baziReading';
-import { buildPastItems, pastAdviceOf, pastRecordWith, pastToneOf, pastTrustOf, suggestPast, tallyPast } from '../utils/baziPastCheck';
+import { buildPastItems, oneSidedOf, pastAdviceOf, pastRecordWith, pastToneOf, pastTrustOf, suggestPast, tallyPast } from '../utils/baziPastCheck';
 import { answerPastItem, isFirstAnswer, pastRecordOf, resetPastAnswers, samePastCounts } from '../utils/pastRecord';
 import { copyText } from '../utils/copyText';
 import { judgeBaziPattern } from '../utils/baziPattern';
@@ -199,6 +199,7 @@ const pastStateFor = ({ chart, strength, special, favorBasis, reading, trial, an
         trial,
         canSwitch: suggestions.length > 0,
         special: favorBasis.source === 'special',
+        oneSided: oneSidedOf(answers),
         hours: !chart.timeUnknown,
         base: base ? Math.round(base * 100) : null,
     });
