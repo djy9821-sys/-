@@ -86,7 +86,7 @@
 .full-bagua-experience .eyebrow {
   margin: 0 0 18px;
   color: rgba(204, 217, 207, 0.52);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .full-bagua-experience h1 {
@@ -112,7 +112,7 @@
 .full-bagua-experience .byline {
   margin: 14px 0 34px;
   color: rgba(236, 234, 228, 0.38);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .full-bagua-experience .gesture-sequence {
@@ -148,7 +148,7 @@
 
 .full-bagua-experience .intro span {
   color: rgba(238, 237, 231, 0.4);
-  font: 400 11px/1.8 Inter, sans-serif;
+  font: 400 12px/1.8 Inter, sans-serif;
   letter-spacing: 0.06em;
 }
 
@@ -178,7 +178,7 @@
   display: block;
   margin-top: 5px;
   color: rgba(231, 233, 226, 0.4);
-  font-size: 8px;
+  font-size: 12px;
   letter-spacing: 0.18em;
 }
 
@@ -215,7 +215,7 @@
   display: block;
   margin: 0;
   color: rgba(236, 234, 228, 0.34);
-  font-size: 8px;
+  font-size: 12px;
   line-height: 1.8;
 }
 
@@ -263,7 +263,7 @@
 .full-bagua-experience .status small {
   margin-top: 5px;
   color: rgba(238, 239, 234, 0.35);
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .full-bagua-experience .controls {
@@ -293,7 +293,7 @@
 .full-bagua-experience .camera-live {
   margin-right: 8px;
   color: rgba(149, 211, 178, 0.7);
-  font-size: 7px;
+  font-size: 12px;
 }
 
 .full-bagua-experience .manual-help {
@@ -302,7 +302,7 @@
   bottom: 22px;
   z-index: 5;
   color: rgba(237, 238, 233, 0.28);
-  font-size: 7px;
+  font-size: 12px;
   pointer-events: none;
 }
 
@@ -317,7 +317,7 @@
   border: 1px solid rgba(231, 190, 157, 0.3);
   background: rgba(32, 18, 13, 0.82);
   color: rgba(255, 227, 205, 0.88);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
   text-align: center;
 }
@@ -365,7 +365,7 @@
   }
 
   .full-bagua-experience .status strong {
-    font-size: 10px;
+    font-size: 12px;
   }
 }
 
