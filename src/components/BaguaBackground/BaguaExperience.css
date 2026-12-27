@@ -85,7 +85,7 @@
 
 .full-bagua-experience .eyebrow {
   margin: 0 0 18px;
-  color: rgba(204, 217, 207, 0.52);
+  color: rgba(204, 217, 207, 0.74);
   font-size: 12px;
 }
 
@@ -111,7 +111,7 @@
 
 .full-bagua-experience .byline {
   margin: 14px 0 34px;
-  color: rgba(236, 234, 228, 0.38);
+  color: rgba(236, 234, 228, 0.68);
   font-size: 12px;
 }
 
@@ -147,7 +147,7 @@
 }
 
 .full-bagua-experience .intro span {
-  color: rgba(238, 237, 231, 0.4);
+  color: rgba(238, 237, 231, 0.68);
   font: 400 12px/1.8 Inter, sans-serif;
   letter-spacing: 0.06em;
 }
@@ -177,7 +177,7 @@
 .full-bagua-experience .gate button small {
   display: block;
   margin-top: 5px;
-  color: rgba(231, 233, 226, 0.4);
+  color: rgba(231, 233, 226, 0.68);
   font-size: 12px;
   letter-spacing: 0.18em;
 }
@@ -214,7 +214,7 @@
   /* 全站的 .privacy-note（紫微录入页）是 flex：这里要按两行排，显式改回 block。 */
   display: block;
   margin: 0;
-  color: rgba(236, 234, 228, 0.34);
+  color: rgba(236, 234, 228, 0.7);
   font-size: 12px;
   line-height: 1.8;
 }
@@ -328,7 +328,18 @@
 
 @media (max-width: 640px) {
   .full-bagua-experience .gate {
-    padding: 24px;
+    /* 底下留给「手势起卦 · 已得几爻」和「点击生一爻」。 */
+    padding: 24px 24px 140px;
+  }
+
+  /* 字放大以后，手机上只留中文的两句：英文那几行会压到底下的进度上。 */
+  .full-bagua-experience .intro span,
+  .full-bagua-experience .privacy-note span {
+    display: none;
+  }
+
+  .full-bagua-experience .privacy-note {
+    letter-spacing: 0.08em;
   }
 
   .full-bagua-experience .gate__frame {
@@ -367,6 +378,14 @@
   .full-bagua-experience .status strong {
     font-size: 12px;
   }
+}
+
+/* 矮屏手机：间距收一收，标题不顶出去，也不压到底下的按钮。 */
+@media (max-width: 640px) and (max-height: 760px) {
+  .full-bagua-experience .eyebrow { display: none; }
+  .full-bagua-experience .byline { margin: 8px 0 16px; }
+  .full-bagua-experience .gesture-sequence { margin-bottom: 14px; }
+  .full-bagua-experience .gate__actions { margin: 16px 0 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
