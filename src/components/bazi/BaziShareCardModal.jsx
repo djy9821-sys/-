@@ -98,7 +98,7 @@ export default function BaziShareCardModal({ card, personName = '', onClose, onT
                 <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
                     <div>
                         <p id="bazi-share-card-title" className="font-serif text-base font-bold tracking-wider text-[#fbf7ed]">{kind.title}</p>
-                        <p className="text-[11px] text-[#fbf7ed]/55">{isNativeShell() ? '点下方按钮保存或发送' : '手机上长按图片即可保存或发送'}</p>
+                        <p className="text-[12px] text-[#fbf7ed]/70">{isNativeShell() ? '点下方按钮保存或发送' : '手机上长按图片即可保存或发送'}</p>
                     </div>
                     <button ref={closeRef} type="button" onClick={onClose} className="inline-flex size-10 items-center justify-center rounded-full text-[#fbf7ed]/80 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55bba8]" aria-label="关闭分享图">
                         <X className="size-5" aria-hidden="true" />
@@ -119,7 +119,7 @@ export default function BaziShareCardModal({ card, personName = '', onClose, onT
                         </button>
                     </div>
                     {notice && <p role="status" className="text-xs leading-5 text-[#9fe0d2]">{notice}</p>}
-                    <p className="text-[11px] leading-5 text-[#fbf7ed]/45">{kind.footnote}</p>
+                    <p className="text-[12px] leading-5 text-[#fbf7ed]/65">{kind.footnote}</p>
                 </div>
             </div>
         </div>

@@ -10,6 +10,7 @@ import { describePastItem, describeRate, describeSuggestion, PAST_EVIDENCE, PAST
 import { describeReading } from '../../utils/baziReading';
 import { copyText } from '../../utils/copyText';
 import { PAST_ANSWERS } from '../../utils/pastRecord';
+import { TONE_AREAS, TONE_PICK } from '../../utils/toneMeaning';
 
 const RESULT_CLASS = {
     good: 'border-[#2d6b62]/45 bg-[#2d6b62]/[0.08] text-[#245a52]',
@@ -36,6 +37,31 @@ const Reveal = ({ verdict, answer }) => {
         </div>
     );
 };
+
+/** 顺、紧怎么算：钱、事、人三样，各写一边是什么样。写在五条前头，点的人照着比。 */
+const ToneGuide = ({ note = '' }) => (
+    <div className="mt-3 rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/60 px-3 py-2.5" data-testid="bazi-past-guide">
+        <table className="w-full text-left text-sm leading-6 text-[#3b342e]">
+            <thead>
+                <tr className="text-xs text-[#5f574f]">
+                    <th scope="col" className="w-9 font-normal">看</th>
+                    <th scope="col" className="font-bold text-[#245a52]">这样是顺</th>
+                    <th scope="col" className="font-bold text-[#8f3027]">这样是紧</th>
+                </tr>
+            </thead>
+            <tbody>
+                {TONE_AREAS.map(({ label, good, bad }) => (
+                    <tr key={label}>
+                        <th scope="row" className="font-serif text-base font-bold">{label}</th>
+                        <td className="pr-2">{good}</td>
+                        <td>{bad}</td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+        <p className="mt-1 text-sm leading-6 text-[#514941]">{TONE_PICK}{note}</p>
+    </div>
+);
 
 /**
  * 替人看盘：把还没说过的几条发给本人，只问那几年顺不顺，不说盘上怎么看。手机上弹分享面板，没有的就复制。
@@ -81,13 +107,13 @@ export default function BaziPastCheck({ items, chart, readings, reading, answers
     const open = items.map((item, index) => ({ ...item, no: index + 1 })).filter((item) => !answers[item.key]);
     const [sent, setSent] = useState('');
     return (
-        <section className="px-3 py-5 sm:px-6" aria-labelledby="plain-past-title" data-testid="bazi-plain-past">
+        <section className="px-3 py-4 sm:px-6 sm:py-5" aria-labelledby="plain-past-title" data-testid="bazi-plain-past">
             <div className="flex items-start justify-between gap-2">
                 <div id="plain-past-title" className="min-w-0"><SectionHeading seal="验" title="先对一对过去" note="先说感受，再看盘上怎么说" /></div>
                 {open.length > 0 && <button type="button" onClick={async () => setSent(await askPerson(open))} className={`-mt-1.5 shrink-0 ${LINK_BUTTON}`}>替人看？发给他答</button>}
             </div>
             <p role="status" className="text-xs leading-5 text-[#245a52] empty:hidden" data-testid="bazi-past-ask">{open.length > 0 ? sent : ''}</p>
-            <p className="mt-3 text-[15px] leading-7 text-[#3b342e]">那段日子总的说，是顺（省力、有收获），还是紧（费力、有损耗）？{chart.timeUnknown ? '时辰不详的盘，这一步最要紧。' : ''}</p>
+            <ToneGuide note={chart.timeUnknown ? '时辰不详的盘，这一步最要紧。' : ''} />
             <ul className="mt-2 divide-y divide-[#d5c9b8]">
                 {items.map((item, index) => {
                     const answer = answers[item.key];
@@ -95,8 +121,8 @@ export default function BaziPastCheck({ items, chart, readings, reading, answers
                         <li key={item.key} className="py-2.5" data-testid="bazi-past-item">
                             <div className="flex items-center justify-between gap-2">
                                 <p className="min-w-0 text-sm font-bold tabular-nums leading-5 text-[#3b342e]">
-                                    <span className="mr-1 font-normal text-[#6f665d]">{NUMBERS[index] ?? ''}</span>{item.title}
-                                    <span className="block text-xs font-normal text-[#6f665d]">{item.note}</span>
+                                    <span className="mr-1 font-normal text-[#5f574f]">{NUMBERS[index] ?? ''}</span>{item.title}
+                                    <span className="block text-xs font-normal text-[#5f574f]">{item.note}</span>
                                     {item.passed && <span className="block text-xs font-bold text-[#245a52]" data-testid="bazi-past-passed">上回对的时候还没过完</span>}
                                 </p>
                                 <div className="flex shrink-0 gap-1.5" role="group" aria-label={`${item.title}过得怎么样`}>
@@ -124,7 +150,7 @@ export default function BaziPastCheck({ items, chart, readings, reading, answers
 
             <div aria-live="polite">
                 {(settled || trust.hint) && (
-                    <p className={`mt-2 text-sm leading-6 ${settled ? `rounded-xl border px-3 py-2.5 font-bold ${RESULT_CLASS[trust.tone]}` : 'text-[#6f665d]'}`} data-testid="bazi-past-result" data-status={trust.status}>{settled ? trust.text : trust.hint}</p>
+                    <p className={`mt-2 text-sm leading-6 ${settled ? `rounded-xl border px-3 py-2.5 font-bold ${RESULT_CLASS[trust.tone]}` : 'text-[#5f574f]'}`} data-testid="bazi-past-result" data-status={trust.status}>{settled ? trust.text : trust.hint}</p>
                 )}
                 {suggestions.map((item) => {
                     const { text, action } = describeSuggestion(item, wuxing);
@@ -147,12 +173,12 @@ export default function BaziPastCheck({ items, chart, readings, reading, answers
             )}
 
             {touched && (
-                <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs leading-5 text-[#6f665d]">
+                <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs leading-5 text-[#5f574f]">
                     <span>{saved ? '点过的只记在这台设备的档案里。' : '这张盘没有记进档案，关掉页面就没了；要留着，点「存入档案」。'}</span>
                     <button type="button" onClick={onReset} className={LINK_BUTTON}>重新点</button>
                 </p>
             )}
-            <details className="mt-1 text-xs leading-6 text-[#6f665d]">
+            <details className="mt-1 text-xs leading-6 text-[#5f574f]">
                 <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold text-[#5f574f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62]">为什么要先对过去</summary>
                 <p>
                     旺弱两可的盘，光看盘定不下来，过去的事能定。拿《滴天髓阐微》里任铁樵逐运断过的 {PAST_EVIDENCE.cases} 个命试过：先用几步往事对一对，再看别的运，说对的从 {PAST_EVIDENCE.known.before}% 升到 {PAST_EVIDENCE.known.after}%；时辰错了一个的，从 {PAST_EVIDENCE.wrongHour.before}% 升到 {PAST_EVIDENCE.wrongHour.after}%；时辰不详的，从 {PAST_EVIDENCE.unknownHour.before}% 升到 {PAST_EVIDENCE.unknownHour.after}%。只有几条的时候，碰巧也能对上，说清的越多越可信。

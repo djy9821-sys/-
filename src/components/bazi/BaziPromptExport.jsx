@@ -73,14 +73,14 @@ export default function BaziPromptExport({ chart, personName, selections, defaul
         <div className="mt-4 space-y-3">
             <div className="grid grid-cols-5 rounded-lg border border-[#b9ad98] bg-[#f7f0e5] p-0.5" role="group" aria-label="导出范围">
                 {PROMPT_SCOPES.map((option) => (
-                    <button key={option.value} type="button" aria-pressed={scope === option.value} onClick={() => chooseScope(option.value)} className={`min-h-11 rounded-md px-1 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] sm:text-sm ${scope === option.value ? 'bg-[#2d6b62] text-white' : 'text-[#6f665d]'}`}>
+                    <button key={option.value} type="button" aria-pressed={scope === option.value} onClick={() => chooseScope(option.value)} className={`min-h-11 rounded-md px-1 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d6b62] sm:text-sm ${scope === option.value ? 'bg-[#2d6b62] text-white' : 'text-[#5f574f]'}`}>
                         {option.label}
                     </button>
                 ))}
             </div>
 
             <div className="rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/65 p-3">
-                <p className="text-[11px] text-[#81776b]">将导出</p>
+                <p className="text-[12px] text-[#6b6258]">将导出</p>
                 <p className="mt-0.5 text-sm font-bold text-[#3b342e]">{describeTarget(scope, selections)}</p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                     {scope !== 'natal' && (
@@ -111,12 +111,13 @@ export default function BaziPromptExport({ chart, personName, selections, defaul
 
             <details ref={detailsRef} className="overflow-hidden rounded-xl border border-[#cbbfac]/80 bg-[#fffaf0]/55">
                 <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3 text-sm font-bold text-[#514941] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2d6b62]">
-                    查看提示词全文 <span className="text-xs font-normal text-[#81776b]">{prompt.length} 字</span>
+                    查看提示词全文 <span className="text-xs font-normal text-[#6b6258]">{prompt.length} 字</span>
                 </summary>
                 <textarea ref={textareaRef} readOnly value={prompt} rows={14} aria-label="提示词全文" className="block w-full resize-y border-t border-[#cbbfac]/70 bg-[#fffdf8] px-3 py-2 font-mono text-xs leading-5 text-[#3b342e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2d6b62]" />
             </details>
-            <p className="text-[11px] leading-5 text-[#81776b]">
+            <p className="text-[12px] leading-5 text-[#6b6258]">
                 提示词末尾留有「我的问题」，粘贴后可以接着写你想问的具体事情。
+                {scope !== 'natal' && '拿过去的日子试它，先别说那天发生了什么，让它先断，断完再对；先说了，它总能圆回来。'}
                 {classics?.length ? `已附上与本命相关的古籍原文 ${Math.min(classics.length, PROMPT_CLASSICS_LIMIT)} 条，让 AI 按原书本义分析。` : ''}
                 排盘数据只在你的设备上生成，不会上传。
             </p>

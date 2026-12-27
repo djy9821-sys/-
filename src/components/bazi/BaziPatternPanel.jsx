@@ -23,7 +23,7 @@ const ROLE_ORDER = ['比劫', '印', '食伤', '财', '官杀'];
 const GodChip = ({ item, tone }) => (
     <span className={`inline-flex items-baseline gap-1 rounded-md border px-1.5 py-0.5 ${tone === 'good' ? 'border-[#2d6b62]/35 bg-[#2d6b62]/[0.07]' : 'border-[#a33b30]/30 bg-[#a33b30]/[0.06]'}`}>
         <b className={`font-serif text-sm ${WUXING_STYLES[item.element]?.text ?? ''}`}>{item.element}</b>
-        <span className="text-[11px] text-[#6f665d]">{item.label}</span>
+        <span className="text-[12px] text-[#5f574f]">{item.label}</span>
     </span>
 );
 const ROLE_CLASS = { 比劫: 'bg-[#a33b30]/70', 印: 'bg-[#2d6b62]/70', 食伤: 'bg-[#b06a1f]/70', 财: 'bg-[#9a7119]/70', 官杀: 'bg-[#315f7d]/70' };
@@ -45,14 +45,14 @@ export default function BaziPatternPanel({ judge }) {
                         <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#3b342e]">
                             成败
                             <span className={`inline-flex rounded px-1.5 py-0.5 font-serif text-xs font-bold tracking-wide ${VERDICT_STYLE[chengBai.verdict] ?? VERDICT_STYLE.待详辨}`}>{pattern.name}{chengBai.verdict}</span>
-                            <span className="text-[11px] font-normal text-[#81776b]">按{chengBai.source}</span>
+                            <span className="text-[12px] font-normal text-[#6b6258]">按{chengBai.source}</span>
                         </p>
                         <p className="mt-1 text-xs leading-5 text-[#514941]">{chengBai.summary}</p>
-                        <details className="mt-1.5 text-[11px] leading-5 text-[#6f665d]">
+                        <details className="mt-1.5 text-[12px] leading-5 text-[#5f574f]">
                             <summary className="cursor-pointer font-bold text-[#514941]">原文</summary>
                             <p className="mt-1">成：{chengBai.quotes.成}</p>
                             <p>败：{chengBai.quotes.败}</p>
-                            <p className="mt-1 text-[#9b9185]">「见」「逢」「透」按天干透出判断，「刑冲会合」看月支与其余地支；原书未提的条件不判，标「待详辨」。</p>
+                            <p className="mt-1 text-[#6b6258]">「见」「逢」「透」按天干透出判断，「刑冲会合」看月支与其余地支；原书未提的条件不判，标「待详辨」。</p>
                         </details>
                     </div>
                 )}
@@ -70,7 +70,7 @@ export default function BaziPatternPanel({ judge }) {
                                     <span className="ml-1 font-bold text-[#8f3027]">忌</span>
                                     {special.unfavorable.map((item) => <GodChip key={`bad-${item.element}`} item={item} tone="bad" />)}
                                 </div>
-                                <p className="mt-1.5 text-[11px] leading-5 text-[#6f665d]">{special.godsBasis}。这与「五行与旺衰」一节{shunJu ? '顺局的取用大体相合' : '按扶抑取的喜忌不同'}，{special.caveat ?? '真从、真化才用这一套'}，请人工确认。</p>
+                                <p className="mt-1.5 text-[12px] leading-5 text-[#5f574f]">{special.godsBasis}。这与「五行与旺衰」一节{shunJu ? '顺局的取用大体相合' : '按扶抑取的喜忌不同'}，{special.caveat ?? '真从、真化才用这一套'}，请人工确认。</p>
                             </div>
                         )}
                     </div>
@@ -87,7 +87,7 @@ export default function BaziPatternPanel({ judge }) {
                 <div className="mt-2 grid grid-cols-5 gap-1.5 text-center sm:gap-3">
                     {ROLE_ORDER.map((role) => (
                         <div key={role} className="rounded-lg border border-[#cbbfac]/80 bg-[#fffaf0]/70 px-1 py-1.5">
-                            <span className="block text-[11px] text-[#81776b]">{role}</span>
+                            <span className="block text-[12px] text-[#6b6258]">{role}</span>
                             <span className="block text-sm font-semibold tabular-nums text-[#38312b] sm:text-base">{Math.round(roleShare[role])}%</span>
                         </div>
                     ))}
@@ -108,17 +108,17 @@ export default function BaziPatternPanel({ judge }) {
                             return (
                                 <li key={trait.key} className={`rounded-lg border px-3 py-2 ${tone.chip}`}>
                                     <p className="flex items-center gap-2">
-                                        <span className={`inline-flex shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold ${tone.badge}`}>{tone.label}</span>
+                                        <span className={`inline-flex shrink-0 rounded px-1.5 py-0.5 text-[12px] font-bold ${tone.badge}`}>{tone.label}</span>
                                         <strong className="font-serif text-sm font-bold tracking-wide text-[#3b342e]">{trait.name}</strong>
                                     </p>
-                                    <p className="mt-1 text-[11px] leading-4 text-[#6f665d]">{trait.basis}</p>
+                                    <p className="mt-1 text-[12px] leading-4 text-[#5f574f]">{trait.basis}</p>
                                     <p className="mt-1 text-xs leading-5 text-[#514941]">{trait.note}</p>
                                 </li>
                             );
                         })}
                     </ul>
                 ) : (
-                    <p className="mt-2 rounded-lg bg-[#e9dfcd]/50 px-3 py-2 text-xs text-[#756d63]">没有识别出特别的组合，命局结构相对平顺。</p>
+                    <p className="mt-2 rounded-lg bg-[#e9dfcd]/50 px-3 py-2 text-xs text-[#5f574f]">没有识别出特别的组合，命局结构相对平顺。</p>
                 )}
             </div>
 
@@ -137,7 +137,7 @@ export default function BaziPatternPanel({ judge }) {
                 <p className="mt-1 text-xs leading-5 text-[#7f4b12]">{wuxingGap.hint}</p>
             </div>
 
-            <p className="rounded-lg bg-[#e9dfcd]/55 px-3 py-2 text-[11px] leading-5 text-[#6f665d] sm:text-xs">
+            <p className="rounded-lg bg-[#e9dfcd]/55 px-3 py-2 text-[12px] leading-5 text-[#5f574f]">
                 以上由程序按子平常法与简化规则初判：月令取格、按透干与五行力量识别组合，特殊格局只在比例极端时提示。
                 {timeUnknown ? '出生时辰不详，时柱相关的格局与十神未计。' : ''}
                 格局高低、用神取舍仍需结合全局人工判断。
