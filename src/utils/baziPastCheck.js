@@ -15,6 +15,8 @@
  * 不到一半的 36%；不到一半、别的看法也不合的 30%；没过半而别的看法合得多的（时辰对的、错了一个的、不详的一起数），
  * 不换 36%，换过去 80%（PAST_TRUST）。
  * 所以页面上没对过的写明没对过，对不上的写明靠不住，换了也对不上的写明程序看不准，不硬批。
+ * 说的几条全是一头的（全顺或全紧），随口一答也能对上过半，看不出盘准不准：按扶抑的盘里，这样的只说对 68%，有顺有紧的 84%。
+ * 所以挑题的时候两头都问（pickKeys），答的全是一头的，把握照 68% 说（oneSided）。
  * 留一步作考题的试法对「对上过半」这一档偏严（一张盘里错的那一步留出来时，其余几步正好全对），实际只会更好，不会更差。
  */
 import { BAZI_HOUR_OPTIONS, buildBaziChart } from './baziChart.js';
@@ -40,7 +42,8 @@ export const PAST_EVIDENCE = Object.freeze({
 
 /**
  * 往事对得怎样，后面的话说对几成（百分之几；scripts/bazi-past-check.mjs 的「把握」一段，口径见 evaluatePastTrust）：
- * matched 往事对上过半（special 按特殊格局的盘、fuyi 按扶抑的盘）；tie 正好一半；below 不到一半；
+ * matched 往事对上过半（special 按特殊格局的盘、fuyi 按扶抑的盘）；oneSided 按扶抑的盘里对上过半、但往事全是一头的；
+ * tie 正好一半；below 不到一半；
  * switched 没过半而别的看法合得多的，不换（before）与换过去（after），连时辰错了一个、时辰不详的一起数；
  * stuck 不到一半、别的看法也不合。
  */
@@ -48,6 +51,7 @@ export const PAST_TRUST = Object.freeze({
   cases: 118,
   tests: 352,
   matched: Object.freeze({ all: 88, special: 97, fuyi: 79 }),
+  oneSided: 68,
   tie: 67,
   below: 36,
   switched: Object.freeze({ tests: 156, before: 36, after: 80 }),
@@ -99,7 +103,8 @@ const yearsOf = (chart) => [...(chart.yun.xiaoYun?.years ?? []), ...chart.yun.da
 /**
  * 挑来问的几条：走完的大运最多两步，其余是近十二年里的年份，一共五条。
  * 只挑盘上说得清是顺是紧的。两种看法说法相反的最能分出对错，先挑；其次是另一种看法说不清的；两种看法一样的垫后。
- * 同一档里顺的、紧的轮着来，免得问来问去都是一头。
+ * 同一档里顺的、紧的轮着来，免得问来问去都是一头。挑完了还是一头的，换进一条另一头的（近十二年里有就换年份，没有再看大运）：
+ * 题全是一头，随口全答一样也能全对上。
  */
 const pickKeys = (chart, main, alt) => {
   const now = chart?.yun?.currentLiuNian?.year;
@@ -124,13 +129,20 @@ const pickKeys = (chart, main, alt) => {
       const want = count.good <= count.bad ? 'good' : 'bad';
       const at = pool.findIndex((item) => item.rank === rank && item.tone === want);
       const [item] = pool.splice(at < 0 ? pool.findIndex((candidate) => candidate.rank === rank) : at, 1);
-      picked.push(item.key);
+      picked.push(item);
       count[item.tone] += 1;
     }
   };
   take(steps, MAX_STEPS);
+  const stepCount = picked.length;
   take(years, MAX_ITEMS);
-  return picked;
+  const missing = count.bad === 0 ? 'bad' : count.good === 0 ? 'good' : null;
+  const spareOf = (pool) => pool.filter((item) => item.tone === missing).sort((a, b) => b.rank - a.rank)[0];
+  const [spareYear, spareStep] = missing ? [spareOf(years), spareOf(steps)] : [];
+  // 池子里还剩着的，说明那一类已经挑满了：换掉那一类里最后挑的一条，条数不变。
+  if (spareYear) picked[picked.length - 1] = spareYear;
+  else if (spareStep) picked[stepCount - 1] = spareStep;
+  return picked.map((item) => item.key);
 };
 
 /**
@@ -215,6 +227,12 @@ export const tallyPast = (chart, basis, answers = {}) => Object.entries(answers)
   if (!spot) return sum;
   return { total: sum.total + 1, hits: sum.hits + (toneOfSpot(chart, spot, basis) === answer ? 1 : 0) };
 }, { total: 0, hits: 0 });
+
+/** 说清的几条全是一头（全顺或全紧）的，返回是哪一头；有顺有紧、或者不到三条的，返回 null。 */
+export const oneSidedOf = (answers = {}) => {
+  const said = Object.values(answers).filter(isClear);
+  return said.length >= PAST_MIN && said.every((answer) => answer === said[0]) ? said[0] : null;
+};
 
 /** 要存进档案的一份：答案、看法照给的，另数好对上几条；头一回对的，记下那时过完的最后一年（见 pastRecord.js）。 */
 export const pastRecordWith = (chart, readings, value) => {
@@ -324,10 +342,10 @@ const IN_BOOKS = '古书命例里';
  * @param {{ total: number, hits: number }} tally tallyPast 按现在的看法数出来的
  * @param {{ asked?: boolean, fitted?: boolean, trial?: boolean, canSwitch?: boolean, special?: boolean, hours?: boolean, base?: number|null }} [options]
  *   asked：这张盘问得出往事；fitted：现在的看法（或时辰）是对过往事后换的；trial：换的是时辰；canSwitch：suggestPast 有提议；
- *   special：现在按特殊格局论；hours：前后两个时辰也试过（时辰不详的没有）；base：这一类盘没对过去时的把握（百分之几）
+ *   special：现在按特殊格局论；oneSided：说清的几条全是一头（oneSidedOf 的结果 good、bad）；hours：前后两个时辰也试过（时辰不详的没有）；base：这一类盘没对过去时的把握（百分之几）
  * @returns {{ status: string, tone: 'good'|'mixed'|'bad'|'neutral', blocked: boolean, label: string, claim: string, short: string, rate: number|null, fact: string, text: string, hint: string, total: number, hits: number }|null}
  */
-export const pastTrustOf = ({ total = 0, hits = 0 } = {}, { asked = true, fitted = false, trial = false, canSwitch = false, special = false, hours = true, base = null } = {}) => {
+export const pastTrustOf = ({ total = 0, hits = 0 } = {}, { asked = true, fitted = false, trial = false, canSwitch = false, special = false, oneSided = null, hours = true, base = null } = {}) => {
   if (!asked) return null;
   const make = (status, tone, label, claim, rate, fact, { direction = '', hint = '' } = {}) => ({
     status, tone, blocked: status === 'mismatched' || status === 'unreadable', label, claim, short: `${label}，${claim}`, rate, fact, text: `${fact}${direction}`, hint, total, hits,
@@ -347,6 +365,11 @@ export const pastTrustOf = ({ total = 0, hits = 0 } = {}, { asked = true, fitted
       const how = trial ? '时辰' : '看法';
       return make('fitted', 'good', `换过${how}，对上 ${hits}/${total}`, `${IN_BOOKS}，这样换过的${describeRate(PAST_TRUST.switched.after)}`, PAST_TRUST.switched.after,
         `照往事换过${how}以后，${count}。古书的命例里，这样换过的，后面的话${describeRate(PAST_TRUST.switched.after)}；不换，${describeLowRate(PAST_TRUST.switched.before)}。这是照着往事挑的，往后遇到事再接着对。`);
+    }
+    if (oneSided && !special) {
+      return make('matched', 'good', `往事对上 ${hits}/${total}`, `${IN_BOOKS}，全是一头的${describeRate(PAST_TRUST.oneSided)}`, PAST_TRUST.oneSided,
+        `${count}。不过说的几条全是「${YEAR_TONE_LABEL[oneSided]}」，随口一答也对得上，把握要打个折：古书的命例里，这样的盘，后面的话${describeRate(PAST_TRUST.oneSided)}。`,
+        { direction: `再想想有没有「${YEAR_TONE_LABEL[oneSided === 'good' ? 'bad' : 'good']}」的那一段，有就改过来。` });
     }
     return make('matched', 'good', `往事对上 ${hits}/${total}`, `${IN_BOOKS}，这样的盘${describeRate(matchedRate)}`, matchedRate,
       `${count}。古书的命例里，往事对得上的这一类盘，后面的话${describeRate(matchedRate)}。`);
@@ -403,13 +426,15 @@ export const describePastLines = (chart, readings, value) => {
   const spots = Object.keys(answers).filter((key) => isClear(answers[key])).map((key) => spotOf(chart, key)).filter(Boolean);
   if (!spots.length) return [];
   const { total, hits } = tallyPast(chart, basis, answers);
+  const standing = pastStandingOf({ total, hits });
+  const oneSided = standing === 'matched' && basis.source !== 'special' ? oneSidedOf(answers) : null;
   return [
     ...spots.sort((a, b) => startOf(a) - startOf(b)).map((spot) => {
       const { title, note } = itemOf(spot);
       const verdict = describePastItem(chart, basis, spot.key);
       return `- ${title}（${note}）：本人说${YEAR_TONE_LABEL[answers[spot.key]]}，程序说${verdict.label}${verdict.tone === answers[spot.key] ? '，对得上' : '，对不上'}`;
     }),
-    `- 说清 ${total} 条，对上 ${hits} 条。${PAST_LINE[pastStandingOf({ total, hits })]}${reading === 'alt'
+    `- 说清 ${total} 条，对上 ${hits} 条。${PAST_LINE[standing]}${oneSided ? `不过本人说的全是「${YEAR_TONE_LABEL[oneSided]}」，随口一答也对得上，把握要打折（古书命例里约 ${PAST_TRUST.oneSided}%）。` : ''}${reading === 'alt'
       ? `运限喜忌已照对过往事后换的看法：${describeReading(basis, chart.dayMaster.wuxing)}。`
       : ''}`,
   ];
