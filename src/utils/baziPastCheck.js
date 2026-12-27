@@ -309,6 +309,9 @@ export const describeRate = (rate) => {
 /** 不到七成的那几种，说成「十句里只对四句左右」。 */
 const describeLowRate = (rate) => `十句里只对${COUNT_WORDS[Math.round(rate / 10)]}句左右`;
 
+/** 几成都是拿古书的命例考的，对真人准几成还没有数。小牌子、长图、细盘上只摆半句，也带上这几个字，免得看成对真人的准头。 */
+const IN_BOOKS = '古书命例里';
+
 /**
  * 这张盘现在的看法有几成把握：看往事对得怎样。问不出三条往事的盘（年纪太小、近年都是有顺有紧）没有这一道，返回 null。
  * - unchecked 还没对过（说清的不到三条）：只有这一类盘笼统的数（base）；
@@ -332,20 +335,20 @@ export const pastTrustOf = ({ total = 0, hits = 0 } = {}, { asked = true, fitted
   const standing = pastStandingOf({ total, hits });
   const matchedRate = special ? PAST_TRUST.matched.special : PAST_TRUST.matched.fuyi;
   if (standing === 'few') {
-    return make('unchecked', 'neutral', '还没对过去', base ? `这一类盘程序的话${describeRate(base)}` : '对过才知道准不准', base,
+    return make('unchecked', 'neutral', '还没对过去', base ? `${IN_BOOKS}，这一类盘${describeRate(base)}` : '对过才知道准不准', base,
       base
         ? `古书的命例里，这一类盘程序的话${describeRate(base)}。`
         : `古书的命例里，往事对得上的${describeRate(matchedRate)}，对不上的${describeLowRate(PAST_TRUST.below).replace('十句里', '')}。`,
-      { direction: '先对一对过去，才知道这一张准不准。', hint: total ? `再说清 ${PAST_MIN - total} 条，就看得出这张盘准不准。` : '' });
+      { direction: '对真人准几成还没有数，先对一对过去，才知道这一张准不准。', hint: total ? `再说清 ${PAST_MIN - total} 条，就看得出这张盘准不准。` : '' });
   }
   const count = `说清的 ${total} 条往事对上 ${hits} 条`;
   if (standing === 'matched') {
     if (fitted) {
       const how = trial ? '时辰' : '看法';
-      return make('fitted', 'good', `换过${how}，对上 ${hits}/${total}`, `后面的话${describeRate(PAST_TRUST.switched.after)}`, PAST_TRUST.switched.after,
+      return make('fitted', 'good', `换过${how}，对上 ${hits}/${total}`, `${IN_BOOKS}，这样换过的${describeRate(PAST_TRUST.switched.after)}`, PAST_TRUST.switched.after,
         `照往事换过${how}以后，${count}。古书的命例里，这样换过的，后面的话${describeRate(PAST_TRUST.switched.after)}；不换，${describeLowRate(PAST_TRUST.switched.before)}。这是照着往事挑的，往后遇到事再接着对。`);
     }
-    return make('matched', 'good', `往事对上 ${hits}/${total}`, `后面的话${describeRate(matchedRate)}`, matchedRate,
+    return make('matched', 'good', `往事对上 ${hits}/${total}`, `${IN_BOOKS}，这样的盘${describeRate(matchedRate)}`, matchedRate,
       `${count}。古书的命例里，往事对得上的这一类盘，后面的话${describeRate(matchedRate)}。`);
   }
   if (standing === 'tie') {
