@@ -162,17 +162,17 @@ export const tallyTrial = (trial, kind = trial.kind) => {
  * same 没有差别；more 好方向多，碰巧到这个地步的机会不到 5%；less 坏方向反而多。
  */
 export const trialVerdict = ({ good, bad }) => {
-  if (!good.all && !bad.all) return { state: 'empty', text: '还没有记录。先在上面按一次。' };
+  if (!good.all && !bad.all) return { state: 'empty', text: '还没有记录。两边都要攒：只去好方向，没有东西可比。' };
   if (!good.runs && !bad.runs) return { state: 'empty', text: '记下了，等开奖。' };
   const next = Math.abs(good.all - bad.all) >= 2 ? `下一次先去${good.all > bad.all ? '坏' : '好'}方向。` : '';
   if (good.runs < TRIAL_NEED || bad.runs < TRIAL_NEED) {
-    return { state: 'few', text: `好方向 ${good.runs} 次，坏方向 ${bad.runs} 次。两边都满 ${TRIAL_NEED} 次再下结论，现在的高低多半是碰巧。${next}` };
+    return { state: 'few', text: `两边都满 ${TRIAL_NEED} 次再看，现在的高低多半是碰巧。${next}` };
   }
   const pooled = (good.hits + bad.hits) / (good.n + bad.n);
   const z = (good.rate - bad.rate) / Math.sqrt(pooled * (1 - pooled) * (1 / good.n + 1 / bad.n));
-  if (z >= CLEAR) return { state: 'more', text: '好方向多一些，碰巧到这个地步的机会不到 5%。先别急着信：规矩不变，再做一轮，还多才算数。' };
+  if (z >= CLEAR) return { state: 'more', text: '好方向多一些，碰巧到这个地步的机会不到 5%。先别急着信：办法不变，再攒一轮，还多才算数。' };
   if (z <= -CLEAR) return { state: 'less', text: '反过来了，坏方向的更多。方向的好坏没有帮上忙。' };
-  return { state: 'same', text: '两边没有差别。多出来的那一点，碰巧就会有。' };
+  return { state: 'same', text: '两边差不多，那一点差别碰巧就会有。看不出好方向更灵。' };
 };
 
 /** 从 dn 起（含当天）往后，三盘都通的日子和方向。 */
@@ -186,23 +186,29 @@ export const goodDaysFrom = (star, dn, count = 5, horizon = 400) => {
 };
 
 /**
- * 拿九星、干支去对历史开奖：share 是对上一个数的百分比，base 是瞎猜该有的百分比。规矩先写死再看开奖，五条都没过线。
- * 开奖取自中国福彩网（2013 年 1 月到 2026 年 12 月 26 日：3D 4,851 期，双色球 2,106 期），存在 test/golden/lottery-draws.json；
- * 五条怎么算、照着买的账怎么来，见 test/lottery-check.test.js，数字由它核对。
+ * 演示用的一本账：从今天往后挑 30 个有好方向的日子，每天好、坏方向各按一次。数是真随机出来的，只是不等人走到。
+ * 只在页面上放一遍，不存，不进人家的账。
+ */
+export const demoTrial = (star, { now = Date.now(), fill } = {}) => goodDaysFrom(star, dayOf(now), TRIAL_NEED).reduce((trial, { dn, directions }, i) => {
+  const noon = dn * DAY_MS + 4 * 3_600_000; // 北京时间中午
+  const others = JX.DIRECTIONS.filter((direction) => !directions.includes(direction));
+  return [directions[0], others[i % others.length]].reduce((sum, direction) => pressTrial(sum, { star, direction, now: noon, fill }).trial, trial);
+}, emptyTrial());
+
+/**
+ * 照几种玄学办法猜福彩 3D，拿历史开奖去对。每期百位、十位、个位各猜一个数，一个数 2 元，猜中拿 10 元（3D 的「1D」玩法）；
+ * back 是每花 100 元拿回几元。十个数里猜一个，平均 10 次中 1 次，所以瞎猜平均拿回 50 元。
+ * 开奖取自中国福彩网（2013 年 1 月到 2026 年 12 月 26 日，4,851 期），存在 test/golden/lottery-draws.json；
+ * 几种办法怎么猜、数字怎么来，见 test/lottery-check.test.js，由它核对。
  */
 export const LOTTERY_CHECK = Object.freeze({
-  d3: 4851,
-  ssq: 2106,
-  rules: Object.freeze([
-    Object.freeze({ text: '3D，当天日星是几就买几', share: 9.85, base: 10 }),
-    Object.freeze({ text: '3D，买当天日星五行配的两个数', share: 19.15, base: 20 }),
-    Object.freeze({ text: '3D，买当天日干配的数', share: 10.04, base: 10 }),
-    Object.freeze({ text: '双色球蓝球，尾数合日星五行', share: 19.61, base: 19.44 }),
-    Object.freeze({ text: '双色球红球，尾数合日星五行', share: 19.67, base: 19.53 }),
+  draws: 4851,
+  chance: 50,
+  ways: Object.freeze([
+    Object.freeze({ text: '九星，当天日星是几就猜几', back: 49.3 }),
+    Object.freeze({ text: '天干，猜当天日干配的数', back: 50.2 }),
+    Object.freeze({ text: '地支，猜当天日支配的数', back: 48 }),
+    Object.freeze({ text: '梅花易数，每天中午起一卦，照卦数猜', back: 48.9 }),
+    Object.freeze({ text: '农历，初几就猜几', back: 52.7 }),
   ]),
-  // 每期照第二条买 8 注（16 元），直选一注奖 1,040 元
-  spent: 77616,
-  wins: 40,
-  back: 41600,
-  chanceWins: 39,
 });
