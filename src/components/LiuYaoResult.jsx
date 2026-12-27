@@ -210,9 +210,9 @@ export default function LiuYaoResult({ reading, castDate, archiveRecord = null, 
                 </div>
 
                 <div className="mt-4 overflow-x-auto">
-                    <table className="w-full min-w-[21rem] border-separate border-spacing-y-1 text-[12px]" aria-label="装卦表">
+                    <table className="w-full min-w-[18rem] border-separate border-spacing-y-1 text-[12px]" aria-label="装卦表">
                         <thead>
-                            <tr className="text-left text-[12px] font-bold tracking-widest text-[#6b6258]">
+                            <tr className="whitespace-nowrap text-left text-[12px] font-bold text-[#6b6258]">
                                 <th scope="col" className="pb-1 pr-2 font-bold">六神</th>
                                 <th scope="col" className="pb-1 pr-2 font-bold" colSpan={2}>本卦 {hexagram.name}</th>
                                 <th scope="col" className="pb-1 pr-1 font-bold"><span className="sr-only">爻象</span></th>
@@ -232,7 +232,7 @@ export default function LiuYaoResult({ reading, castDate, archiveRecord = null, 
                                             <sup key={mark} className="ml-0.5 text-[12px] font-bold text-[#a33b30]" title={mark}>{MARK_SHORT[mark] ?? mark}</sup>
                                         ))}
                                     </td>
-                                    <td className="w-[22%] min-w-[3.5rem] py-1 pr-1 align-middle">
+                                    <td className="w-[20%] min-w-[2.25rem] py-1 pr-1 align-middle">
                                         <YaoBar isYang={line.isYang} />
                                     </td>
                                     <td className={`whitespace-nowrap py-1 pr-1 font-bold ${hasChange ? '' : 'rounded-r-lg'}`}>
@@ -250,7 +250,7 @@ export default function LiuYaoResult({ reading, castDate, archiveRecord = null, 
                                                     </>
                                                 ) : <span className="text-[#b2a896]">—</span>}
                                             </td>
-                                            <td className="w-[16%] min-w-[2.5rem] rounded-r-lg py-1 pr-1 align-middle">
+                                            <td className="w-[14%] min-w-[1.75rem] rounded-r-lg py-1 pr-1 align-middle">
                                                 <YaoBar isYang={line.changed ? line.changed.isYang : line.isYang} strong={Boolean(line.changed)} />
                                             </td>
                                         </>

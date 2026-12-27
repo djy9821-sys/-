@@ -198,7 +198,7 @@ export default function BaguaDivination({ onBack, onComplete = null }) {
 
             {/* 起卦进度与手动按钮：没有摄像头或识别不灵时也能完成起卦 */}
             {!finalHexagram && (
-                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-auto flex flex-col items-center text-center" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+                <div className="absolute bottom-6 left-1/2 w-max max-w-[92vw] -translate-x-1/2 z-50 pointer-events-auto flex flex-col items-center text-center" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
                     <span className="text-xs tracking-[0.3em] text-white/70 drop-shadow-md">手势起卦 · 已得 {yaos.length}/6 爻</span>
                     <button
                         type="button"
@@ -207,7 +207,7 @@ export default function BaguaDivination({ onBack, onComplete = null }) {
                     >
                         <span>✊ 点击生一爻</span>
                     </button>
-                    <span className="text-[12px] text-white/45 mt-1.5 tracking-wider">开启摄像头后对着镜头握拳，也能生爻</span>
+                    <span className="text-[12px] text-white/70 mt-1.5">开启摄像头后对着镜头握拳，也能生爻</span>
                 </div>
             )}
 
