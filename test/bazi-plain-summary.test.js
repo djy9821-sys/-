@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { buildBaziChart } from '../src/utils/baziChart.js';
 import { analyzeStrength, favorBasisOf, favorConfidenceOf } from '../src/utils/baziStrength.js';
 import { judgeBaziPattern } from '../src/utils/baziPattern.js';
-import { buildPlainSummary } from '../src/utils/baziPlainSummary.js';
+import { buildPlainSummary, plainFootnoteOf } from '../src/utils/baziPlainSummary.js';
 import { describeReading, favorBasisFor } from '../src/utils/baziReading.js';
 import { sideOf } from '../src/utils/baziYearText.js';
 import { findSolarDateByPillars } from '../scripts/lib/baziCases.mjs';
@@ -63,6 +63,9 @@ test('疑似从格：两种看法都说，先按此格', () => {
   assert.match(summary.self.body, /程序认出这张盘像「从儿格」：水没有根，帮手也靠不住/);
   assert.match(summary.self.special.other, /^要是不算从儿格，就按平常的看法：水弱，要靠金来生。/);
   assert.match(summary.confidence, /十次里约九次/);
+  // 最上面写了这张盘信得过几成的，末尾不再报一遍数；问不出往事的盘上面没有那一块，数写在末尾。
+  assert.equal(plainFootnoteOf(summary, { status: 'unchecked' }), '喜是对命局有利，忌是不利。说顺、说紧是倾向，不是定论。');
+  assert.match(plainFootnoteOf(summary), /^喜是对命局有利，忌是不利。.*十次里约九次.*是倾向，不是定论。$/);
 });
 
 test('顺局：说清是顺着生出来的走；换了看法，照平常来扶日主', () => {

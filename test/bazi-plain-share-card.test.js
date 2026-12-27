@@ -10,6 +10,7 @@ import {
 } from '../src/utils/baziPlainShareCard.js';
 import { favorBasisFor } from '../src/utils/baziReading.js';
 import { analyzeStrength } from '../src/utils/baziStrength.js';
+import { TONE_LEGEND, TONE_LIMIT, TONE_MONEY_NOTE } from '../src/utils/toneMeaning.js';
 
 const NOW = new Date('2026-12-26T12:00:00');
 // 生辰都是编出来的。
@@ -61,10 +62,10 @@ test('长图的内容就是白话页说的那些：结论、四柱、喜忌、�
   assert.equal(model.self.heading, '乙木 · 很弱');
   assert.deepEqual([model.favorable, model.unfavorable], [['水', '木', '金'], ['土', '火']]);
   assert.deepEqual([model.yun.title, model.yun.note, model.yun.label], ['现在走乙酉运', '2025—2034 年，虚岁 36–45', '顺']);
-  assert.equal(model.yun.text, summary.yun.text);
-  assert.deepEqual([model.year.title, model.year.note, model.year.label], ['今年 2026 丙午', '比较紧的一年', '紧']);
+  assert.deepEqual([model.yun.how, model.yun.hint], [`${summary.yun.how}。`, `书上的提醒：${summary.yun.hint}。`]);
+  assert.deepEqual([model.year.title, model.year.label, model.year.how, model.year.hint], ['今年 2026 丙午', '紧', '大运是顺的，这一年紧一些，撑一撑就过去。', '书上的提醒：心气高、话说得直，容易得罪人，先想后说。']);
   assert.equal(model.years.length, 10);
-  assert.deepEqual([model.years[4].year, model.years[4].gan.char, model.years[4].zhi.char, model.years[4].label, model.years[4].moving], [2031, '辛', '亥', '顺', true]);
+  assert.deepEqual([model.years[4].year, model.years[4].gan.char, model.years[4].zhi.char, model.years[4].label], [2031, '辛', '亥', '顺']);
   assert.equal(model.steps.filter((item) => item.isCurrent).length, 1);
   assert.equal(model.steps[0].ages, '6–15岁');
   assert.ok(model.sources.includes('《滴天髓》·衰旺') && model.sources.includes('《滴天髓》·岁运'));
@@ -86,7 +87,7 @@ test('断行：数字、字母成串不拆，逗号句号不落在行首，前�
   assert.deepEqual(wrapText(ctx, '当地当年用 UTC+7:30，卯时', 80), ['当地当年用', 'UTC+7:30，卯时']);
   assert.deepEqual(wrapText(ctx, '', 100), []);
   assert.deepEqual(wrapText(ctx, null, 100), []);
-  for (const line of wrapText(ctx, summary.yun.text + summary.year.text, 230)) {
+  for (const line of wrapText(ctx, `${summary.yun.text}${summary.year.text}${TONE_LIMIT}${TONE_MONEY_NOTE}`, 230)) {
     assert.ok(!/^[，。；：、）]/.test(line), `行首不该是标点：${line}`);
     assert.ok(!/[（「]$/.test(line), `行尾不该是前括号：${line}`);
   }
@@ -111,12 +112,18 @@ test('排版：每一块都画出来，一块接一块往下，不出左右边',
   const model = buildPlainShareModel(summary, { personName: '测试', gender: 'male', birthLine: '公历 1990.5.20 · 农历一九九〇年四月廿六 · 午时', today: NOW });
   const layout = layoutPlainShareCard(fakeContext(), model);
   const drawn = textsOf(layout).join('\n');
-  ['古书派 · 八字白话', '测试\u3000男', '年柱', '庚', '酉', '乙木 · 很弱', '现在走乙酉运', '今年 2026 丙午', '往后十年', '2031', '虚岁 42 · 有变动', '一生的大运', '6–15岁', 'www.gushupaiapp.online · 2026 年 12 月 26 日排']
+  ['古书派 · 八字白话', '测试\u3000男', '年柱', '庚', '酉', '乙木 · 很弱', '现在走乙酉运', '今年 2026 丙午', '往后十年', '2031', '虚岁 42', '一生的大运', '6–15岁', 'www.gushupaiapp.online · 2026 年 12 月 26 日排']
     .forEach((value) => assert.ok(drawn.includes(value), `应画出「${value}」`));
   assert.ok(drawn.replace(/\n/g, '').includes(summary.conclusion.slice(0, 12)));
   assert.ok(!/undefined|null|NaN/.test(drawn));
   assert.equal(layout.width, PLAIN_SHARE_WIDTH);
   assert.ok(layout.height > 3000 && layout.height < 6000, `高 ${layout.height}`);
+  // 顺、紧是什么意思，看不准的照实说，别拿「顺」当借钱的理由，都印在图上。
+  const joined = drawn.replace(/\n/g, '');
+  [TONE_LEGEND, TONE_LIMIT, TONE_MONEY_NOTE].forEach((value) => assert.ok(joined.includes(value), value));
+  // 手机上满屏看，图只剩 390/1080：最小的字也有 12。节头上的朱印不算。
+  const sizes = layout.ops.filter((op) => op.type === 'text' && op.text.length > 1).map((op) => Number(/(\d+)px/.exec(op.font)[1]));
+  assert.ok(Math.min(...sizes) * 390 / PLAIN_SHARE_WIDTH >= 12, String(Math.min(...sizes)));
   for (const op of layout.ops) {
     const [top, bottom] = op.type === 'rect' ? [op.y, op.y + op.height] : [op.y - 100, op.y];
     assert.ok(top >= 0 && bottom <= layout.height, `${op.type} 出了上下边`);
@@ -139,14 +146,15 @@ test('往事对得怎样印在结论下面：没对过的写没对过，对上�
   assert.deepEqual(unchecked.trust, { status: 'unchecked', tone: 'neutral', label: '还没对过去', claim: '这一类盘程序的话十句里约对七句', blocked: false, text: unchecked.trust.text });
   const uncheckedLayout = layoutPlainShareCard(fakeContext(), unchecked);
   assert.ok(textsOf(uncheckedLayout).includes('还没对过去') && textsOf(uncheckedLayout).includes('这一类盘程序的话十句里约对七句'));
-  assert.ok(uncheckedLayout.height > plain.height);
-  assert.match(unchecked.confidence, /十次里约七次和书上一样。是倾向，不是定论。$/, '没对过的，页脚照旧说这一类盘');
+  const pillarTop = (layout) => layout.ops.find((op) => op.type === 'text' && op.text === '年柱').y;
+  assert.ok(pillarTop(uncheckedLayout) > pillarTop(plain), '多出这一行，四柱往下挪');
+  assert.equal(unchecked.confidence, '喜是对命局有利，忌是不利。说顺、说紧是倾向，不是定论。', '几成把握上面说过了，页脚不再报一遍');
 
   const matched = buildPlainShareModel(summary, { ...base, trust: pastTrustOf({ total: 5, hits: 4 }) });
   const matchedLayout = layoutPlainShareCard(fakeContext(), matched);
   const matchedTexts = textsOf(matchedLayout);
   assert.ok(matchedTexts.includes('往事对上 4/5') && matchedTexts.includes('后面的话十句里约对八句'));
-  assert.match(matched.confidence, /说清的 5 条往事对上 4 条。古书的命例里，往事对得上的这一类盘，后面的话十句里约对八句。是倾向，不是定论。$/);
+  assert.equal(matched.confidence, unchecked.confidence);
   // 这一行紧跟在结论的框下面、四柱上面。
   const yOf = (value) => matchedLayout.ops.find((op) => op.type === 'text' && op.text === value).y;
   assert.ok(yOf('往事对上 4/5') < yOf('年柱'));
