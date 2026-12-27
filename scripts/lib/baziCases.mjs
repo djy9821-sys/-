@@ -372,6 +372,7 @@ export const evaluatePastCheck = (entries, { minPast = PAST_MIN, lead = PAST_LEA
  * 一条命例里原书断过吉凶的几步运，轮流留一步作考题，其余几步当往事；照页面的规矩，只问程序说得清的（判平的不问）。
  * 往事按程序原来的看法数：对上的过半（matched）、正好一半（tie）、不到一半（mismatched），再看留下那一步说对没有。
  * - bySource：往事对上过半的，按特殊格局的和按扶抑的分开数；
+ * - oneSided：按扶抑的、往事对上过半、但那几条全是吉或全是凶的（随口答一样也能对上，看不出盘准不准）；
  * - stuck：对上的不到一半、别的看法也不合——程序看不准的盘。
  * 以上几样都按命例原来的时辰数。
  * - switched：没过半、别的看法（反过来的那种、前后两个时辰）又合得多到值得提的（fitsBetter），不换与换了各说对多少。
@@ -386,6 +387,7 @@ export const evaluatePastTrust = (entries, { minPast = 2, lead = PAST_LEAD } = {
   const result = {
     cases: 0, tests: 0, matched: slot(), tie: slot(), mismatched: slot(),
     bySource: { special: slot(), fuyi: slot() },
+    oneSided: slot(),
     switched: { tests: 0, before: slot(), after: slot() },
     stuck: slot(),
   };
@@ -422,7 +424,10 @@ export const evaluatePastTrust = (entries, { minPast = 2, lead = PAST_LEAD } = {
         used = true;
         result.tests += 1;
         mark(result[status], current(unit));
-        if (status === 'matched') mark(result.bySource[source], current(unit));
+        if (status === 'matched') {
+          mark(result.bySource[source], current(unit));
+          if (source === 'fuyi' && past.every((steps) => steps[0].verdict === past[0][0].verdict)) mark(result.oneSided, current(unit));
+        }
       }
       if (status === 'matched') return;
       const best = others.map((reader) => ({ reader, hits: hitsOf(reader), total: past.length })).filter((item) => fitsBetter(item, base, lead))

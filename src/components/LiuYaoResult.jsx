@@ -11,6 +11,7 @@ import { LIUYAO_RULE_SOURCES } from '../data/liuyaoSources';
 import { cite } from '../data/classics';
 import { buildLiuYaoRecord, LIUYAO_ILLNESS_LABELS, LIUYAO_METHODS, LIUYAO_TOPIC_LABELS } from '../utils/liuyaoRecord';
 import { track } from '../utils/analytics';
+import { gamblingNoteOf } from '../utils/gamblingNote.js';
 import { ARCHIVE_GROUP_OPTIONS } from '../utils/baziRecord';
 import { archiveManager } from '../utils/archiveManager';
 import { INPUT_FIELD_CLASS, wuxingText } from './bazi/baziTheme';
@@ -116,6 +117,7 @@ export default function LiuYaoResult({ reading, castDate, archiveRecord = null, 
     const prompt = useMemo(() => buildLiuYaoPrompt(reading, judge, { classics: classicsHits }), [reading, judge, classicsHits]);
     const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
     const hasChange = Boolean(changed);
+    const gambling = gamblingNoteOf(reading.question);
     const descending = [...lines].reverse();
 
     const saveToArchive = (event) => {
@@ -183,6 +185,9 @@ export default function LiuYaoResult({ reading, castDate, archiveRecord = null, 
                     {placeLabel ? ` · 按${placeLabel}真太阳时` : ''}
                     {archiveRecord ? ' · 来自档案' : ''}
                 </p>
+                {gambling && (
+                    <p data-testid="gambling-note" className="mx-auto max-w-md rounded-xl border border-[#dcb471]/40 bg-[#dcb471]/10 px-4 py-3 text-left text-sm leading-6 text-[#f6e3bd]">{gambling.text}</p>
+                )}
             </header>
 
             <PaperCard>

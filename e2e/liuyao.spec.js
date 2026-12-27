@@ -80,3 +80,18 @@ test('报数起卦：两个数决定上下卦', async ({ page }) => {
   await setup.getByRole('button', { name: '按报数起卦' }).click();
   await expect(page.getByRole('table', { name: '装卦表' })).toBeVisible();
 });
+
+test('问彩票：结果最上面写明推不出号码、别照着下注；问别的不出现', async ({ page }) => {
+  for (const [question, shown] of [['今晚 4D 开什么', true], ['这笔货款收得回吗', false]]) {
+    await page.goto('about:blank');
+    await page.goto('/#/liuyao');
+    const setup = page.getByRole('region', { name: '六爻起卦设置' });
+    await setup.getByPlaceholder('例如：这个月换工作是否顺利？').fill(question);
+    await setup.getByRole('button', { name: /时间起卦/ }).click();
+    await setup.getByRole('button', { name: '按此刻时间起卦' }).click();
+    await expect(page.getByText(`问：${question}`)).toBeVisible();
+    const note = page.getByTestId('gambling-note');
+    if (shown) await expect(note).toHaveText(/^卦推不出彩票号码，也断不出中不中。/);
+    else await expect(note).toHaveCount(0);
+  }
+});

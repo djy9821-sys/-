@@ -28,6 +28,7 @@ const show = (counts) => `同 ${counts.same} 反 ${counts.reversed} 平 ${counts
   const trust = evaluatePastTrust(entries, { minPast });
   console.log(`\n把握：问得出 ${minPast} 条以上往事的 ${trust.cases} 造，考 ${trust.tests} 步（只算程序判了吉凶的）`);
   console.log(`  往事对上过半：${show(trust.matched)}；其中按特殊格局的 ${show(trust.bySource.special)}，按扶抑的 ${show(trust.bySource.fuyi)}`);
+  console.log(`  　　按扶抑、往事全是一头的：${show(trust.oneSided)}`);
   console.log(`  往事正好对一半：${show(trust.tie)}`);
   console.log(`  往事对上不到一半：${show(trust.mismatched)}`);
   console.log(`  没过半、别的看法合得多（${trust.switched.tests} 步）：不换 ${show(trust.switched.before)} → 换了 ${show(trust.switched.after)}`);

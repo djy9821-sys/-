@@ -11,6 +11,7 @@ import { getYaoCi, YAO_CI } from '../data/yaoci.js';
 import { LIUYAO_ILLNESS_LABELS, LIUYAO_METHODS, LIUYAO_TOPIC_LABELS, normalizeLiuYaoIllness, normalizeLiuYaoSubject } from './liuyaoRecord.js';
 import { describeLiuYaoSources } from '../data/liuyaoSources.js';
 import { classicsPromptSection } from './classicsPrompt.js';
+import { gamblingNoteOf } from './gamblingNote.js';
 
 export const LINE_VALUES = Object.freeze({
   6: { value: 6, name: '老阴', isYang: false, isMoving: true },
@@ -276,11 +277,13 @@ export const buildLiuYaoPrompt = (reading, judge = null, { classics = null } = {
   // 替谁问只在程序采用了的时候写出来（judge.subject），病程只在问病时写
   const subjectText = judge?.subject && judge.subject.value !== 'self' ? `（替${judge.subject.label}问）` : '';
   const illnessText = reading.topic === 'health' && LIUYAO_ILLNESS_LABELS[reading.illness] ? `（${LIUYAO_ILLNESS_LABELS[reading.illness]}）` : '';
+  const gambling = gamblingNoteOf(reading.question);
   const parts = [
     '你是一位精通六爻（纳甲筮法）的占卜师。下面是用「古书派」起的一卦，请直接基于这些数据分析，不要自行重新装卦。',
     '',
     `【所问】${reading.question || '（未写明，请按一般吉凶与近期走势分析）'}`,
     `【类别】${topicLabel}${subjectText}${illnessText}${genderText}${judge?.yongShen?.relative ? ` · 用神取${judge.yongShen.relative}` : ''}`,
+    ...(gambling ? [`【注意】${gambling.ask}`] : []),
     `【起卦】${time.solarText}（${time.lunarText}）· ${LIUYAO_METHODS[reading.method] ?? LIUYAO_METHODS.coins}${reading.castNote ? `（${reading.castNote}）` : ''}`,
     `- 四柱：${time.year}年 ${time.month}月 ${time.day}日 ${time.hour}时；旬空 ${time.xunKong.join('')}；月建 ${time.monthZhi}，日辰 ${time.dayZhi}`,
     '',

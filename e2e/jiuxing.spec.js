@@ -217,3 +217,106 @@ test('九星气学：手机上农历的下拉框不出框，换算出来的那�
   expect(note.y + note.height).toBeLessThanOrEqual(gender.y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test('九星试验：掷骰子当场有结果，一天一边只按一次；生日不存，再来还接得上；能抄走、贴回、从头来', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await skipWelcomeCover(page);
+  await captureClipboard(page);
+  await page.clock.setFixedTime(new Date('2026-12-31T12:00:00+08:00'));
+  await page.goto('/#/jiuxing');
+  await page.getByRole('tab', { name: '试验' }).click();
+  const go = page.locator('#jx-trial-go');
+  const compass = page.getByRole('group', { name: '今天的八个方向，点你在家的哪一边' });
+  // 资料还是示例的，不让按。
+  await expect(go).toHaveText('先把最上面的生日改成你的');
+  await expect(go).toBeDisabled();
+
+  // 1985 年生，本命六白：这一天只有西北三盘都通。
+  await page.locator('#jx-birth').fill('1985-07-01');
+  await expect(compass.locator('.cz.pass')).toHaveText(/西北\s*好/);
+  await compass.getByRole('button', { name: /^西北/ }).click();
+  await expect(page.locator('#jx-trial-pick')).toHaveText('西北：好方向，年、月、日三张盘都通。');
+  await go.click();
+  await expect(page.locator('#jx-trial-said')).toHaveText(/^西北，好方向：6 点出了 \d+ 次。瞎掷该有 50 次左右，/);
+  await expect(go).toHaveText('西北边今天按过了');
+  await expect(go).toBeDisabled();
+  await compass.getByRole('button', { name: /^北/ }).click();
+  await expect(page.locator('#jx-trial-pick')).toContainText('北：坏方向');
+  await go.click();
+  await expect(page.locator('#jx-trial-verdict')).toContainText('好方向 1 次，坏方向 1 次。两边都满 30 次再下结论');
+  // 条子上的数和按出来的一样。
+  const runs = await page.evaluate(() => JSON.parse(window.localStorage.getItem('jx9-trial')).runs.map(({ direction, picks }) => [direction, picks.length, [...picks].filter((face) => face === '6').length]));
+  expect(runs.map(([direction, count]) => [direction, count])).toEqual([['西北', 300], ['北', 300]]);
+  await expect(page.locator('#jx-trial-bars')).toContainText(`按了 1 次，300 回里出了 ${runs[0][2]} 个 6 点`);
+  await expect(page.locator('#jx-trial-bars')).toContainText(`按了 1 次，300 回里出了 ${runs[1][2]} 个 6 点`);
+
+  // 第二天再来：生日没有存，账还在，接着按。
+  expect(await page.evaluate(() => JSON.stringify(window.localStorage))).not.toContain('1985');
+  await page.clock.setFixedTime(new Date('2027-01-01T12:00:00+08:00'));
+  await page.reload();
+  await page.getByRole('tab', { name: '试验' }).click();
+  await expect(page.locator('#jx-trial-star')).toHaveText('这本账按本命六白记的，不用再填生日。');
+  await compass.getByRole('button', { name: /^北/ }).click();
+  await expect(go).toHaveText('我到北边了，掷 300 次');
+
+  // 抄走，清掉，贴回来。
+  await page.locator('#jx-p-shiyan summary', { hasText: '换手机怎么办' }).click();
+  await page.getByRole('button', { name: '抄走记录' }).click();
+  await expect(page.locator('#jx-trial-kept')).toContainText('已复制 2 次记录');
+  const text = await lastCopiedText(page);
+  await page.locator('#jx-trial-clear').click();
+  await expect(page.locator('#jx-trial-clear')).toHaveText('真的全清掉？再按一次');
+  await page.locator('#jx-trial-clear').click();
+  await expect(page.locator('#jx-trial-verdict')).toHaveText('还没有记录。先在上面按一次。');
+  await page.getByLabel('贴回来').fill('乱贴的');
+  await page.getByRole('button', { name: '放回这台设备' }).click();
+  await expect(page.locator('#jx-trial-kept')).toContainText('没有认出记录');
+  await page.getByLabel('贴回来').fill(text);
+  await page.getByRole('button', { name: '放回这台设备' }).click();
+  await expect(page.locator('#jx-trial-kept')).toHaveText('放回来了，添了 2 次。');
+  await expect(page.locator('#jx-trial-verdict')).toContainText('好方向 1 次，坏方向 1 次');
+  expect(errors).toEqual([]);
+});
+
+test('九星试验换成福彩 3D：开奖前能撤，第二天才能填开奖号；不推号码，写明对过历史开奖没有用', async ({ page }) => {
+  await skipWelcomeCover(page);
+  await page.clock.setFixedTime(new Date('2026-12-31T12:00:00+08:00'));
+  await page.goto('/#/jiuxing');
+  await page.locator('#jx-birth').fill('1985-07-01');
+  await page.getByRole('tab', { name: '试验' }).click();
+  await page.locator('#jx-p-shiyan summary', { hasText: '拿真的开奖号来对' }).click();
+  await page.getByRole('button', { name: '换成福彩 3D' }).click();
+  const compass = page.getByRole('group', { name: '今天的八个方向，点你在家的哪一边' });
+  const press = async (name) => {
+    await compass.getByRole('button', { name }).click();
+    await page.locator('#jx-trial-go').click();
+  };
+  await press(/^西北/);
+  await expect(page.locator('#jx-trial-said')).toContainText('记下了：西北，好方向，等 12 月 31 日开奖。');
+  await press(/^南/);
+  const input = page.getByLabel('12 月 31 日的开奖号');
+  await expect(input).toBeDisabled();
+  await expect(page.locator('#jx-trial-wait')).toContainText('好方向 1 次，坏方向 1 次，还没开');
+  // 按错了，开奖前撤得掉。
+  await page.locator('#jx-p-shiyan summary', { hasText: '全部记录' }).click();
+  await page.locator('#jx-trial-log .draw', { hasText: '南，坏方向' }).getByRole('button', { name: '撤掉' }).click();
+  await expect(page.locator('#jx-trial-wait')).toContainText('好方向 1 次，坏方向 0 次');
+
+  await page.clock.setFixedTime(new Date('2027-01-01T09:00:00+08:00'));
+  await page.reload();
+  await page.getByRole('tab', { name: '试验' }).click();
+  await input.fill('82');
+  await page.getByRole('button', { name: '保存' }).click();
+  await expect(page.locator('#jx-trial-said')).toHaveText('开奖号是三个数，例如 824。');
+  await input.fill('824');
+  await page.getByRole('button', { name: '保存' }).click();
+  await expect(page.locator('#jx-trial-wait-box')).toBeHidden();
+  const hits = await page.evaluate(() => [...JSON.parse(window.localStorage.getItem('jx9-trial')).runs[0].picks].filter((digit, i) => digit === '824'[i % 3]).length);
+  await expect(page.locator('#jx-trial-bars')).toContainText(`开过奖的 1 次，300 个数里对上 ${hits} 个`);
+
+  await page.locator('#jx-p-shiyan summary', { hasText: '九星能推彩票号码吗' }).click();
+  await expect(page.locator('#jx-trial-lottery')).toContainText('推不了，已经对过了');
+  await expect(page.locator('#jx-trial-lottery')).toContainText('一共花 77,616 元，中 40 次，收回 41,600 元');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
