@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import JX from '../src/utils/jiuxing/core.js';
 import {
-  canUndo, dayOf, dayOfIso, drawDayOf, emptyTrial, exportTrial, goodDaysFrom, hitsOf, importTrial, isGoodRun, isoOf, isPressed, pressTrial, randomPicks,
+  canUndo, dayOf, dayOfIso, demoTrial, drawDayOf, emptyTrial, exportTrial, goodDaysFrom, hitsOf, importTrial, isGoodRun, isoOf, isPressed, pressTrial, randomPicks,
   readTrial, setDraw, tallyTrial, TRIAL_NEED, TRIAL_SIZE, trialVerdict, undoRun, waitingDraws,
 } from '../src/utils/jiuxing/trial.js';
 
@@ -134,6 +134,18 @@ test('抄走、贴回：一条不少；和本机的合在一起，同一天同�
   const dirty = { v: 1, star: 12, kind: 'roulette', runs: [run, run, null, { ...run, id: 'bad day', day: '2026-13' }, { ...run, day: '2026-12-31', picks: '7'.repeat(300) }], draws: { '2026-12-30': { n: '82' }, 'x': { none: true }, '2026-12-29': { none: true, extra: '<b>' } } };
   assert.deepEqual(readTrial(JSON.stringify(dirty)), { v: 1, star: null, kind: 'dice', runs: [run], draws: { '2026-12-29': { none: true } } });
   assert.deepEqual(readTrial('坏的'), emptyTrial());
+});
+
+test('演示的那本账：30 个好日子，好、坏方向各按一次，日子一天天往后；不碰人家的账', () => {
+  const now = at('2026-12-27T12:00:00');
+  for (const star of [1, 4, 9]) {
+    const { runs, star: kept, kind } = demoTrial(star, { now });
+    assert.deepEqual([runs.length, kept, kind], [2 * TRIAL_NEED, star, 'dice']);
+    assert.deepEqual(goodDaysFrom(star, dayOf(now), TRIAL_NEED).map(({ dn }) => isoOf(dn)), runs.filter((_, i) => i % 2 === 0).map(({ day }) => day));
+    runs.forEach((run, i) => { assert.equal(isGoodRun(run), i % 2 === 0); assert.match(run.picks, /^[1-6]{300}$/); });
+    const { good, bad } = tallyTrial(demoTrial(star, { now }));
+    assert.deepEqual([good.runs, bad.runs], [TRIAL_NEED, TRIAL_NEED]);
+  }
 });
 
 test('往后的好日子和逐日判的一样；九颗本命星满 30 个好日子，快的两个月，慢的七个多月', () => {
