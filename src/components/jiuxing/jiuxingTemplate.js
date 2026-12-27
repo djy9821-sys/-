@@ -324,7 +324,10 @@ export const JIUXING_TEMPLATE = `
   <section aria-labelledby="jx-h-trial">
     <h2 id="jx-h-trial">好方向灵不灵，自己试</h2>
     <p id="jx-trial-lead"></p>
-    <div class="compass trial" id="jx-trial-compass" role="group" aria-label="今天的八个方向，点你在家的哪一边"></div>
+    <ol class="plain steps" id="jx-trial-steps"></ol>
+    <button type="button" class="more trial-demo" id="jx-trial-demo"></button>
+    <h3 class="trial-where" id="jx-h-trial-where">你现在在家的哪一边？点一下</h3>
+    <div class="compass trial" id="jx-trial-compass" role="group" aria-labelledby="jx-h-trial-where"></div>
     <p class="result" id="jx-trial-pick"></p>
     <button type="button" class="go trial-go" id="jx-trial-go"></button>
     <p class="trial-said" id="jx-trial-said" role="status"></p>
@@ -333,28 +336,15 @@ export const JIUXING_TEMPLATE = `
   </section>
 
   <section aria-labelledby="jx-h-trial-wait" id="jx-trial-wait-box" hidden>
-    <h2 id="jx-h-trial-wait">等开奖</h2>
+    <h2 id="jx-h-trial-wait">等你填开奖号</h2>
     <div class="list" id="jx-trial-wait"></div>
     <p class="hint"><a href="https://www.cwl.gov.cn/ygkj/wqkjgg/fc3d/" target="_blank" rel="noopener noreferrer">去中国福彩网看 3D 开奖号</a>，每天 21:15（北京时间）开。</p>
   </section>
 
   <section aria-labelledby="jx-h-trial-sum">
-    <h2 id="jx-h-trial-sum">两边比一比</h2>
-    <p class="verdict" id="jx-trial-verdict"></p>
+    <h2 id="jx-h-trial-sum">攒了多少次</h2>
     <div class="bars" id="jx-trial-bars"></div>
-    <p class="hint" id="jx-trial-base"></p>
-  </section>
-
-  <section aria-labelledby="jx-h-trial-how">
-    <h2 id="jx-h-trial-how">怎么做</h2>
-    <ol class="plain steps">
-      <li>把最上面的生日改成你的。绿的是好方向，每天会变。</li>
-      <li>平时出门，到了离家一公里以上的地方，打开这一页，点你在家的哪一边，按一下。哪一边，看手机地图就知道。</li>
-      <li>好方向不是天天有。照「往后的好日子」，那天专门往那边走一趟。</li>
-      <li id="jx-trial-step-draw" hidden>第二天去看昨晚的开奖号，填进「等开奖」。</li>
-      <li>两边各满 30 次，再看「两边比一比」的那句话。快的两个月，慢的七个多月，看你是哪年生的。</li>
-    </ol>
-    <p class="hint">一天里同一边只算一次，按了就算数，规矩不中途改。只去好方向，没有东西可比；中途看着顺眼就停，最容易骗到自己。</p>
+    <p class="verdict" id="jx-trial-verdict"></p>
   </section>
 
   <section aria-labelledby="jx-h-trial-more" class="trial-more">
@@ -362,6 +352,15 @@ export const JIUXING_TEMPLATE = `
     <details>
       <summary>全部记录<span id="jx-trial-count"></span></summary>
       <div class="list" id="jx-trial-log"></div>
+    </details>
+    <details>
+      <summary>几条规矩</summary>
+      <ul class="plain">
+        <li>离家一公里以上再按。在家的哪一边，看手机地图就知道。</li>
+        <li>一天里同一边只算一次，按了就算数。能挑着记，就记不准了。</li>
+        <li>好方向不是天天有。照「往后的好日子」，那天往那边走一趟。</li>
+        <li>满 30 次再看，快的两个月，慢的七个多月，看你是哪年生的。中途看着顺眼就停，最容易骗到自己。</li>
+      </ul>
     </details>
     <details>
       <summary>记录存在哪，换手机怎么办</summary>
