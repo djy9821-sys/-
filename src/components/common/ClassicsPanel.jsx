@@ -19,7 +19,7 @@ const MODES = [
 const STATUS_CLASS = {
     reviewed: 'border-[#2d6b62]/35 bg-[#2d6b62]/[0.07] text-[#245a52]',
     translated: 'border-[#b06a1f]/40 bg-[#b06a1f]/[0.08] text-[#7f4b12]',
-    draft: 'border-[#cbbfac] bg-[#fffaf0]/70 text-[#6f665d]',
+    draft: 'border-[#cbbfac] bg-[#fffaf0]/70 text-[#5f574f]',
 };
 
 const STATUS_TITLE = {
@@ -48,37 +48,37 @@ export const ClassicsEntryCard = ({ hit, mode, testId = 'classic-entry' }) => {
             <header className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                     <h4 className="font-serif text-base font-bold tracking-wide text-[#28231f]">{entry.title}</h4>
-                    <p className="mt-0.5 text-[11px] text-[#81776b]">
+                    <p className="mt-0.5 text-[12px] text-[#6b6258]">
                         《{entry.book}》{entry.volume ? `·${entry.volume}` : ''}·{entry.section}
                     </p>
                 </div>
-                <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-bold ${STATUS_CLASS[entry.status] ?? STATUS_CLASS.draft}`} title={STATUS_TITLE[entry.status] ?? STATUS_TITLE.draft}>
+                <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[12px] font-bold ${STATUS_CLASS[entry.status] ?? STATUS_CLASS.draft}`} title={STATUS_TITLE[entry.status] ?? STATUS_TITLE.draft}>
                     {STATUS_LABELS[entry.status] ?? entry.status}
                 </span>
             </header>
             <p className="mt-1.5 flex flex-wrap gap-1" aria-label="匹配依据">
                 {matched.map(({ key, value }) => (
-                    <span key={`${key}-${value}`} className="inline-flex items-center rounded border border-[#315f7d]/30 bg-[#315f7d]/[0.06] px-1.5 text-[11px] leading-5 text-[#2b4f68]">
+                    <span key={`${key}-${value}`} className="inline-flex items-center rounded border border-[#315f7d]/30 bg-[#315f7d]/[0.06] px-1.5 text-[12px] leading-5 text-[#2b4f68]">
                         {CONDITION_LABELS[key] ?? key}·{value}
                     </span>
                 ))}
             </p>
             {showOriginal && (
                 <div className={`mt-2.5 ${showVernacular ? 'border-l-2 border-[#a33b30]/30 pl-3' : ''}`}>
-                    {showVernacular && <p className="text-[11px] font-bold text-[#96372e]">原文</p>}
+                    {showVernacular && <p className="text-[12px] font-bold text-[#96372e]">原文</p>}
                     <Paragraphs text={entry.original} className="font-serif text-sm leading-7 text-[#3b342e]" />
                 </div>
             )}
             {showVernacular && (
                 <div className={`mt-2.5 ${showOriginal ? 'border-l-2 border-[#2d6b62]/30 pl-3' : ''}`}>
-                    {showOriginal && <p className="text-[11px] font-bold text-[#245a52]">白话</p>}
+                    {showOriginal && <p className="text-[12px] font-bold text-[#245a52]">白话</p>}
                     <Paragraphs text={entry.vernacular} className="text-sm leading-6 text-[#3b342e]" />
                 </div>
             )}
-            {!entry.vernacular && mode === 'vernacular' && <p className="mt-1.5 text-[11px] text-[#9b9185]">这条还没有白话，先看原文。</p>}
-            {entry.readerNotes && <p className="mt-2 text-xs leading-5 text-[#6f665d]"><span className="font-bold">注：</span>{entry.readerNotes}</p>}
+            {!entry.vernacular && mode === 'vernacular' && <p className="mt-1.5 text-[12px] text-[#6b6258]">这条还没有白话，先看原文。</p>}
+            {entry.readerNotes && <p className="mt-2 text-xs leading-5 text-[#5f574f]"><span className="font-bold">注：</span>{entry.readerNotes}</p>}
             {entry.readerDoubts?.length > 0 && (
-                <p className="mt-1 text-[11px] leading-5 text-[#7f4b12]">
+                <p className="mt-1 text-[12px] leading-5 text-[#7f4b12]">
                     <span className="font-bold">存疑：</span>{entry.readerDoubts.join('；')}。
                 </p>
             )}
@@ -137,7 +137,7 @@ export default function ClassicsPanel({ ctx, subject = '这张盘', testId = 'cl
                 </button>
             )}
 
-            <div className="rounded-xl border border-[#cbbfac]/75 bg-[#e9dfcd]/45 px-3 py-2.5 text-[11px] leading-5 text-[#655d54]">
+            <div className="rounded-xl border border-[#cbbfac]/75 bg-[#e9dfcd]/45 px-3 py-2.5 text-[12px] leading-5 text-[#655d54]">
                 <p className="flex items-center gap-1.5 font-bold text-[#514941]"><BookOpen className="size-3.5" aria-hidden="true" />古籍库在逐篇录入中</p>
                 <p className="mt-0.5">
                     {books.length
