@@ -15,6 +15,7 @@ import { favorBasisFor } from './baziReading.js';
 import { analyzeStrength, favorConfidenceOf, yongShenConfidenceOf } from './baziStrength.js';
 import { describeDaYunFavor, describeYearMarks, getDaYunMarks, getLiuNianMarks, juOfZhi } from './baziYearMarks.js';
 import { describeYearSummary } from './baziYearText.js';
+import { TONE_PROMPT } from './toneMeaning.js';
 import { describeQuYun, quYunQuoteText } from './baziQuYun.js';
 import { PROMPT_CLASSICS_LIMIT, classicsPromptLines } from './classicsPrompt.js';
 import { pastRecordOf } from './pastRecord.js';
@@ -392,6 +393,8 @@ export const buildBaziPrompt = ({ chart, scope = 'natal', personName = '', selec
     ...QUESTIONS[scope].map((question, index) => `${index + 1}. ${isXiaoYun ? question.replace('所行大运', '所行小运') : question}`),
     '',
     '请先说明判断依据（日主旺衰、喜忌、合冲刑害、神煞等），再给结论；语气平实，避免绝对化和吓人的说法。',
+    TONE_PROMPT,
+    ...(rank >= 2 ? ['流月、流日、流时这几层，古书很少逐日逐时地断，程序也没有拿命例验过准头：请把话说得更留余地，别当成定论。'] : []),
     ...(chart.timeUnknown ? ['命主出生时辰不详，请说明哪些判断会受时柱影响，并给出不依赖时柱的结论。'] : []),
     '',
     '我的问题：（在这里补充你想问的具体事情）',
