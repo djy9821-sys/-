@@ -36,7 +36,7 @@ test('打开先看白话：结论在最上面，大运、今年、往后十年�
   await expect(plain.getByTestId('bazi-plain-limit')).toHaveText('只看得出哪年省力、哪年费力；落在钱、事、人哪一样上，拿古书的命例试过，看不准，不硬说。别因为「顺」就去借钱、加码，大笔的钱照手里的账定。');
   await expect(plain.getByTestId('bazi-plain-years').getByRole('button')).toHaveCount(10);
   await expect(plain.getByTestId('bazi-plain-trust')).toContainText('这一类盘程序的话十句里约对七句');
-  await expect(plain.getByTestId('bazi-plain-confidence')).toHaveText('喜是对命局有利，忌是不利。说顺、说紧是倾向，不是定论。');
+  await expect(plain.getByTestId('bazi-plain-confidence')).toHaveText('喜是对命局有利，忌是不利。说顺、说紧是倾向，不是定论；上面的几成是拿古书的命例考的，对真人准几成，还没有数。');
   // 细盘里的表格和术语这时都不在页面上。
   await expect(page.getByRole('heading', { name: '六亲宫星' })).toHaveCount(0);
   await expect(page.getByText('录入中')).toHaveCount(0);

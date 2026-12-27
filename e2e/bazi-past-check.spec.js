@@ -32,7 +32,7 @@ test('先不说盘上怎么看；点过一条才翻开，数出对上几条', as
   const trust = page.getByTestId('bazi-plain-trust');
   await expect(trust).toHaveAttribute('data-status', 'unchecked');
   await expect(trust).toContainText('还没对过去');
-  await expect(trust).toContainText('古书的命例里，这一类盘程序的话十句里约对七句。先对一对过去，才知道这一张准不准。');
+  await expect(trust).toContainText('古书的命例里，这一类盘程序的话十句里约对七句。对真人准几成还没有数，先对一对过去，才知道这一张准不准。');
   await trust.getByRole('button', { name: '去对一对过去' }).click();
   await expect(past.getByRole('heading', { name: '先对一对过去' })).toBeInViewport();
   // 顺、紧怎么算，写在五条前头：钱、事、人各是什么样。
@@ -54,7 +54,7 @@ test('先不说盘上怎么看；点过一条才翻开，数出对上几条', as
   await expect(trust).toHaveAttribute('data-status', 'matched');
   await expect(trust).toContainText('往事对上 5/5');
   await expect(trust.getByRole('button')).toHaveCount(0);
-  await expect(page.getByTestId('bazi-plain-confidence')).toHaveText('喜是对命局有利，忌是不利。说顺、说紧是倾向，不是定论。');
+  await expect(page.getByTestId('bazi-plain-confidence')).toHaveText('喜是对命局有利，忌是不利。说顺、说紧是倾向，不是定论；上面的几成是拿古书的命例考的，对真人准几成，还没有数。');
   await expect(page.getByTestId('bazi-plain-gate')).toHaveCount(0);
 
   // 改口、说不清都行；重新点就全清掉。
@@ -108,7 +108,7 @@ test('对不上：提议换一种看法，换了以后大运流年都照换过�
   await page.getByRole('group', { name: '命盘详细程度' }).getByRole('button', { name: '基本命盘' }).click();
   await expect(banner).toBeVisible();
   await expect(page.getByTestId('bazi-favor-confidence')).toContainText('改按另一种看法取喜忌');
-  await expect(page.getByTestId('bazi-favor-trust')).toHaveText('对过往事：换过看法，对上 5/5，后面的话十句里约对八句。');
+  await expect(page.getByTestId('bazi-favor-trust')).toHaveText('对过往事：换过看法，对上 5/5，古书命例里，这样换过的十句里约对八句。');
   await expect(page.getByTestId('bazi-trust-warning')).toHaveCount(0);
   await banner.getByRole('button', { name: '换回原来的看法' }).click();
   await expect(banner).toHaveCount(0);
